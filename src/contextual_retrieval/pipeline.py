@@ -1,0 +1,140 @@
+from __future__ import annotations
+
+import re
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+
+from contextual_retrieval.cache import ArtifactCache
+from contextual_retrieval.datasets import load_benchmark_slice
+from contextual_retrieval.domain import BenchmarkSlice, EmbeddingStats, QueryRanking, RunResult
+from contextual_retrieval.embeddings import (
+    CachedDenseEmbedder,
+    DenseEmbedder,
+    create_dense_embedder,
+)
+from contextual_retrieval.evaluation import evaluate_rankings
+from contextual_retrieval.index import QdrantLocalIndex, measure_collection_memory_mb
+from contextual_retrieval.registry import RegistryConfig
+
+
+def _sanitize_collection_name(raw: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9_-]+", "_", raw).strip("_")
+
+
+def _combine_embedding_stats(a: EmbeddingStats, b: EmbeddingStats) -> EmbeddingStats:
+    return EmbeddingStats(
+        cache_hits=a.cache_hits + b.cache_hits,
+        cache_misses=a.cache_misses + b.cache_misses,
+        external_calls=a.external_calls + b.external_calls,
+        total_tokens=a.total_tokens + b.total_tokens,
+        uncached_tokens=a.uncached_tokens + b.uncached_tokens,
+        estimated_cost_usd=a.estimated_cost_usd + b.estimated_cost_usd,
+        actual_run_cost_usd=a.actual_run_cost_usd + b.actual_run_cost_usd,
+    )
+
+
+def run_stage_v0(
+    registry: RegistryConfig,
+    *,
+    slice_id: str | None = None,
+    model_name: str | None = None,
+    top_k: int | None = None,
+    benchmark_slice: BenchmarkSlice | None = None,
+    embedder: DenseEmbedder | None = None,
+    auto_download: bool = False,
+    output_path: Path | None = None,
+) -> tuple[RunResult, Path]:
+    resolved_slice_id = (
+        benchmark_slice.slice_id if benchmark_slice else (slice_id or registry.defaults.slice)
+    )
+    stage_spec = registry.get_stage("v0")
+    model_spec = (
+        embedder.model_spec
+        if embedder is not None
+        else registry.get_model(model_name or stage_spec.embedding_model)
+    )
+    resolved_top_k = top_k or registry.defaults.top_k
+    candidate_pool_size = max(resolved_top_k, registry.defaults.candidate_pool_size)
+
+    loaded_slice = benchmark_slice or load_benchmark_slice(
+        registry,
+        resolved_slice_id,
+        auto_download=auto_download,
+    )
+    chunks = loaded_slice.corpus.chunks
+    queries = loaded_slice.queries
+
+    cache_path = registry.resolve_path(registry.paths.cache_dir) / "artifact_cache.sqlite3"
+    active_embedder = embedder or create_dense_embedder(model_spec)
+
+    with ArtifactCache(cache_path) as cache:
+        cached = CachedDenseEmbedder(active_embedder, cache)
+        chunk_vectors, chunk_stats = cached.embed_texts(
+            [chunk.content for chunk in chunks],
+            input_type="document",
+        )
+        query_vectors, query_stats = cached.embed_texts(
+            [query.text for query in queries],
+            input_type="query",
+        )
+
+    embedding_stats = _combine_embedding_stats(chunk_stats, query_stats)
+
+    qdrant_dir = registry.resolve_path(registry.paths.qdrant_dir)
+    collection_name = _sanitize_collection_name(
+        f"v0_{loaded_slice.slice_id}_{model_spec.model_id}_{model_spec.dimensions}"
+    )
+
+    rankings: list[QueryRanking] = []
+    with QdrantLocalIndex(qdrant_dir) as index:
+        index.recreate_collection(collection_name, model_spec.dimensions)
+        index.index_chunks(collection_name, chunks, chunk_vectors)
+
+        for query, query_vec in zip(queries, query_vectors, strict=True):
+            t0 = time.perf_counter()
+            hits = index.search_dense(collection_name, query_vec, limit=candidate_pool_size)
+            latency_ms = (time.perf_counter() - t0) * 1000.0
+            rankings.append(
+                QueryRanking(
+                    query_id=query.query_id,
+                    retrieved_relevance_units=tuple(hit.chunk_id for hit in hits),
+                    golden_relevance_units=query.golden_relevance_units,
+                    latency_ms=latency_ms,
+                    retrieved_chunks=tuple(hits),
+                )
+            )
+
+    # Measure on-disk collection storage after closing local Qdrant so SQLite flushes cleanly.
+    index_memory_mb = measure_collection_memory_mb(qdrant_dir, collection_name)
+    index_vector_bytes = len(chunks) * model_spec.dimensions * 4
+
+    metrics, latency, per_query = evaluate_rankings(rankings)
+
+    result = RunResult(
+        stage="v0",
+        slice_id=loaded_slice.slice_id,
+        slice_name=loaded_slice.name,
+        relevance_unit=loaded_slice.relevance_unit,
+        embedding_model=model_spec.model_id,
+        dimensions=model_spec.dimensions,
+        corpus_documents=len(loaded_slice.corpus.documents),
+        corpus_chunks=len(chunks),
+        query_count=len(queries),
+        top_k=resolved_top_k,
+        metrics=metrics,
+        latency=latency,
+        index_memory_mb=index_memory_mb,
+        index_vector_bytes=index_vector_bytes,
+        embedding_stats=embedding_stats,
+        estimated_api_cost_usd=embedding_stats.estimated_cost_usd,
+        actual_run_cost_usd=embedding_stats.actual_run_cost_usd,
+        timestamp_utc=datetime.now(UTC).isoformat(),
+        per_query=per_query,
+    )
+
+    results_dir = registry.resolve_path(registry.paths.results_dir)
+    target_path = output_path or (results_dir / f"v0_{loaded_slice.slice_id}.json")
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    target_path.write_text(result.model_dump_json(indent=2), encoding="utf-8")
+    return result, target_path

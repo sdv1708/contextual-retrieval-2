@@ -1,0 +1,51 @@
+[paths]
+raw_data_dir = "data/raw"
+cache_dir = "cache"
+qdrant_dir = "qdrant_storage"
+results_dir = "results"
+
+[defaults]
+stage = "v0"
+slice = "direct-codebase"
+top_k = 10
+candidate_pool_size = 10
+
+[stages.v0]
+description = "Baseline Dense Vector retrieval on uncontextualized Chunks"
+embedding_model = "voyage-4"
+
+[models."voyage-4"]
+provider = "voyage"
+model_id = "voyage-4"
+dimensions = 1024
+cost_per_million_tokens_usd = 0.06
+max_batch_size = 64
+
+[models."voyage-4-lite"]
+provider = "voyage"
+model_id = "voyage-4-lite"
+dimensions = 1024
+cost_per_million_tokens_usd = 0.02
+max_batch_size = 64
+
+[models."voyage-4-large"]
+provider = "voyage"
+model_id = "voyage-4-large"
+dimensions = 1024
+cost_per_million_tokens_usd = 0.12
+max_batch_size = 64
+
+[models."voyage-code-4"]
+provider = "voyage"
+model_id = "voyage-code-4"
+dimensions = 1024
+cost_per_million_tokens_usd = 0.12
+max_batch_size = 64
+
+[slices."direct-codebase"]
+name = "Direct Codebase"
+relevance_unit = "chunk"
+corpus_file = "anthropic_codebase/codebase_chunks.json"
+queries_file = "anthropic_codebase/evaluation_set.jsonl"
+corpus_url = "https://raw.githubusercontent.com/anthropics/anthropic-cookbook/main/capabilities/contextual-embeddings/data/codebase_chunks.json"
+queries_url = "https://raw.githubusercontent.com/anthropics/anthropic-cookbook/main/capabilities/contextual-embeddings/data/evaluation_set.jsonl"
