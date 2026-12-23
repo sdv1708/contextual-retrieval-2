@@ -6,23 +6,12 @@ import pytest
 from typer.testing import CliRunner
 
 from contextual_retrieval.cli import app
-from contextual_retrieval.domain import (
-    BenchmarkSlice,
-    Chunk,
-    Corpus,
-    Document,
-    EmbeddingBatch,
-    InputType,
-    Query,
-    RunResult,
-)
+from contextual_retrieval.domain import EmbeddingBatch, InputType, RunResult
 from contextual_retrieval.pipeline import run_stage_v0
 from contextual_retrieval.registry import ModelSpec, RegistryConfig, load_registry
 
 
 class OrthogonalFakeEmbedder:
-    """Maps fixture texts to known orthogonal unit vectors so expected ranks are exact."""
-
     _VECTORS: dict[str, list[float]] = {
         "chunk_alpha": [1.0, 0.0, 0.0, 0.0],
         "chunk_beta": [0.0, 1.0, 0.0, 0.0],
@@ -44,7 +33,7 @@ class OrthogonalFakeEmbedder:
         return EmbeddingBatch(vectors=vectors, total_tokens=len(batch) * 100)
 
 
-def _fixture_registry(tmp_path: Path) -> RegistryConfig:
+def _fixture_registry_and_files(tmp_path: Path) -> RegistryConfig:
     registry_file = tmp_path / "registry.toml"
     registry_file.write_text(
         """
@@ -60,6 +49,10 @@ slice = "direct-codebase"
 top_k = 10
 candidate_pool_size = 10
 
+[index]
+distance = "cosine"
+upsert_batch_size = 128
+
 [stages.v0]
 description = "Fixture V0"
 embedding_model = "fixture-embed"
@@ -73,6 +66,7 @@ max_batch_size = 8
 
 [slices."direct-codebase"]
 name = "Direct Codebase"
+format = "anthropic_prechunked"
 relevance_unit = "chunk"
 corpus_file = "codebase_chunks.json"
 queries_file = "evaluation_set.jsonl"
@@ -81,128 +75,7 @@ queries_url = "https://example.invalid/queries.jsonl"
 """.strip(),
         encoding="utf-8",
     )
-    return load_registry(registry_file)
-
-
-def _fixture_slice() -> BenchmarkSlice:
-    doc1 = Document(
-        doc_id="doc_1",
-        doc_uuid="uuid-1",
-        content="chunk_alpha chunk_beta",
-        chunks=(
-            Chunk(
-                chunk_id="doc_1_chunk_0",
-                doc_id="doc_1",
-                doc_uuid="uuid-1",
-                original_index=0,
-                content="chunk_alpha",
-            ),
-            Chunk(
-                chunk_id="doc_1_chunk_1",
-                doc_id="doc_1",
-                doc_uuid="uuid-1",
-                original_index=1,
-                content="chunk_beta",
-            ),
-        ),
-    )
-    doc2 = Document(
-        doc_id="doc_2",
-        doc_uuid="uuid-2",
-        content="chunk_gamma chunk_delta",
-        chunks=(
-            Chunk(
-                chunk_id="doc_2_chunk_0",
-                doc_id="doc_2",
-                doc_uuid="uuid-2",
-                original_index=0,
-                content="chunk_gamma",
-            ),
-            Chunk(
-                chunk_id="doc_2_chunk_1",
-                doc_id="doc_2",
-                doc_uuid="uuid-2",
-                original_index=1,
-                content="chunk_delta",
-            ),
-        ),
-    )
-    queries = (
-        Query(query_id="q_0000", text="query_alpha", golden_relevance_units=("doc_1_chunk_0",)),
-        Query(query_id="q_0001", text="query_gamma", golden_relevance_units=("doc_2_chunk_0",)),
-        Query(
-            query_id="q_0002",
-            text="query_beta_delta",
-            golden_relevance_units=("doc_1_chunk_1", "doc_2_chunk_1"),
-        ),
-    )
-    return BenchmarkSlice(
-        slice_id="direct-codebase",
-        name="Direct Codebase",
-        relevance_unit="chunk",
-        corpus=Corpus(slice_id="direct-codebase", documents=(doc1, doc2)),
-        queries=queries,
-    )
-
-
-def test_stage_v0_end_to_end_and_cached_repeat_run(tmp_path: Path) -> None:
-    registry = _fixture_registry(tmp_path)
-    benchmark_slice = _fixture_slice()
-    model_spec = registry.get_model("fixture-embed")
-
-    embedder_run_1 = OrthogonalFakeEmbedder(model_spec)
-    result_1, output_path_1 = run_stage_v0(
-        registry,
-        benchmark_slice=benchmark_slice,
-        embedder=embedder_run_1,
-    )
-
-    assert output_path_1.exists()
-    loaded_from_disk = RunResult.model_validate_json(output_path_1.read_text(encoding="utf-8"))
-    assert loaded_from_disk == result_1
-
-    assert result_1.stage == "v0"
-    assert result_1.slice_id == "direct-codebase"
-    assert result_1.embedding_model == "fixture-embed-v1"
-    assert result_1.corpus_documents == 2
-    assert result_1.corpus_chunks == 4
-    assert result_1.query_count == 3
-    assert result_1.metrics.ndcg_at_10 == pytest.approx(1.0)
-    assert result_1.metrics.recall_at_5 == pytest.approx(1.0)
-    assert result_1.metrics.recall_at_10 == pytest.approx(1.0)
-    assert result_1.metrics.mrr_at_10 == pytest.approx(1.0)
-    assert result_1.latency.p50_ms >= 0.0
-    assert result_1.latency.p95_ms >= result_1.latency.p50_ms
-    assert result_1.index_memory_mb > 0.0
-    assert result_1.index_vector_bytes == 4 * 4 * 4
-    assert result_1.embedding_stats.cache_misses == 7
-    assert result_1.embedding_stats.cache_hits == 0
-    assert result_1.embedding_stats.external_calls == 2
-    assert result_1.estimated_api_cost_usd == pytest.approx((700 / 1_000_000) * 0.06)
-    assert result_1.actual_run_cost_usd == pytest.approx(result_1.estimated_api_cost_usd)
-
-    # Repeat run must hit Artifact Cache and make zero external calls.
-    embedder_run_2 = OrthogonalFakeEmbedder(model_spec)
-    result_2, _ = run_stage_v0(
-        registry,
-        benchmark_slice=benchmark_slice,
-        embedder=embedder_run_2,
-    )
-
-    assert len(embedder_run_2.calls) == 0
-    assert result_2.embedding_stats.external_calls == 0
-    assert result_2.embedding_stats.cache_hits == 7
-    assert result_2.embedding_stats.cache_misses == 0
-    assert result_2.actual_run_cost_usd == pytest.approx(0.0)
-    assert result_2.estimated_api_cost_usd == pytest.approx(result_1.estimated_api_cost_usd)
-    assert result_2.metrics == result_1.metrics
-
-
-def test_cli_runs_cached_stage_v0_end_to_end_without_api_key(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    registry = _fixture_registry(tmp_path)
+    registry = load_registry(registry_file)
     raw_dir = registry.resolve_path(registry.paths.raw_data_dir)
     raw_dir.mkdir(parents=True, exist_ok=True)
     (raw_dir / "codebase_chunks.json").write_text(
@@ -262,12 +135,61 @@ def test_cli_runs_cached_stage_v0_end_to_end_without_api_key(
         + "\n",
         encoding="utf-8",
     )
+    return registry
 
-    # Warm the cache using the fake embedder first, then run the real CLI with no API key set.
+
+def test_stage_v0_end_to_end_and_cached_repeat_run(tmp_path: Path) -> None:
+    registry = _fixture_registry_and_files(tmp_path)
+    model_spec = registry.get_model("fixture-embed")
+
+    embedder_run_1 = OrthogonalFakeEmbedder(model_spec)
+    result_1, output_path_1 = run_stage_v0(registry, embedder=embedder_run_1)
+
+    assert output_path_1.exists()
+    loaded_from_disk = RunResult.model_validate_json(output_path_1.read_text(encoding="utf-8"))
+    assert loaded_from_disk == result_1
+
+    assert result_1.stage == "v0"
+    assert result_1.slice_id == "direct-codebase"
+    assert result_1.embedding_model == "fixture-embed-v1"
+    assert result_1.corpus_documents == 2
+    assert result_1.corpus_chunks == 4
+    assert result_1.query_count == 3
+    assert result_1.metrics.ndcg_at_10 == pytest.approx(1.0)
+    assert result_1.metrics.recall_at_5 == pytest.approx(1.0)
+    assert result_1.metrics.recall_at_10 == pytest.approx(1.0)
+    assert result_1.metrics.mrr_at_10 == pytest.approx(1.0)
+    assert result_1.latency.p50_ms >= 0.0
+    assert result_1.latency.p95_ms >= result_1.latency.p50_ms
+    assert result_1.index_memory_mb > 0.0
+    assert result_1.embedding_stats.cache_misses == 7
+    assert result_1.embedding_stats.cache_hits == 0
+    assert result_1.embedding_stats.external_calls == 2
+    assert result_1.estimated_api_cost_usd == pytest.approx((700 / 1_000_000) * 0.06)
+    assert result_1.actual_run_cost_usd == pytest.approx(result_1.estimated_api_cost_usd)
+
+    embedder_run_2 = OrthogonalFakeEmbedder(model_spec)
+    result_2, _ = run_stage_v0(registry, embedder=embedder_run_2)
+
+    assert len(embedder_run_2.calls) == 0
+    assert result_2.embedding_stats.external_calls == 0
+    assert result_2.embedding_stats.cache_hits == 7
+    assert result_2.embedding_stats.cache_misses == 0
+    assert result_2.actual_run_cost_usd == pytest.approx(0.0)
+    assert result_2.estimated_api_cost_usd == pytest.approx(result_1.estimated_api_cost_usd)
+    assert result_2.metrics == result_1.metrics
+
+
+def test_cli_runs_cached_stage_v0_end_to_end_without_api_key(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    registry = _fixture_registry_and_files(tmp_path)
     run_stage_v0(
         registry,
         embedder=OrthogonalFakeEmbedder(registry.get_model("fixture-embed")),
     )
+    monkeypatch.setattr("contextual_retrieval.cli.load_dotenv", lambda: False)
     monkeypatch.delenv("VOYAGE_API_KEY", raising=False)
 
     output_file = tmp_path / "cli_result.json"

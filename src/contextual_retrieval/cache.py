@@ -54,27 +54,10 @@ class ArtifactCache:
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
     def get(self, namespace: str, payload: dict[str, Any]) -> Any | None:
-        key = self.make_key(namespace, payload)
-        row = self._conn.execute(
-            "SELECT value_json FROM artifacts WHERE cache_key = ?",
-            (key,),
-        ).fetchone()
-        if row is None:
-            return None
-        return json.loads(row[0])
+        return self.get_many(namespace, [payload])[0]
 
     def put(self, namespace: str, payload: dict[str, Any], value: Any) -> str:
-        key = self.make_key(namespace, payload)
-        now = datetime.now(UTC).isoformat()
-        self._conn.execute(
-            """
-            INSERT OR REPLACE INTO artifacts (cache_key, namespace, value_json, created_at)
-            VALUES (?, ?, ?, ?)
-            """,
-            (key, namespace, json.dumps(value, separators=(",", ":")), now),
-        )
-        self._conn.commit()
-        return key
+        return self.put_many(namespace, [(payload, value)])[0]
 
     def get_many(self, namespace: str, payloads: Sequence[dict[str, Any]]) -> list[Any | None]:
         if not payloads:
@@ -84,11 +67,11 @@ class ArtifactCache:
         found: dict[str, Any] = {}
 
         for start in range(0, len(unique_keys), _SQLITE_IN_BATCH_SIZE):
-            chunk = unique_keys[start : start + _SQLITE_IN_BATCH_SIZE]
-            placeholders = ",".join("?" for _ in chunk)
+            key_batch = unique_keys[start : start + _SQLITE_IN_BATCH_SIZE]
+            placeholders = ",".join("?" for _ in key_batch)
             rows = self._conn.execute(
                 f"SELECT cache_key, value_json FROM artifacts WHERE cache_key IN ({placeholders})",
-                chunk,
+                key_batch,
             ).fetchall()
             for cache_key, value_json in rows:
                 found[cache_key] = json.loads(value_json)

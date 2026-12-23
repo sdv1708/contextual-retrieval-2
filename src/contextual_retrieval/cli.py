@@ -8,7 +8,6 @@ from dotenv import load_dotenv
 from rich.console import Console
 from rich.table import Table
 
-from contextual_retrieval.datasets import ensure_slice_files
 from contextual_retrieval.domain import RunResult
 from contextual_retrieval.pipeline import run_stage_v0
 from contextual_retrieval.registry import DEFAULT_REGISTRY_PATH, load_registry
@@ -19,6 +18,11 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 console = Console()
+
+
+@app.callback()
+def main() -> None:
+    """Contextual Retrieval 2.0 benchmark CLI."""
 
 
 def _print_run_summary(result: RunResult, output_path: Path) -> None:
@@ -50,28 +54,6 @@ def _print_run_summary(result: RunResult, output_path: Path) -> None:
 
 
 @app.command()
-def download(
-    slice_id: Annotated[
-        str | None,
-        typer.Option("--slice", help="Benchmark Slice ID from the configuration registry."),
-    ] = None,
-    force: Annotated[
-        bool,
-        typer.Option("--force", help="Re-download files even if already present."),
-    ] = False,
-    registry_path: Annotated[
-        Path,
-        typer.Option("--registry", help="Path to the central configuration registry TOML."),
-    ] = DEFAULT_REGISTRY_PATH,
-) -> None:
-    registry = load_registry(registry_path)
-    resolved_slice = slice_id or registry.defaults.slice
-    corpus_path, queries_path = ensure_slice_files(registry, resolved_slice, force=force)
-    console.print(f"Corpus:  {corpus_path}")
-    console.print(f"Queries: {queries_path}")
-
-
-@app.command()
 def run(
     stage: Annotated[
         str | None,
@@ -84,10 +66,6 @@ def run(
     model: Annotated[
         str | None,
         typer.Option("--model", help="Override configured embedding model key from registry."),
-    ] = None,
-    top_k: Annotated[
-        int | None,
-        typer.Option("--top-k", min=1, help="Final top-k cutoff (defaults to registry default)."),
     ] = None,
     auto_download: Annotated[
         bool,
@@ -116,7 +94,6 @@ def run(
         registry,
         slice_id=slice_id,
         model_name=model,
-        top_k=top_k,
         auto_download=auto_download,
         output_path=output,
     )

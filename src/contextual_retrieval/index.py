@@ -9,9 +9,16 @@ from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams
 
 from contextual_retrieval.domain import Chunk, RetrievedChunk
+from contextual_retrieval.registry import DistanceMetric
 
 DENSE_VECTOR_NAME = "dense"
 _POINT_NAMESPACE = uuid.UUID("7f3b9c84-51a6-4f63-9c2d-9f4b3e7f8c01")
+
+_DISTANCE_MAP: dict[DistanceMetric, Distance] = {
+    "cosine": Distance.COSINE,
+    "dot": Distance.DOT,
+    "euclid": Distance.EUCLID,
+}
 
 
 def _chunk_point_id(chunk_id: str) -> str:
@@ -21,7 +28,7 @@ def _chunk_point_id(chunk_id: str) -> str:
 def measure_collection_memory_mb(storage_dir: Path, collection_name: str) -> float:
     collection_dir = storage_dir / "collection" / collection_name
     if not collection_dir.exists():
-        return 0.0
+        raise FileNotFoundError(f"Qdrant collection storage not found: {collection_dir}")
     total_bytes = sum(f.stat().st_size for f in collection_dir.rglob("*") if f.is_file())
     return total_bytes / (1024.0 * 1024.0)
 
@@ -46,13 +53,22 @@ class QdrantLocalIndex:
     def close(self) -> None:
         self._client.close()
 
-    def recreate_collection(self, collection_name: str, dimensions: int) -> None:
+    def recreate_collection(
+        self,
+        collection_name: str,
+        dimensions: int,
+        *,
+        distance: DistanceMetric = "cosine",
+    ) -> None:
         if self._client.collection_exists(collection_name):
             self._client.delete_collection(collection_name)
         self._client.create_collection(
             collection_name=collection_name,
             vectors_config={
-                DENSE_VECTOR_NAME: VectorParams(size=dimensions, distance=Distance.COSINE),
+                DENSE_VECTOR_NAME: VectorParams(
+                    size=dimensions,
+                    distance=_DISTANCE_MAP[distance],
+                ),
             },
         )
 
@@ -77,7 +93,6 @@ class QdrantLocalIndex:
                     payload={
                         "chunk_id": chunk.chunk_id,
                         "doc_id": chunk.doc_id,
-                        "doc_uuid": chunk.doc_uuid,
                         "original_index": chunk.original_index,
                     },
                 )
@@ -105,7 +120,6 @@ class QdrantLocalIndex:
                 RetrievedChunk(
                     chunk_id=str(payload["chunk_id"]),
                     doc_id=str(payload["doc_id"]),
-                    doc_uuid=str(payload["doc_uuid"]),
                     score=float(point.score),
                 )
             )

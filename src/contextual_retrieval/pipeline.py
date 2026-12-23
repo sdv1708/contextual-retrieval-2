@@ -6,8 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from contextual_retrieval.cache import ArtifactCache
-from contextual_retrieval.datasets import load_benchmark_slice
-from contextual_retrieval.domain import BenchmarkSlice, EmbeddingStats, QueryRanking, RunResult
+from contextual_retrieval.domain import BenchmarkSlice, QueryRanking, RunResult
 from contextual_retrieval.embeddings import (
     CachedDenseEmbedder,
     DenseEmbedder,
@@ -16,22 +15,11 @@ from contextual_retrieval.embeddings import (
 from contextual_retrieval.evaluation import evaluate_rankings
 from contextual_retrieval.index import QdrantLocalIndex, measure_collection_memory_mb
 from contextual_retrieval.registry import RegistryConfig
+from contextual_retrieval.slices import load_benchmark_slice
 
 
-def _sanitize_collection_name(raw: str) -> str:
+def _sanitize_identifier(raw: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]+", "_", raw).strip("_")
-
-
-def _combine_embedding_stats(a: EmbeddingStats, b: EmbeddingStats) -> EmbeddingStats:
-    return EmbeddingStats(
-        cache_hits=a.cache_hits + b.cache_hits,
-        cache_misses=a.cache_misses + b.cache_misses,
-        external_calls=a.external_calls + b.external_calls,
-        total_tokens=a.total_tokens + b.total_tokens,
-        uncached_tokens=a.uncached_tokens + b.uncached_tokens,
-        estimated_cost_usd=a.estimated_cost_usd + b.estimated_cost_usd,
-        actual_run_cost_usd=a.actual_run_cost_usd + b.actual_run_cost_usd,
-    )
 
 
 def run_stage_v0(
@@ -39,7 +27,6 @@ def run_stage_v0(
     *,
     slice_id: str | None = None,
     model_name: str | None = None,
-    top_k: int | None = None,
     benchmark_slice: BenchmarkSlice | None = None,
     embedder: DenseEmbedder | None = None,
     auto_download: bool = False,
@@ -49,19 +36,23 @@ def run_stage_v0(
         benchmark_slice.slice_id if benchmark_slice else (slice_id or registry.defaults.slice)
     )
     stage_spec = registry.get_stage("v0")
+    selected_model_key = model_name or stage_spec.embedding_model
     model_spec = (
-        embedder.model_spec
-        if embedder is not None
-        else registry.get_model(model_name or stage_spec.embedding_model)
+        embedder.model_spec if embedder is not None else registry.get_model(selected_model_key)
     )
-    resolved_top_k = top_k or registry.defaults.top_k
-    candidate_pool_size = max(resolved_top_k, registry.defaults.candidate_pool_size)
+    top_k = registry.defaults.top_k
+    candidate_pool_size = max(top_k, registry.defaults.candidate_pool_size)
 
     loaded_slice = benchmark_slice or load_benchmark_slice(
         registry,
         resolved_slice_id,
         auto_download=auto_download,
     )
+    if loaded_slice.relevance_unit != "chunk":
+        raise NotImplementedError(
+            f"Stage V0 currently supports chunk-level slices; got '{loaded_slice.relevance_unit}'"
+        )
+
     chunks = loaded_slice.corpus.chunks
     queries = loaded_slice.queries
 
@@ -79,17 +70,26 @@ def run_stage_v0(
             input_type="query",
         )
 
-    embedding_stats = _combine_embedding_stats(chunk_stats, query_stats)
+    embedding_stats = chunk_stats.combine(query_stats)
 
     qdrant_dir = registry.resolve_path(registry.paths.qdrant_dir)
-    collection_name = _sanitize_collection_name(
+    collection_name = _sanitize_identifier(
         f"v0_{loaded_slice.slice_id}_{model_spec.model_id}_{model_spec.dimensions}"
     )
 
     rankings: list[QueryRanking] = []
     with QdrantLocalIndex(qdrant_dir) as index:
-        index.recreate_collection(collection_name, model_spec.dimensions)
-        index.index_chunks(collection_name, chunks, chunk_vectors)
+        index.recreate_collection(
+            collection_name,
+            model_spec.dimensions,
+            distance=registry.index.distance,
+        )
+        index.index_chunks(
+            collection_name,
+            chunks,
+            chunk_vectors,
+            batch_size=registry.index.upsert_batch_size,
+        )
 
         for query, query_vec in zip(queries, query_vectors, strict=True):
             t0 = time.perf_counter()
@@ -98,18 +98,15 @@ def run_stage_v0(
             rankings.append(
                 QueryRanking(
                     query_id=query.query_id,
-                    retrieved_relevance_units=tuple(hit.chunk_id for hit in hits),
+                    retrieved_relevance_units=tuple(hit.chunk_id for hit in hits[:top_k]),
                     golden_relevance_units=query.golden_relevance_units,
                     latency_ms=latency_ms,
-                    retrieved_chunks=tuple(hits),
                 )
             )
 
     # Measure on-disk collection storage after closing local Qdrant so SQLite flushes cleanly.
     index_memory_mb = measure_collection_memory_mb(qdrant_dir, collection_name)
-    index_vector_bytes = len(chunks) * model_spec.dimensions * 4
-
-    metrics, latency, per_query = evaluate_rankings(rankings)
+    metrics, latency, per_query = evaluate_rankings(rankings, record_top_k=top_k)
 
     result = RunResult(
         stage="v0",
@@ -121,11 +118,10 @@ def run_stage_v0(
         corpus_documents=len(loaded_slice.corpus.documents),
         corpus_chunks=len(chunks),
         query_count=len(queries),
-        top_k=resolved_top_k,
+        top_k=top_k,
         metrics=metrics,
         latency=latency,
         index_memory_mb=index_memory_mb,
-        index_vector_bytes=index_vector_bytes,
         embedding_stats=embedding_stats,
         estimated_api_cost_usd=embedding_stats.estimated_cost_usd,
         actual_run_cost_usd=embedding_stats.actual_run_cost_usd,
@@ -134,7 +130,15 @@ def run_stage_v0(
     )
 
     results_dir = registry.resolve_path(registry.paths.results_dir)
-    target_path = output_path or (results_dir / f"v0_{loaded_slice.slice_id}.json")
+    if output_path is not None:
+        target_path = output_path
+    elif model_name and model_name != stage_spec.embedding_model:
+        target_path = (
+            results_dir / f"v0_{loaded_slice.slice_id}_{_sanitize_identifier(model_name)}.json"
+        )
+    else:
+        target_path = results_dir / f"v0_{loaded_slice.slice_id}.json"
+
     target_path.parent.mkdir(parents=True, exist_ok=True)
     target_path.write_text(result.model_dump_json(indent=2), encoding="utf-8")
     return result, target_path

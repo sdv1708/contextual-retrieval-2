@@ -63,6 +63,8 @@ def _percentile(sorted_values: Sequence[float], pct: float) -> float:
 
 def evaluate_rankings(
     rankings: Sequence[QueryRanking],
+    *,
+    record_top_k: int = 10,
 ) -> tuple[RetrievalMetrics, LatencyMetrics, list[QueryEvaluation]]:
     if not rankings:
         raise ValueError("Cannot evaluate empty rankings")
@@ -83,7 +85,7 @@ def evaluate_rankings(
             QueryEvaluation(
                 query_id=ranking.query_id,
                 golden_relevance_units=list(ranking.golden_relevance_units),
-                retrieved_relevance_units=deduped[:10],
+                retrieved_relevance_units=deduped[:record_top_k],
                 ndcg_at_10=ndcg_10,
                 recall_at_5=recall_5,
                 recall_at_10=recall_10,

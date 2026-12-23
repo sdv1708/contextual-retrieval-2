@@ -13,18 +13,18 @@ class Chunk(BaseModel):
 
     chunk_id: str
     doc_id: str
-    doc_uuid: str
     original_index: int
     content: str
+    doc_uuid: str | None = None
 
 
 class Document(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     doc_id: str
-    doc_uuid: str
     content: str
     chunks: tuple[Chunk, ...]
+    doc_uuid: str | None = None
 
 
 class Corpus(BaseModel):
@@ -44,8 +44,6 @@ class Query(BaseModel):
     query_id: str
     text: str
     golden_relevance_units: tuple[str, ...]
-    golden_doc_uuids: tuple[str, ...] = ()
-    answer: str | None = None
 
 
 class BenchmarkSlice(BaseModel):
@@ -63,7 +61,6 @@ class RetrievedChunk(BaseModel):
 
     chunk_id: str
     doc_id: str
-    doc_uuid: str
     score: float
 
 
@@ -74,7 +71,6 @@ class QueryRanking(BaseModel):
     retrieved_relevance_units: tuple[str, ...]
     golden_relevance_units: tuple[str, ...]
     latency_ms: float
-    retrieved_chunks: tuple[RetrievedChunk, ...] = ()
 
 
 class EmbeddingBatch(BaseModel):
@@ -90,6 +86,17 @@ class EmbeddingStats(BaseModel):
     uncached_tokens: int = 0
     estimated_cost_usd: float = 0.0
     actual_run_cost_usd: float = 0.0
+
+    def combine(self, other: EmbeddingStats) -> EmbeddingStats:
+        return EmbeddingStats(
+            cache_hits=self.cache_hits + other.cache_hits,
+            cache_misses=self.cache_misses + other.cache_misses,
+            external_calls=self.external_calls + other.external_calls,
+            total_tokens=self.total_tokens + other.total_tokens,
+            uncached_tokens=self.uncached_tokens + other.uncached_tokens,
+            estimated_cost_usd=self.estimated_cost_usd + other.estimated_cost_usd,
+            actual_run_cost_usd=self.actual_run_cost_usd + other.actual_run_cost_usd,
+        )
 
 
 class RetrievalMetrics(BaseModel):
@@ -130,7 +137,6 @@ class RunResult(BaseModel):
     metrics: RetrievalMetrics
     latency: LatencyMetrics
     index_memory_mb: float
-    index_vector_bytes: int
     embedding_stats: EmbeddingStats
     estimated_api_cost_usd: float
     actual_run_cost_usd: float

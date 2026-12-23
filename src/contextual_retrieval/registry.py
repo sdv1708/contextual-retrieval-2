@@ -1,13 +1,17 @@
 from __future__ import annotations
 
 import tomllib
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from contextual_retrieval.domain import RelevanceUnitType
 
 DEFAULT_REGISTRY_PATH = Path("config/registry.toml")
+DistanceMetric = Literal["cosine", "dot", "euclid"]
+SliceFormat = Literal["anthropic_prechunked", "raw_documents"]
 
 
 class PathsConfig(BaseModel):
@@ -28,6 +32,13 @@ class DefaultsConfig(BaseModel):
     candidate_pool_size: int = Field(gt=0)
 
 
+class IndexConfig(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    distance: DistanceMetric = "cosine"
+    upsert_batch_size: int = Field(default=128, gt=0)
+
+
 class ModelSpec(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -36,6 +47,7 @@ class ModelSpec(BaseModel):
     dimensions: int = Field(gt=0)
     cost_per_million_tokens_usd: float = Field(ge=0.0)
     max_batch_size: int = Field(gt=0)
+    max_retries: int = Field(default=3, ge=0)
 
 
 class StageSpec(BaseModel):
@@ -49,11 +61,19 @@ class SliceSpec(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     name: str
+    format: SliceFormat = "anthropic_prechunked"
     relevance_unit: RelevanceUnitType
-    corpus_file: str
-    queries_file: str
-    corpus_url: str
-    queries_url: str
+    corpus_file: str | None = None
+    queries_file: str | None = None
+    corpus_url: str | None = None
+    queries_url: str | None = None
+
+
+def _lookup[T](mapping: Mapping[str, T], key: str, kind: str) -> T:
+    if key not in mapping:
+        available = ", ".join(sorted(mapping))
+        raise KeyError(f"Unknown {kind} '{key}'. Available {kind}s: {available}")
+    return mapping[key]
 
 
 class RegistryConfig(BaseModel):
@@ -62,6 +82,7 @@ class RegistryConfig(BaseModel):
     base_dir: Path
     paths: PathsConfig
     defaults: DefaultsConfig
+    index: IndexConfig = Field(default_factory=IndexConfig)
     stages: dict[str, StageSpec]
     models: dict[str, ModelSpec]
     slices: dict[str, SliceSpec]
@@ -72,22 +93,13 @@ class RegistryConfig(BaseModel):
         return (self.base_dir / rel_or_abs).resolve()
 
     def get_model(self, name: str) -> ModelSpec:
-        if name not in self.models:
-            available = ", ".join(sorted(self.models))
-            raise KeyError(f"Unknown model '{name}'. Available models: {available}")
-        return self.models[name]
+        return _lookup(self.models, name, "model")
 
     def get_stage(self, stage_id: str) -> StageSpec:
-        if stage_id not in self.stages:
-            available = ", ".join(sorted(self.stages))
-            raise KeyError(f"Unknown stage '{stage_id}'. Available stages: {available}")
-        return self.stages[stage_id]
+        return _lookup(self.stages, stage_id, "stage")
 
     def get_slice(self, slice_id: str) -> SliceSpec:
-        if slice_id not in self.slices:
-            available = ", ".join(sorted(self.slices))
-            raise KeyError(f"Unknown benchmark slice '{slice_id}'. Available slices: {available}")
-        return self.slices[slice_id]
+        return _lookup(self.slices, slice_id, "benchmark slice")
 
 
 def load_registry(path: Path | None = None) -> RegistryConfig:

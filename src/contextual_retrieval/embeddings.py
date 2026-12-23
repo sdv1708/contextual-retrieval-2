@@ -4,6 +4,7 @@ import os
 from collections.abc import Sequence
 from typing import Any, Protocol
 
+from pydantic import BaseModel
 from voyageai.client import Client as VoyageClient
 
 from contextual_retrieval.cache import ArtifactCache
@@ -11,6 +12,11 @@ from contextual_retrieval.domain import EmbeddingBatch, EmbeddingStats, InputTyp
 from contextual_retrieval.registry import ModelSpec
 
 DENSE_EMBEDDINGS_NAMESPACE = "dense_embeddings"
+
+
+class CachedDenseVector(BaseModel):
+    vector: list[float]
+    tokens: int
 
 
 class DenseEmbedder(Protocol):
@@ -37,7 +43,10 @@ class VoyageDenseEmbedder:
                 raise RuntimeError(
                     "VOYAGE_API_KEY is not set. Add it to your .env file or environment."
                 )
-            self._client = VoyageClient(api_key=resolved_key, max_retries=3)
+            self._client = VoyageClient(
+                api_key=resolved_key,
+                max_retries=self._model_spec.max_retries,
+            )
         return self._client
 
     def embed(self, texts: Sequence[str], input_type: InputType) -> EmbeddingBatch:
@@ -106,31 +115,29 @@ class CachedDenseEmbedder:
             return [], EmbeddingStats()
 
         spec = self._embedder.model_spec
-        payloads = [self._payload(text, input_type) for text in texts]
+        unique_texts = list(dict.fromkeys(texts))
+        payloads = [self._payload(text, input_type) for text in unique_texts]
         cached_entries = self._cache.get_many(DENSE_EMBEDDINGS_NAMESPACE, payloads)
 
-        vectors: list[list[float] | None] = [None] * len(texts)
-        item_tokens: list[int] = [0] * len(texts)
-        missing_by_text: dict[str, list[int]] = {}
+        vectors_by_text: dict[str, list[float]] = {}
+        missing_texts: list[str] = []
         cache_hits = 0
+        cached_tokens = 0
 
-        for idx, (text, entry) in enumerate(zip(texts, cached_entries, strict=True)):
-            if entry is not None:
-                vectors[idx] = [float(v) for v in entry["vector"]]
-                item_tokens[idx] = int(entry.get("tokens", 0))
+        for text, raw_entry in zip(unique_texts, cached_entries, strict=True):
+            if raw_entry is not None:
+                parsed = CachedDenseVector.model_validate(raw_entry)
+                vectors_by_text[text] = parsed.vector
+                cached_tokens += parsed.tokens
                 cache_hits += 1
             else:
-                if text in missing_by_text:
-                    # In-call duplicates reuse the pending upstream embedding.
-                    cache_hits += 1
-                missing_by_text.setdefault(text, []).append(idx)
+                missing_texts.append(text)
 
-        unique_missing = list(missing_by_text.keys())
         external_calls = 0
         uncached_tokens = 0
 
-        for start in range(0, len(unique_missing), spec.max_batch_size):
-            batch_texts = unique_missing[start : start + spec.max_batch_size]
+        for start in range(0, len(missing_texts), spec.max_batch_size):
+            batch_texts = missing_texts[start : start + spec.max_batch_size]
             batch_result = self._embedder.embed(batch_texts, input_type)
             external_calls += 1
 
@@ -149,24 +156,17 @@ class CachedDenseEmbedder:
                     raise RuntimeError(
                         f"Expected vector dimension {spec.dimensions}, got {len(vec)}"
                     )
-                float_vec = [float(v) for v in vec]
-                to_store.append(
-                    (self._payload(text, input_type), {"vector": float_vec, "tokens": tok})
-                )
-                for original_idx in missing_by_text[text]:
-                    vectors[original_idx] = float_vec
-                    item_tokens[original_idx] = tok
+                entry = CachedDenseVector(vector=[float(v) for v in vec], tokens=tok)
+                vectors_by_text[text] = entry.vector
+                to_store.append((self._payload(text, input_type), entry.model_dump()))
 
             self._cache.put_many(DENSE_EMBEDDINGS_NAMESPACE, to_store)
 
-        final_vectors = [vec for vec in vectors if vec is not None]
-        if len(final_vectors) != len(texts):
-            raise RuntimeError("Failed to populate all embedding vectors")
-
-        total_tokens = sum(item_tokens)
+        final_vectors = [vectors_by_text[text] for text in texts]
+        total_tokens = cached_tokens + uncached_tokens
         stats = EmbeddingStats(
             cache_hits=cache_hits,
-            cache_misses=len(unique_missing),
+            cache_misses=len(missing_texts),
             external_calls=external_calls,
             total_tokens=total_tokens,
             uncached_tokens=uncached_tokens,

@@ -5,7 +5,7 @@ import pytest
 
 from contextual_retrieval.cache import ArtifactCache
 from contextual_retrieval.domain import EmbeddingBatch, InputType
-from contextual_retrieval.embeddings import CachedDenseEmbedder
+from contextual_retrieval.embeddings import CachedDenseEmbedder, VoyageDenseEmbedder
 from contextual_retrieval.registry import ModelSpec
 
 
@@ -95,36 +95,70 @@ def test_cached_embedder_invalidates_on_model_dimension_or_input_type_change(
             texts, input_type="document"
         )
 
-        # Different input_type must miss
-        q_backend = CountingFakeEmbedder(_model("voyage-4", 4))
-        _, q_stats = CachedDenseEmbedder(q_backend, cache).embed_texts(texts, input_type="query")
-        assert q_stats.cache_misses == 1
-        assert len(q_backend.calls) == 1
+        query_backend = CountingFakeEmbedder(_model("voyage-4", 4))
+        _, query_stats = CachedDenseEmbedder(query_backend, cache).embed_texts(
+            texts, input_type="query"
+        )
+        assert query_stats.cache_misses == 1
+        assert len(query_backend.calls) == 1
 
-        # Different model_id must miss
-        m_backend = CountingFakeEmbedder(_model("voyage-4-lite", 4))
-        _, m_stats = CachedDenseEmbedder(m_backend, cache).embed_texts(texts, input_type="document")
-        assert m_stats.cache_misses == 1
-        assert len(m_backend.calls) == 1
+        other_model_backend = CountingFakeEmbedder(_model("voyage-4-lite", 4))
+        _, other_model_stats = CachedDenseEmbedder(other_model_backend, cache).embed_texts(
+            texts, input_type="document"
+        )
+        assert other_model_stats.cache_misses == 1
+        assert len(other_model_backend.calls) == 1
 
-        # Different dimensions must miss
-        d_backend = CountingFakeEmbedder(_model("voyage-4", 8))
-        _, d_stats = CachedDenseEmbedder(d_backend, cache).embed_texts(texts, input_type="document")
-        assert d_stats.cache_misses == 1
-        assert len(d_backend.calls) == 1
+        other_dims_backend = CountingFakeEmbedder(_model("voyage-4", 8))
+        _, other_dims_stats = CachedDenseEmbedder(other_dims_backend, cache).embed_texts(
+            texts, input_type="document"
+        )
+        assert other_dims_stats.cache_misses == 1
+        assert len(other_dims_backend.calls) == 1
 
 
-def test_cached_embedder_deduplicates_identical_texts_in_single_call(tmp_path: Path) -> None:
+def test_cached_embedder_deduplicates_identical_texts_without_double_counting_tokens(
+    tmp_path: Path,
+) -> None:
     cache_path = tmp_path / "artifact_cache.sqlite3"
-    backend = CountingFakeEmbedder(_model(dimensions=3, batch_size=10))
+    spec = _model(dimensions=3, batch_size=10)
+    texts = ["duplicate chunk text", "unique chunk text", "duplicate chunk text"]
 
     with ArtifactCache(cache_path) as cache:
-        embedder = CachedDenseEmbedder(backend, cache)
-        vecs, stats = embedder.embed_texts(["dup", "unique", "dup"], input_type="document")
+        cold_backend = CountingFakeEmbedder(spec)
+        cold_vecs, cold_stats = CachedDenseEmbedder(cold_backend, cache).embed_texts(
+            texts, input_type="document"
+        )
 
-    assert len(vecs) == 3
-    assert vecs[0] == vecs[2]
-    assert backend.calls == [(["dup", "unique"], "document")]
-    assert stats.external_calls == 1
-    assert stats.cache_misses == 2
-    assert stats.cache_hits == 1
+        warm_backend = CountingFakeEmbedder(spec)
+        warm_vecs, warm_stats = CachedDenseEmbedder(warm_backend, cache).embed_texts(
+            texts, input_type="document"
+        )
+
+    assert len(cold_vecs) == 3
+    assert cold_vecs[0] == cold_vecs[2]
+    assert warm_vecs == cold_vecs
+    assert cold_backend.calls == [(["duplicate chunk text", "unique chunk text"], "document")]
+    assert cold_stats.external_calls == 1
+    assert cold_stats.cache_misses == 2
+    assert cold_stats.cache_hits == 0
+    assert cold_stats.total_tokens == cold_stats.uncached_tokens
+    assert cold_stats.estimated_cost_usd == pytest.approx(cold_stats.actual_run_cost_usd)
+
+    assert len(warm_backend.calls) == 0
+    assert warm_stats.cache_hits == 2
+    assert warm_stats.cache_misses == 0
+    assert warm_stats.total_tokens == cold_stats.total_tokens
+    assert warm_stats.uncached_tokens == 0
+    assert warm_stats.actual_run_cost_usd == pytest.approx(0.0)
+    assert warm_stats.estimated_cost_usd == pytest.approx(cold_stats.estimated_cost_usd)
+
+
+def test_voyage_embedder_raises_clear_error_when_api_key_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("VOYAGE_API_KEY", raising=False)
+    embedder = VoyageDenseEmbedder(_model())
+
+    with pytest.raises(RuntimeError, match="VOYAGE_API_KEY"):
+        embedder.embed(["hello"], input_type="document")

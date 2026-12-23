@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from contextual_retrieval.datasets import load_direct_codebase_slice
+from contextual_retrieval.slices import load_direct_codebase_slice
 
 
-def _write_fixture_dataset(tmp_path: Path) -> tuple[Path, Path]:
+def _write_fixture_slice_files(tmp_path: Path) -> tuple[Path, Path]:
     corpus_path = tmp_path / "codebase_chunks.json"
     queries_path = tmp_path / "evaluation_set.jsonl"
 
@@ -34,14 +34,10 @@ def _write_fixture_dataset(tmp_path: Path) -> tuple[Path, Path]:
     queries = [
         {
             "query": "First question?",
-            "answer": "First answer.",
-            "golden_doc_uuids": ["uuid-doc-1"],
             "golden_chunk_uuids": [["uuid-doc-1", 1]],
         },
         {
             "query": "Multi-gold question?",
-            "answer": "Second answer.",
-            "golden_doc_uuids": ["uuid-doc-1", "uuid-doc-2"],
             "golden_chunk_uuids": [["uuid-doc-1", 0], ["uuid-doc-2", 0]],
         },
     ]
@@ -53,7 +49,7 @@ def _write_fixture_dataset(tmp_path: Path) -> tuple[Path, Path]:
 
 
 def test_load_direct_codebase_slice_resolves_documents_chunks_and_goldens(tmp_path: Path) -> None:
-    corpus_path, queries_path = _write_fixture_dataset(tmp_path)
+    corpus_path, queries_path = _write_fixture_slice_files(tmp_path)
 
     benchmark_slice = load_direct_codebase_slice(corpus_path, queries_path)
 
@@ -79,7 +75,7 @@ def test_load_direct_codebase_slice_resolves_documents_chunks_and_goldens(tmp_pa
 
 
 def test_load_direct_codebase_slice_raises_on_missing_golden_chunk(tmp_path: Path) -> None:
-    corpus_path, queries_path = _write_fixture_dataset(tmp_path)
+    corpus_path, queries_path = _write_fixture_slice_files(tmp_path)
     queries_path.write_text(
         json.dumps(
             {
@@ -95,11 +91,11 @@ def test_load_direct_codebase_slice_raises_on_missing_golden_chunk(tmp_path: Pat
         load_direct_codebase_slice(corpus_path, queries_path)
 
 
-def test_load_real_anthropic_dataset_when_downloaded() -> None:
+def test_load_real_direct_codebase_slice_when_downloaded() -> None:
     corpus_path = Path("data/raw/anthropic_codebase/codebase_chunks.json")
     queries_path = Path("data/raw/anthropic_codebase/evaluation_set.jsonl")
     if not (corpus_path.exists() and queries_path.exists()):
-        pytest.skip("Real Anthropic dataset not downloaded locally")
+        pytest.skip("Real Direct Codebase slice files not downloaded locally")
 
     benchmark_slice = load_direct_codebase_slice(corpus_path, queries_path)
 

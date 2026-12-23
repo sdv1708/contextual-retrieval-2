@@ -5,7 +5,7 @@ import urllib.request
 from pathlib import Path
 
 from contextual_retrieval.domain import BenchmarkSlice, Chunk, Corpus, Document, Query
-from contextual_retrieval.registry import RegistryConfig
+from contextual_retrieval.registry import RegistryConfig, SliceSpec
 
 
 def _download_file(url: str, destination: Path) -> None:
@@ -20,6 +20,13 @@ def _download_file(url: str, destination: Path) -> None:
             tmp_path.unlink(missing_ok=True)
 
 
+def _resolve_slice_paths(registry: RegistryConfig, spec: SliceSpec) -> tuple[Path, Path]:
+    if not spec.corpus_file or not spec.queries_file:
+        raise ValueError(f"Benchmark slice '{spec.name}' has no local corpus/queries paths")
+    raw_dir = registry.resolve_path(registry.paths.raw_data_dir)
+    return raw_dir / spec.corpus_file, raw_dir / spec.queries_file
+
+
 def ensure_slice_files(
     registry: RegistryConfig,
     slice_id: str,
@@ -27,13 +34,15 @@ def ensure_slice_files(
     force: bool = False,
 ) -> tuple[Path, Path]:
     spec = registry.get_slice(slice_id)
-    raw_dir = registry.resolve_path(registry.paths.raw_data_dir)
-    corpus_path = raw_dir / spec.corpus_file
-    queries_path = raw_dir / spec.queries_file
+    corpus_path, queries_path = _resolve_slice_paths(registry, spec)
 
     if force or not corpus_path.exists():
+        if not spec.corpus_url:
+            raise ValueError(f"No corpus_url configured for benchmark slice '{slice_id}'")
         _download_file(spec.corpus_url, corpus_path)
     if force or not queries_path.exists():
+        if not spec.queries_url:
+            raise ValueError(f"No queries_url configured for benchmark slice '{slice_id}'")
         _download_file(spec.queries_url, queries_path)
     return corpus_path, queries_path
 
@@ -112,8 +121,6 @@ def load_direct_codebase_slice(
                     query_id=f"q_{idx:04d}",
                     text=str(raw_q["query"]),
                     golden_relevance_units=tuple(golden_units),
-                    golden_doc_uuids=tuple(str(u) for u in raw_q.get("golden_doc_uuids", [])),
-                    answer=raw_q.get("answer"),
                 )
             )
 
@@ -133,18 +140,15 @@ def load_benchmark_slice(
     auto_download: bool = False,
 ) -> BenchmarkSlice:
     spec = registry.get_slice(slice_id)
-    raw_dir = registry.resolve_path(registry.paths.raw_data_dir)
-    corpus_path = raw_dir / spec.corpus_file
-    queries_path = raw_dir / spec.queries_file
-
-    if auto_download and (not corpus_path.exists() or not queries_path.exists()):
-        corpus_path, queries_path = ensure_slice_files(registry, slice_id)
-
-    if slice_id == "direct-codebase":
-        return load_direct_codebase_slice(
+    if spec.format == "anthropic_prechunked":
+        corpus_path, queries_path = _resolve_slice_paths(registry, spec)
+        if auto_download and (not corpus_path.exists() or not queries_path.exists()):
+            corpus_path, queries_path = ensure_slice_files(registry, slice_id)
+        loaded = load_direct_codebase_slice(
             corpus_path,
             queries_path,
             slice_id=slice_id,
             name=spec.name,
         )
-    raise ValueError(f"No loader registered for benchmark slice '{slice_id}'")
+        return loaded.model_copy(update={"relevance_unit": spec.relevance_unit})
+    raise ValueError(f"Unsupported benchmark slice format '{spec.format}' for '{slice_id}'")
