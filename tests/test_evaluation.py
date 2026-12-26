@@ -227,3 +227,135 @@ def test_parent_dedup_multi_gold_query_scoring() -> None:
     # Ranks 2, 3, 4 for 3 gold docs:
     # DCG = 1/log2(3) + 1/log2(4) + 1/log2(5), IDCG = 1 + 1/log2(3) + 1/log2(4)
     assert metrics.ndcg_at_10 == pytest.approx(0.7328286204777911)
+
+
+def test_recall_at_1_and_hit_at_1_diverge_on_multi_gold_queries() -> None:
+    rankings = [
+        # Rank-1 hit on a 4-gold query: Recall@1 = 0.25, Hit@1 = 1.0
+        QueryRanking(
+            query_id="q_hit",
+            retrieved_relevance_units=("g1", "x1", "g2"),
+            golden_relevance_units=("g1", "g2", "g3", "g4"),
+            latency_ms=5.0,
+        ),
+        # Rank-1 miss on a 2-gold query: Recall@1 = 0.0, Hit@1 = 0.0
+        QueryRanking(
+            query_id="q_miss",
+            retrieved_relevance_units=("x1", "g1", "g2"),
+            golden_relevance_units=("g1", "g2"),
+            latency_ms=5.0,
+        ),
+        # Rank-1 hit on a 1-gold query: Recall@1 = 1.0, Hit@1 = 1.0
+        QueryRanking(
+            query_id="q_single",
+            retrieved_relevance_units=("g1", "x1"),
+            golden_relevance_units=("g1",),
+            latency_ms=5.0,
+        ),
+    ]
+
+    metrics, _, per_query = evaluate_rankings(rankings)
+
+    assert per_query[0].recall_at_1 == pytest.approx(0.25)
+    assert per_query[0].hit_at_1 == pytest.approx(1.0)
+    assert per_query[1].recall_at_1 == pytest.approx(0.0)
+    assert per_query[1].hit_at_1 == pytest.approx(0.0)
+    assert per_query[2].recall_at_1 == pytest.approx(1.0)
+    assert per_query[2].hit_at_1 == pytest.approx(1.0)
+
+    assert metrics.recall_at_1 == pytest.approx((0.25 + 0.0 + 1.0) / 3.0)
+    assert metrics.hit_at_1 == pytest.approx(2.0 / 3.0)
+
+
+def test_evaluate_rankings_matches_official_pytrec_eval() -> None:
+    import json
+    from pathlib import Path
+
+    import pytrec_eval
+
+    rankings = [
+        QueryRanking(
+            query_id="q0",
+            retrieved_relevance_units=("g1", "x1", "g2", "x2", "g3"),
+            golden_relevance_units=("g1", "g2", "g3", "g4"),
+            latency_ms=4.0,
+        ),
+        QueryRanking(
+            query_id="q1",
+            retrieved_relevance_units=("x1", "x2", "g5", "x3", "x4", "g6"),
+            golden_relevance_units=("g5", "g6"),
+            latency_ms=6.0,
+        ),
+        QueryRanking(
+            query_id="q2",
+            retrieved_relevance_units=("x1", "x2", "x3"),
+            golden_relevance_units=("g7",),
+            latency_ms=5.0,
+        ),
+    ]
+    metrics, _, _ = evaluate_rankings(rankings)
+
+    qrels = {
+        r.query_id: {doc_id: 1 for doc_id in r.golden_relevance_units}
+        for r in rankings
+    }
+    run = {
+        r.query_id: {
+            doc_id: float(len(r.retrieved_relevance_units) - idx)
+            for idx, doc_id in enumerate(r.retrieved_relevance_units)
+        }
+        for r in rankings
+    }
+    evaluator = pytrec_eval.RelevanceEvaluator(
+        qrels,
+        {"ndcg_cut.10", "recall.1,5,10", "P.1", "success.1", "recip_rank"},
+    )
+    scores = evaluator.evaluate(run)
+    n = len(scores)
+    assert metrics.ndcg_at_10 == pytest.approx(sum(s["ndcg_cut_10"] for s in scores.values()) / n)
+    assert metrics.recall_at_1 == pytest.approx(sum(s["recall_1"] for s in scores.values()) / n)
+    assert metrics.hit_at_1 == pytest.approx(sum(s["P_1"] for s in scores.values()) / n)
+    assert metrics.hit_at_1 == pytest.approx(sum(s["success_1"] for s in scores.values()) / n)
+    assert metrics.recall_at_5 == pytest.approx(sum(s["recall_5"] for s in scores.values()) / n)
+    assert metrics.recall_at_10 == pytest.approx(sum(s["recall_10"] for s in scores.values()) / n)
+    assert metrics.mrr_at_10 == pytest.approx(sum(s["recip_rank"] for s in scores.values()) / n)
+
+    # Also verify recorded Stage V2 BRIGHT/pony run matches official pytrec_eval when present.
+    v2_reasoning = Path("results/v2_reasoning.json")
+    if v2_reasoning.exists():
+        recorded = json.loads(v2_reasoning.read_text(encoding="utf-8"))
+        rec_qrels = {
+            row["query_id"]: {gid: 1 for gid in row["golden_relevance_units"]}
+            for row in recorded["per_query"]
+        }
+        rec_run = {
+            row["query_id"]: {
+                doc_id: float(len(row["retrieved_relevance_units"]) - idx)
+                for idx, doc_id in enumerate(row["retrieved_relevance_units"])
+            }
+            for row in recorded["per_query"]
+        }
+        rec_scores = pytrec_eval.RelevanceEvaluator(
+            rec_qrels,
+            {"ndcg_cut.10", "recall.1,5,10", "P.1", "success.1", "recip_rank"},
+        ).evaluate(rec_run)
+        m = recorded["metrics"]
+        k = len(rec_scores)
+        assert m["ndcg_at_10"] == pytest.approx(
+            sum(s["ndcg_cut_10"] for s in rec_scores.values()) / k
+        )
+        assert m["recall_at_1"] == pytest.approx(
+            sum(s["recall_1"] for s in rec_scores.values()) / k
+        )
+        assert m["hit_at_1"] == pytest.approx(sum(s["P_1"] for s in rec_scores.values()) / k)
+        assert m["recall_at_5"] == pytest.approx(
+            sum(s["recall_5"] for s in rec_scores.values()) / k
+        )
+        assert m["recall_at_10"] == pytest.approx(
+            sum(s["recall_10"] for s in rec_scores.values()) / k
+        )
+        assert m["mrr_at_10"] == pytest.approx(
+            sum(s["recip_rank"] for s in rec_scores.values()) / k
+        )
+
+

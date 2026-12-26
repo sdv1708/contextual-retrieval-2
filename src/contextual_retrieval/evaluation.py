@@ -50,6 +50,12 @@ def _recall_at_k(retrieved: Sequence[str], golden: set[str], k: int) -> float:
     return hits / len(golden)
 
 
+def _hit_at_k(retrieved: Sequence[str], golden: set[str], k: int) -> float:
+    if not golden:
+        return 0.0
+    return 1.0 if any(item in golden for item in retrieved[:k]) else 0.0
+
+
 def _mrr_at_k(retrieved: Sequence[str], golden: set[str], k: int) -> float:
     for rank, item in enumerate(retrieved[:k], start=1):
         if item in golden:
@@ -98,6 +104,8 @@ def evaluate_rankings(
         golden = set(ranking.golden_relevance_units)
         deduped = _deduplicate_preserving_order(ranking.retrieved_relevance_units)
         ndcg_10 = _ndcg_at_k(deduped, golden, 10)
+        recall_1 = _recall_at_k(deduped, golden, 1)
+        hit_1 = _hit_at_k(deduped, golden, 1)
         recall_5 = _recall_at_k(deduped, golden, 5)
         recall_10 = _recall_at_k(deduped, golden, 10)
         mrr_10 = _mrr_at_k(deduped, golden, 10)
@@ -109,6 +117,8 @@ def evaluate_rankings(
                 golden_relevance_units=list(ranking.golden_relevance_units),
                 retrieved_relevance_units=deduped[:record_top_k],
                 ndcg_at_10=ndcg_10,
+                recall_at_1=recall_1,
+                hit_at_1=hit_1,
                 recall_at_5=recall_5,
                 recall_at_10=recall_10,
                 mrr_at_10=mrr_10,
@@ -119,6 +129,8 @@ def evaluate_rankings(
     n = len(per_query)
     metrics = RetrievalMetrics(
         ndcg_at_10=sum(q.ndcg_at_10 for q in per_query) / n,
+        recall_at_1=sum(q.recall_at_1 or 0.0 for q in per_query) / n,
+        hit_at_1=sum(q.hit_at_1 or 0.0 for q in per_query) / n,
         recall_at_5=sum(q.recall_at_5 for q in per_query) / n,
         recall_at_10=sum(q.recall_at_10 for q in per_query) / n,
         mrr_at_10=sum(q.mrr_at_10 for q in per_query) / n,

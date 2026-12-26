@@ -78,6 +78,11 @@ class EmbeddingBatch(BaseModel):
     total_tokens: int
 
 
+class ContextualizedEmbeddingBatch(BaseModel):
+    document_vectors: list[list[list[float]]]
+    total_tokens: int
+
+
 class EmbeddingStats(BaseModel):
     cache_hits: int = 0
     cache_misses: int = 0
@@ -101,6 +106,8 @@ class EmbeddingStats(BaseModel):
 
 class RetrievalMetrics(BaseModel):
     ndcg_at_10: float
+    recall_at_1: float | None = None
+    hit_at_1: float | None = None
     recall_at_5: float
     recall_at_10: float
     mrr_at_10: float
@@ -117,6 +124,8 @@ class QueryEvaluation(BaseModel):
     golden_relevance_units: list[str]
     retrieved_relevance_units: list[str]
     ndcg_at_10: float
+    recall_at_1: float | None = None
+    hit_at_1: float | None = None
     recall_at_5: float
     recall_at_10: float
     mrr_at_10: float
@@ -187,6 +196,31 @@ class StageV1CostEstimate(BaseModel):
     @property
     def has_paid_work(self) -> bool:
         return self.llm_cache_misses > 0 or self.embedding_cache_misses > 0
+
+
+class StageV2CostEstimate(BaseModel):
+    slice_id: str
+    slice_name: str
+    embedding_model: str
+    total_documents: int
+    total_chunks: int
+    unique_document_groups: int
+    document_cache_hits: int
+    document_cache_misses: int
+    chunk_cache_hits: int
+    chunk_cache_misses: int
+    query_cache_hits: int
+    query_cache_misses: int
+    document_uncached_tokens: int
+    query_uncached_tokens: int
+    total_uncached_tokens: int
+    projected_document_cost_usd: float
+    projected_query_cost_usd: float
+    projected_total_cost_usd: float
+
+    @property
+    def has_paid_work(self) -> bool:
+        return self.document_cache_misses > 0 or self.query_cache_misses > 0
 
 
 class RunResult(BaseModel):

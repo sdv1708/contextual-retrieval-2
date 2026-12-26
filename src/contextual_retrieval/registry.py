@@ -49,6 +49,11 @@ class ModelSpec(BaseModel):
     cost_per_million_tokens_usd: float = Field(ge=0.0)
     max_batch_size: int = Field(gt=0)
     max_retries: int = Field(default=3, ge=0)
+    contextualized: bool = False
+    max_tokens_per_document: int = Field(default=28_000, gt=0)
+    max_tokens_per_batch: int = Field(default=96_000, gt=0)
+    max_chunks_per_batch: int = Field(default=16_000, gt=0)
+    tiktoken_encoding: str = "o200k_base"
 
 
 class LLMModelSpec(BaseModel):

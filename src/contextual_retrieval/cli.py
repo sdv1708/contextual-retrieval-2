@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated
 
@@ -9,11 +10,13 @@ from dotenv import load_dotenv
 from rich.console import Console
 from rich.table import Table
 
-from contextual_retrieval.domain import RunResult, StageV1CostEstimate
+from contextual_retrieval.domain import RunResult, StageV1CostEstimate, StageV2CostEstimate
 from contextual_retrieval.pipeline import (
     estimate_stage_v1_cost,
+    estimate_stage_v2_cost,
     run_stage_v0,
     run_stage_v1,
+    run_stage_v2,
 )
 from contextual_retrieval.registry import DEFAULT_REGISTRY_PATH, RegistryConfig, load_registry
 
@@ -23,6 +26,19 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 console = Console()
+
+
+@dataclass(frozen=True)
+class _StageCapabilities:
+    supports_dry_run: bool = False
+    supports_context_model: bool = False
+
+
+_STAGE_CAPABILITIES: dict[str, _StageCapabilities] = {
+    "v0": _StageCapabilities(),
+    "v1": _StageCapabilities(supports_dry_run=True, supports_context_model=True),
+    "v2": _StageCapabilities(supports_dry_run=True),
+}
 
 
 @app.callback()
@@ -66,6 +82,37 @@ def _print_cost_estimate(estimate: StageV1CostEstimate) -> None:
     console.print(table)
 
 
+def _print_v2_cost_estimate(estimate: StageV2CostEstimate) -> None:
+    table = Table(title=f"Stage V2 Dry-Run Estimate — {estimate.slice_name}")
+    table.add_column("Item", style="bold")
+    table.add_column("Projection", justify="right")
+
+    table.add_row("Embedding Model", estimate.embedding_model)
+    table.add_row(
+        "Corpus",
+        f"{estimate.total_documents} docs ({estimate.unique_document_groups} groups) / "
+        f"{estimate.total_chunks} chunks",
+    )
+    table.add_row(
+        "Document Group Cache (hits / misses)",
+        f"{estimate.document_cache_hits} / {estimate.document_cache_misses}",
+    )
+    table.add_row(
+        "Chunk Coverage (cached / uncached)",
+        f"{estimate.chunk_cache_hits} / {estimate.chunk_cache_misses}",
+    )
+    table.add_row(
+        "Query Cache (hits / misses)",
+        f"{estimate.query_cache_hits} / {estimate.query_cache_misses}",
+    )
+    table.add_row("Document Uncached Tokens", f"{estimate.document_uncached_tokens:,}")
+    table.add_row("Query Uncached Tokens", f"{estimate.query_uncached_tokens:,}")
+    table.add_row("Projected Document Spend", f"${estimate.projected_document_cost_usd:.6f}")
+    table.add_row("Projected Query Spend", f"${estimate.projected_query_cost_usd:.6f}")
+    table.add_row("Projected Total Spend", f"${estimate.projected_total_cost_usd:.6f}")
+    console.print(table)
+
+
 def _print_run_summary(result: RunResult, output_path: Path) -> None:
     table = Table(title=f"Stage {result.stage.upper()} — {result.slice_name}")
     table.add_column("Metric", style="bold")
@@ -77,6 +124,10 @@ def _print_run_summary(result: RunResult, output_path: Path) -> None:
     table.add_row("Corpus", f"{result.corpus_documents} docs / {result.corpus_chunks} chunks")
     table.add_row("Queries", str(result.query_count))
     table.add_row("NDCG@10", f"{result.metrics.ndcg_at_10:.4f}")
+    if result.metrics.recall_at_1 is not None:
+        table.add_row("Recall@1", f"{result.metrics.recall_at_1:.4f}")
+    if result.metrics.hit_at_1 is not None:
+        table.add_row("Hit@1", f"{result.metrics.hit_at_1:.4f}")
     table.add_row("Recall@5", f"{result.metrics.recall_at_5:.4f}")
     table.add_row("Recall@10", f"{result.metrics.recall_at_10:.4f}")
     table.add_row("MRR@10", f"{result.metrics.mrr_at_10:.4f}")
@@ -145,6 +196,8 @@ def _print_multi_slice_comparison(results: Sequence[RunResult]) -> None:
     table.add_column("Slice", style="bold")
     table.add_column("Unit")
     table.add_column("NDCG@10", justify="right")
+    table.add_column("R@1", justify="right")
+    table.add_column("Hit@1", justify="right")
     table.add_column("R@5", justify="right")
     table.add_column("R@10", justify="right")
     table.add_column("MRR@10", justify="right")
@@ -152,10 +205,14 @@ def _print_multi_slice_comparison(results: Sequence[RunResult]) -> None:
     table.add_column("Mem MB", justify="right")
 
     for result in results:
+        r1 = f"{result.metrics.recall_at_1:.4f}" if result.metrics.recall_at_1 is not None else "—"
+        h1 = f"{result.metrics.hit_at_1:.4f}" if result.metrics.hit_at_1 is not None else "—"
         table.add_row(
             result.slice_name,
             result.relevance_unit,
             f"{result.metrics.ndcg_at_10:.4f}",
+            r1,
+            h1,
             f"{result.metrics.recall_at_5:.4f}",
             f"{result.metrics.recall_at_10:.4f}",
             f"{result.metrics.mrr_at_10:.4f}",
@@ -163,6 +220,37 @@ def _print_multi_slice_comparison(results: Sequence[RunResult]) -> None:
             f"{result.index_memory_mb:.3f}",
         )
     console.print(table)
+
+
+def _guard_paid_stage[T: (StageV1CostEstimate, StageV2CostEstimate)](
+    stage_label: str,
+    estimates: Sequence[T],
+    printer: Callable[[T], None],
+    *,
+    dry_run: bool,
+    yes: bool,
+) -> bool:
+    """Print cost estimates and prompt when paid work exists. Returns True if dry-run exited."""
+    if dry_run:
+        for est in estimates:
+            printer(est)
+        return True
+    paid = [est for est in estimates if est.has_paid_work]
+    if not paid:
+        return False
+    for est in paid:
+        printer(est)
+    total_projected = sum(est.projected_total_cost_usd for est in paid)
+    if not yes and not typer.confirm(
+        f"Proceed with paid Stage {stage_label} ingestion (~${total_projected:.6f})?",
+        default=False,
+    ):
+        console.print(
+            f"[yellow]Stage {stage_label} paid ingestion aborted "
+            f"(~${total_projected:.6f}).[/yellow]"
+        )
+        raise typer.Exit(code=1)
+    return False
 
 
 @app.command()
@@ -224,15 +312,16 @@ def run(
     registry = load_registry(registry_path)
     resolved_stage = (stage or registry.defaults.stage).lower()
 
-    if resolved_stage not in {"v0", "v1"}:
+    caps = _STAGE_CAPABILITIES.get(resolved_stage)
+    if caps is None:
+        available = ", ".join(_STAGE_CAPABILITIES)
         raise typer.BadParameter(
-            f"Stage '{resolved_stage}' is not implemented yet. Available: v0, v1"
+            f"Stage '{resolved_stage}' is not implemented yet. Available: {available}"
         )
-    if resolved_stage != "v1":
-        if dry_run:
-            raise typer.BadParameter("--dry-run is only supported for Stage V1.")
-        if context_model is not None:
-            raise typer.BadParameter("--context-model is only supported for Stage V1.")
+    if dry_run and not caps.supports_dry_run:
+        raise typer.BadParameter("--dry-run is only supported for Stages V1 and V2.")
+    if context_model is not None and not caps.supports_context_model:
+        raise typer.BadParameter("--context-model is only supported for Stage V1.")
 
     slice_ids = _resolve_slice_ids(registry, slice_id)
     if len(slice_ids) > 1 and output is not None:
@@ -241,8 +330,7 @@ def run(
         )
 
     if resolved_stage == "v1":
-        # Compute and display upfront cost estimates across all requested slices before paid calls.
-        estimates = [
+        v1_estimates = [
             estimate_stage_v1_cost(
                 registry,
                 slice_id=sid,
@@ -252,23 +340,20 @@ def run(
             )
             for sid in slice_ids
         ]
-        paid_estimates = [est for est in estimates if est.has_paid_work]
-        if dry_run:
-            for est in estimates:
-                _print_cost_estimate(est)
+        if _guard_paid_stage("V1", v1_estimates, _print_cost_estimate, dry_run=dry_run, yes=yes):
             return
-        if paid_estimates:
-            for est in paid_estimates:
-                _print_cost_estimate(est)
-            total_projected = sum(est.projected_total_cost_usd for est in paid_estimates)
-            if not yes and not typer.confirm(
-                f"Proceed with paid Stage V1 ingestion (~${total_projected:.6f})?",
-                default=False,
-            ):
-                console.print(
-                    f"[yellow]Stage V1 paid ingestion aborted (~${total_projected:.6f}).[/yellow]"
-                )
-                raise typer.Exit(code=1)
+    elif resolved_stage == "v2":
+        v2_estimates = [
+            estimate_stage_v2_cost(
+                registry,
+                slice_id=sid,
+                model_name=model,
+                auto_download=auto_download,
+            )
+            for sid in slice_ids
+        ]
+        if _guard_paid_stage("V2", v2_estimates, _print_v2_cost_estimate, dry_run=dry_run, yes=yes):
+            return
 
     results: list[RunResult] = []
     for sid in slice_ids:
@@ -280,12 +365,21 @@ def run(
                 auto_download=auto_download,
                 output_path=output,
             )
-        else:
+        elif resolved_stage == "v1":
             result, output_path = run_stage_v1(
                 registry,
                 slice_id=sid,
                 model_name=model,
                 context_model_name=context_model,
+                auto_download=auto_download,
+                auto_approve=True,
+                output_path=output,
+            )
+        else:
+            result, output_path = run_stage_v2(
+                registry,
+                slice_id=sid,
+                model_name=model,
                 auto_download=auto_download,
                 auto_approve=True,
                 output_path=output,

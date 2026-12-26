@@ -23,6 +23,10 @@ description = "Anthropic LLM-prepended Contextualized Chunks with Prompt Caching
 embedding_model = "voyage-4"
 context_model = "gpt-6-luna"
 
+[stages.v2]
+description = "Native document-aware Contextualized Chunk Dense Vectors via Voyage AI"
+embedding_model = "voyage-context-4"
+
 [models."voyage-4"]
 provider = "voyage"
 model_id = "voyage-4"
@@ -30,6 +34,19 @@ dimensions = 1024
 cost_per_million_tokens_usd = 0.06
 max_batch_size = 64
 max_retries = 3
+
+[models."voyage-context-4"]
+provider = "voyage"
+model_id = "voyage-context-4"
+dimensions = 1024
+cost_per_million_tokens_usd = 0.12
+max_batch_size = 64
+max_retries = 3
+contextualized = true
+max_tokens_per_document = 28000
+max_tokens_per_batch = 96000
+max_chunks_per_batch = 16000
+tiktoken_encoding = "o200k_base"
 
 [llm_models."gpt-6-luna"]
 provider = "openai"
