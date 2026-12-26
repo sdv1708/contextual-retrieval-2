@@ -1,0 +1,5800 @@
+{
+  "stage": "v0",
+  "slice_id": "direct-codebase",
+  "slice_name": "Direct Codebase",
+  "relevance_unit": "chunk",
+  "embedding_model": "voyage-4",
+  "dimensions": 1024,
+  "corpus_documents": 90,
+  "corpus_chunks": 737,
+  "query_count": 248,
+  "top_k": 10,
+  "metrics": {
+    "ndcg_at_10": 0.8052565739304295,
+    "recall_at_5": 0.8798483102918587,
+    "recall_at_10": 0.9178667434715821,
+    "mrr_at_10": 0.7862055171530977
+  },
+  "latency": {
+    "p50_ms": 3.6992999994254205,
+    "p95_ms": 3.940435001277365,
+    "mean_ms": 3.730412903311639
+  },
+  "index_memory_mb": 7.26953125,
+  "embedding_stats": {
+    "cache_hits": 969,
+    "cache_misses": 0,
+    "external_calls": 0,
+    "total_tokens": 129832,
+    "uncached_tokens": 0,
+    "estimated_cost_usd": 0.00778992,
+    "actual_run_cost_usd": 0.0
+  },
+  "estimated_api_cost_usd": 0.00778992,
+  "actual_run_cost_usd": 0.0,
+  "timestamp_utc": "2026-12-26T00:35:28.229970+00:00",
+  "per_query": [
+    {
+      "query_id": "q_0000",
+      "golden_relevance_units": [
+        "doc_1_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_1_chunk_1",
+        "doc_1_chunk_0",
+        "doc_1_chunk_2",
+        "doc_1_chunk_10",
+        "doc_1_chunk_11",
+        "doc_1_chunk_6",
+        "doc_1_chunk_5",
+        "doc_1_chunk_4",
+        "doc_3_chunk_5",
+        "doc_2_chunk_6"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 4.658200003177626
+    },
+    {
+      "query_id": "q_0001",
+      "golden_relevance_units": [
+        "doc_1_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_1_chunk_1",
+        "doc_1_chunk_0",
+        "doc_1_chunk_2",
+        "doc_1_chunk_10",
+        "doc_1_chunk_11",
+        "doc_1_chunk_6",
+        "doc_1_chunk_5",
+        "doc_32_chunk_3",
+        "doc_1_chunk_4",
+        "doc_2_chunk_5"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.935299999284325
+    },
+    {
+      "query_id": "q_0002",
+      "golden_relevance_units": [
+        "doc_1_chunk_2",
+        "doc_1_chunk_1",
+        "doc_1_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_1_chunk_2",
+        "doc_1_chunk_4",
+        "doc_1_chunk_0",
+        "doc_1_chunk_3",
+        "doc_39_chunk_8",
+        "doc_1_chunk_6",
+        "doc_1_chunk_1",
+        "doc_39_chunk_5",
+        "doc_38_chunk_14",
+        "doc_38_chunk_15"
+      ],
+      "ndcg_at_10": 0.86034433104172,
+      "recall_at_5": 0.6666666666666666,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7271000001055654
+    },
+    {
+      "query_id": "q_0003",
+      "golden_relevance_units": [
+        "doc_2_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_54_chunk_1",
+        "doc_2_chunk_2",
+        "doc_54_chunk_2",
+        "doc_54_chunk_0",
+        "doc_2_chunk_1",
+        "doc_63_chunk_11",
+        "doc_63_chunk_16",
+        "doc_63_chunk_15",
+        "doc_63_chunk_14",
+        "doc_63_chunk_0"
+      ],
+      "ndcg_at_10": 0.38685280723454163,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.2,
+      "latency_ms": 3.673200000775978
+    },
+    {
+      "query_id": "q_0004",
+      "golden_relevance_units": [
+        "doc_2_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_2_chunk_1",
+        "doc_2_chunk_5",
+        "doc_55_chunk_13",
+        "doc_63_chunk_13",
+        "doc_44_chunk_10",
+        "doc_61_chunk_5",
+        "doc_77_chunk_4",
+        "doc_25_chunk_18",
+        "doc_44_chunk_9",
+        "doc_25_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.745000001799781
+    },
+    {
+      "query_id": "q_0005",
+      "golden_relevance_units": [
+        "doc_2_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_1_chunk_8",
+        "doc_1_chunk_7",
+        "doc_1_chunk_11",
+        "doc_1_chunk_10",
+        "doc_1_chunk_12",
+        "doc_3_chunk_5",
+        "doc_1_chunk_5",
+        "doc_3_chunk_4",
+        "doc_2_chunk_2",
+        "doc_1_chunk_9"
+      ],
+      "ndcg_at_10": 0.3010299956639812,
+      "recall_at_5": 0.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.1111111111111111,
+      "latency_ms": 3.7554999980784487
+    },
+    {
+      "query_id": "q_0006",
+      "golden_relevance_units": [
+        "doc_2_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_2_chunk_4",
+        "doc_2_chunk_0",
+        "doc_2_chunk_3",
+        "doc_2_chunk_2",
+        "doc_3_chunk_6",
+        "doc_2_chunk_1",
+        "doc_2_chunk_5",
+        "doc_3_chunk_0",
+        "doc_2_chunk_6",
+        "doc_1_chunk_4"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.884400000970345
+    },
+    {
+      "query_id": "q_0007",
+      "golden_relevance_units": [
+        "doc_2_chunk_5"
+      ],
+      "retrieved_relevance_units": [
+        "doc_2_chunk_3",
+        "doc_16_chunk_5",
+        "doc_79_chunk_2",
+        "doc_6_chunk_2",
+        "doc_9_chunk_2",
+        "doc_76_chunk_4",
+        "doc_2_chunk_4",
+        "doc_9_chunk_1",
+        "doc_16_chunk_4",
+        "doc_18_chunk_0"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 3.660399997897912
+    },
+    {
+      "query_id": "q_0008",
+      "golden_relevance_units": [
+        "doc_2_chunk_6"
+      ],
+      "retrieved_relevance_units": [
+        "doc_2_chunk_0",
+        "doc_2_chunk_6",
+        "doc_2_chunk_1",
+        "doc_2_chunk_5",
+        "doc_2_chunk_4",
+        "doc_5_chunk_0",
+        "doc_1_chunk_3",
+        "doc_2_chunk_3",
+        "doc_1_chunk_4",
+        "doc_55_chunk_31"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.7045999997644685
+    },
+    {
+      "query_id": "q_0009",
+      "golden_relevance_units": [
+        "doc_3_chunk_4"
+      ],
+      "retrieved_relevance_units": [
+        "doc_3_chunk_5",
+        "doc_3_chunk_4",
+        "doc_3_chunk_6",
+        "doc_3_chunk_0",
+        "doc_3_chunk_2",
+        "doc_1_chunk_8",
+        "doc_1_chunk_11",
+        "doc_1_chunk_10",
+        "doc_1_chunk_5",
+        "doc_1_chunk_7"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.8093000002845656
+    },
+    {
+      "query_id": "q_0010",
+      "golden_relevance_units": [
+        "doc_3_chunk_4"
+      ],
+      "retrieved_relevance_units": [
+        "doc_3_chunk_4",
+        "doc_3_chunk_5",
+        "doc_3_chunk_6",
+        "doc_3_chunk_0",
+        "doc_1_chunk_1",
+        "doc_3_chunk_2",
+        "doc_2_chunk_3",
+        "doc_2_chunk_4",
+        "doc_1_chunk_11",
+        "doc_1_chunk_10"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.937900000892114
+    },
+    {
+      "query_id": "q_0011",
+      "golden_relevance_units": [
+        "doc_4_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_4_chunk_0",
+        "doc_1_chunk_7",
+        "doc_39_chunk_14",
+        "doc_11_chunk_6",
+        "doc_1_chunk_8",
+        "doc_1_chunk_0",
+        "doc_25_chunk_17",
+        "doc_1_chunk_2",
+        "doc_11_chunk_4",
+        "doc_11_chunk_1"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.678000000945758
+    },
+    {
+      "query_id": "q_0012",
+      "golden_relevance_units": [
+        "doc_4_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_4_chunk_0",
+        "doc_5_chunk_0",
+        "doc_2_chunk_1",
+        "doc_39_chunk_14",
+        "doc_15_chunk_1",
+        "doc_20_chunk_2",
+        "doc_89_chunk_5",
+        "doc_24_chunk_8",
+        "doc_20_chunk_3",
+        "doc_52_chunk_10"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.8327999973262195
+    },
+    {
+      "query_id": "q_0013",
+      "golden_relevance_units": [
+        "doc_4_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_4_chunk_0",
+        "doc_44_chunk_8",
+        "doc_44_chunk_7",
+        "doc_42_chunk_2",
+        "doc_85_chunk_2",
+        "doc_85_chunk_3",
+        "doc_52_chunk_16",
+        "doc_55_chunk_31",
+        "doc_57_chunk_7",
+        "doc_70_chunk_59"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7171000003581867
+    },
+    {
+      "query_id": "q_0014",
+      "golden_relevance_units": [
+        "doc_5_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_5_chunk_0",
+        "doc_2_chunk_1",
+        "doc_2_chunk_0",
+        "doc_70_chunk_69",
+        "doc_3_chunk_1",
+        "doc_25_chunk_9",
+        "doc_3_chunk_0",
+        "doc_20_chunk_13",
+        "doc_55_chunk_31",
+        "doc_2_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.9625000026717316
+    },
+    {
+      "query_id": "q_0015",
+      "golden_relevance_units": [
+        "doc_5_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_2_chunk_2",
+        "doc_79_chunk_2",
+        "doc_5_chunk_0",
+        "doc_25_chunk_9",
+        "doc_9_chunk_1",
+        "doc_63_chunk_0",
+        "doc_2_chunk_0",
+        "doc_25_chunk_5",
+        "doc_8_chunk_3",
+        "doc_7_chunk_3"
+      ],
+      "ndcg_at_10": 0.5,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.3333333333333333,
+      "latency_ms": 3.705499999341555
+    },
+    {
+      "query_id": "q_0016",
+      "golden_relevance_units": [
+        "doc_5_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_5_chunk_0",
+        "doc_25_chunk_18",
+        "doc_2_chunk_2",
+        "doc_25_chunk_17",
+        "doc_25_chunk_9",
+        "doc_25_chunk_11",
+        "doc_2_chunk_1",
+        "doc_25_chunk_10",
+        "doc_3_chunk_2",
+        "doc_3_chunk_0"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.680300000269199
+    },
+    {
+      "query_id": "q_0017",
+      "golden_relevance_units": [
+        "doc_6_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_6_chunk_0",
+        "doc_6_chunk_1",
+        "doc_6_chunk_2",
+        "doc_66_chunk_1",
+        "doc_70_chunk_72",
+        "doc_62_chunk_0",
+        "doc_62_chunk_3",
+        "doc_62_chunk_4",
+        "doc_62_chunk_1",
+        "doc_62_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.667099997983314
+    },
+    {
+      "query_id": "q_0018",
+      "golden_relevance_units": [
+        "doc_6_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_6_chunk_1",
+        "doc_6_chunk_0",
+        "doc_6_chunk_2",
+        "doc_70_chunk_72",
+        "doc_66_chunk_3",
+        "doc_66_chunk_2",
+        "doc_3_chunk_5",
+        "doc_3_chunk_2",
+        "doc_62_chunk_3",
+        "doc_62_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7248000007821247
+    },
+    {
+      "query_id": "q_0019",
+      "golden_relevance_units": [
+        "doc_6_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_6_chunk_1",
+        "doc_6_chunk_2",
+        "doc_6_chunk_0",
+        "doc_66_chunk_4",
+        "doc_66_chunk_1",
+        "doc_68_chunk_6",
+        "doc_70_chunk_72",
+        "doc_70_chunk_78",
+        "doc_62_chunk_1",
+        "doc_62_chunk_3"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.718699997989461
+    },
+    {
+      "query_id": "q_0020",
+      "golden_relevance_units": [
+        "doc_6_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_6_chunk_1",
+        "doc_6_chunk_2",
+        "doc_6_chunk_0",
+        "doc_66_chunk_4",
+        "doc_70_chunk_72",
+        "doc_66_chunk_2",
+        "doc_61_chunk_5",
+        "doc_3_chunk_5",
+        "doc_66_chunk_1",
+        "doc_62_chunk_1"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6900000013702083
+    },
+    {
+      "query_id": "q_0021",
+      "golden_relevance_units": [
+        "doc_6_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_6_chunk_2",
+        "doc_6_chunk_0",
+        "doc_6_chunk_1",
+        "doc_66_chunk_1",
+        "doc_66_chunk_2",
+        "doc_70_chunk_78",
+        "doc_70_chunk_23",
+        "doc_73_chunk_1",
+        "doc_70_chunk_72",
+        "doc_1_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7158999984967522
+    },
+    {
+      "query_id": "q_0022",
+      "golden_relevance_units": [
+        "doc_6_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_6_chunk_2",
+        "doc_6_chunk_0",
+        "doc_6_chunk_1",
+        "doc_66_chunk_1",
+        "doc_70_chunk_72",
+        "doc_66_chunk_2",
+        "doc_66_chunk_4",
+        "doc_70_chunk_80",
+        "doc_63_chunk_16",
+        "doc_70_chunk_71"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.576999999495456
+    },
+    {
+      "query_id": "q_0023",
+      "golden_relevance_units": [
+        "doc_7_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_7_chunk_2",
+        "doc_7_chunk_0",
+        "doc_8_chunk_1",
+        "doc_8_chunk_0",
+        "doc_7_chunk_1",
+        "doc_7_chunk_4",
+        "doc_8_chunk_2",
+        "doc_11_chunk_0",
+        "doc_8_chunk_4",
+        "doc_11_chunk_1"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6416000002645887
+    },
+    {
+      "query_id": "q_0024",
+      "golden_relevance_units": [
+        "doc_7_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_7_chunk_1",
+        "doc_8_chunk_1",
+        "doc_8_chunk_0",
+        "doc_7_chunk_0",
+        "doc_7_chunk_2",
+        "doc_8_chunk_2",
+        "doc_7_chunk_3",
+        "doc_8_chunk_3",
+        "doc_7_chunk_4",
+        "doc_11_chunk_1"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.5888000020349864
+    },
+    {
+      "query_id": "q_0025",
+      "golden_relevance_units": [
+        "doc_8_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_7_chunk_1",
+        "doc_8_chunk_1",
+        "doc_8_chunk_0",
+        "doc_7_chunk_0",
+        "doc_11_chunk_9",
+        "doc_7_chunk_2",
+        "doc_11_chunk_1",
+        "doc_11_chunk_0",
+        "doc_11_chunk_7",
+        "doc_24_chunk_2"
+      ],
+      "ndcg_at_10": 0.5,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.3333333333333333,
+      "latency_ms": 3.6404999991646037
+    },
+    {
+      "query_id": "q_0026",
+      "golden_relevance_units": [
+        "doc_9_chunk_4"
+      ],
+      "retrieved_relevance_units": [
+        "doc_9_chunk_4",
+        "doc_9_chunk_0",
+        "doc_9_chunk_2",
+        "doc_9_chunk_1",
+        "doc_9_chunk_3",
+        "doc_12_chunk_1",
+        "doc_19_chunk_2",
+        "doc_77_chunk_6",
+        "doc_2_chunk_1",
+        "doc_63_chunk_18"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6041999992448837
+    },
+    {
+      "query_id": "q_0027",
+      "golden_relevance_units": [
+        "doc_9_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_9_chunk_0",
+        "doc_9_chunk_3",
+        "doc_9_chunk_2",
+        "doc_9_chunk_1",
+        "doc_9_chunk_4",
+        "doc_24_chunk_4",
+        "doc_75_chunk_9",
+        "doc_1_chunk_3",
+        "doc_34_chunk_8",
+        "doc_80_chunk_3"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.780199996981537
+    },
+    {
+      "query_id": "q_0028",
+      "golden_relevance_units": [
+        "doc_9_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_9_chunk_1",
+        "doc_9_chunk_0",
+        "doc_9_chunk_3",
+        "doc_9_chunk_4",
+        "doc_9_chunk_2",
+        "doc_70_chunk_2",
+        "doc_63_chunk_0",
+        "doc_70_chunk_1",
+        "doc_61_chunk_5",
+        "doc_61_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.724600002897205
+    },
+    {
+      "query_id": "q_0029",
+      "golden_relevance_units": [
+        "doc_10_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_10_chunk_0",
+        "doc_87_chunk_3",
+        "doc_84_chunk_1",
+        "doc_87_chunk_6",
+        "doc_89_chunk_8",
+        "doc_84_chunk_2",
+        "doc_87_chunk_0",
+        "doc_87_chunk_1",
+        "doc_87_chunk_5",
+        "doc_89_chunk_3"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7252000001899432
+    },
+    {
+      "query_id": "q_0030",
+      "golden_relevance_units": [
+        "doc_10_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_10_chunk_0",
+        "doc_87_chunk_0",
+        "doc_87_chunk_2",
+        "doc_89_chunk_9",
+        "doc_87_chunk_6",
+        "doc_89_chunk_8",
+        "doc_87_chunk_5",
+        "doc_34_chunk_3",
+        "doc_34_chunk_4",
+        "doc_53_chunk_0"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6312000011093915
+    },
+    {
+      "query_id": "q_0031",
+      "golden_relevance_units": [
+        "doc_10_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_84_chunk_1",
+        "doc_10_chunk_0",
+        "doc_53_chunk_0",
+        "doc_87_chunk_0",
+        "doc_87_chunk_6",
+        "doc_89_chunk_8",
+        "doc_86_chunk_0",
+        "doc_89_chunk_9",
+        "doc_69_chunk_1",
+        "doc_31_chunk_0"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.673800001706695
+    },
+    {
+      "query_id": "q_0032",
+      "golden_relevance_units": [
+        "doc_11_chunk_7"
+      ],
+      "retrieved_relevance_units": [
+        "doc_11_chunk_2",
+        "doc_11_chunk_0",
+        "doc_11_chunk_1",
+        "doc_11_chunk_7",
+        "doc_11_chunk_4",
+        "doc_11_chunk_6",
+        "doc_11_chunk_3",
+        "doc_11_chunk_9",
+        "doc_11_chunk_5",
+        "doc_11_chunk_8"
+      ],
+      "ndcg_at_10": 0.43067655807339306,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.25,
+      "latency_ms": 3.6408000014489517
+    },
+    {
+      "query_id": "q_0033",
+      "golden_relevance_units": [
+        "doc_11_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_11_chunk_2",
+        "doc_11_chunk_1",
+        "doc_11_chunk_7",
+        "doc_11_chunk_6",
+        "doc_11_chunk_4",
+        "doc_11_chunk_0",
+        "doc_11_chunk_3",
+        "doc_61_chunk_4",
+        "doc_61_chunk_3",
+        "doc_11_chunk_5"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.726399998413399
+    },
+    {
+      "query_id": "q_0034",
+      "golden_relevance_units": [
+        "doc_11_chunk_6",
+        "doc_11_chunk_5",
+        "doc_11_chunk_4",
+        "doc_11_chunk_3",
+        "doc_11_chunk_2",
+        "doc_11_chunk_1",
+        "doc_11_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_11_chunk_9",
+        "doc_11_chunk_0",
+        "doc_11_chunk_8",
+        "doc_11_chunk_7",
+        "doc_11_chunk_1",
+        "doc_11_chunk_4",
+        "doc_11_chunk_2",
+        "doc_24_chunk_2",
+        "doc_11_chunk_3",
+        "doc_24_chunk_1"
+      ],
+      "ndcg_at_10": 0.5520487289785208,
+      "recall_at_5": 0.2857142857142857,
+      "recall_at_10": 0.7142857142857143,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.733600002306048
+    },
+    {
+      "query_id": "q_0035",
+      "golden_relevance_units": [
+        "doc_11_chunk_7"
+      ],
+      "retrieved_relevance_units": [
+        "doc_11_chunk_9",
+        "doc_11_chunk_7",
+        "doc_11_chunk_2",
+        "doc_11_chunk_1",
+        "doc_11_chunk_8",
+        "doc_11_chunk_0",
+        "doc_11_chunk_4",
+        "doc_11_chunk_6",
+        "doc_11_chunk_3",
+        "doc_11_chunk_5"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.604599998652702
+    },
+    {
+      "query_id": "q_0036",
+      "golden_relevance_units": [
+        "doc_11_chunk_2",
+        "doc_11_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_11_chunk_1",
+        "doc_11_chunk_0",
+        "doc_11_chunk_3",
+        "doc_11_chunk_2",
+        "doc_11_chunk_7",
+        "doc_11_chunk_9",
+        "doc_11_chunk_4",
+        "doc_11_chunk_6",
+        "doc_11_chunk_8",
+        "doc_7_chunk_1"
+      ],
+      "ndcg_at_10": 0.8772153153380493,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 4.035599999042461
+    },
+    {
+      "query_id": "q_0037",
+      "golden_relevance_units": [
+        "doc_12_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_12_chunk_0",
+        "doc_12_chunk_1",
+        "doc_20_chunk_19",
+        "doc_19_chunk_3",
+        "doc_50_chunk_0",
+        "doc_89_chunk_0",
+        "doc_44_chunk_1",
+        "doc_17_chunk_1",
+        "doc_25_chunk_7",
+        "doc_21_chunk_6"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.702099998918129
+    },
+    {
+      "query_id": "q_0038",
+      "golden_relevance_units": [
+        "doc_12_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_12_chunk_0",
+        "doc_12_chunk_1",
+        "doc_19_chunk_2",
+        "doc_20_chunk_19",
+        "doc_19_chunk_0",
+        "doc_19_chunk_1",
+        "doc_19_chunk_3",
+        "doc_13_chunk_0",
+        "doc_17_chunk_0",
+        "doc_20_chunk_9"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.601200001867255
+    },
+    {
+      "query_id": "q_0039",
+      "golden_relevance_units": [
+        "doc_12_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_12_chunk_1",
+        "doc_11_chunk_9",
+        "doc_12_chunk_0",
+        "doc_17_chunk_1",
+        "doc_15_chunk_4",
+        "doc_1_chunk_2",
+        "doc_13_chunk_1",
+        "doc_19_chunk_3",
+        "doc_11_chunk_7",
+        "doc_1_chunk_3"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.5939000008511357
+    },
+    {
+      "query_id": "q_0040",
+      "golden_relevance_units": [
+        "doc_12_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_12_chunk_1",
+        "doc_12_chunk_0",
+        "doc_19_chunk_3",
+        "doc_15_chunk_4",
+        "doc_89_chunk_0",
+        "doc_17_chunk_1",
+        "doc_18_chunk_0",
+        "doc_50_chunk_0",
+        "doc_20_chunk_19",
+        "doc_25_chunk_7"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.6748999991687015
+    },
+    {
+      "query_id": "q_0041",
+      "golden_relevance_units": [
+        "doc_13_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_13_chunk_0",
+        "doc_13_chunk_1",
+        "doc_20_chunk_0",
+        "doc_19_chunk_2",
+        "doc_17_chunk_0",
+        "doc_19_chunk_3",
+        "doc_19_chunk_0",
+        "doc_15_chunk_3",
+        "doc_19_chunk_1",
+        "doc_16_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7167999980738387
+    },
+    {
+      "query_id": "q_0042",
+      "golden_relevance_units": [
+        "doc_13_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_13_chunk_1",
+        "doc_19_chunk_3",
+        "doc_17_chunk_1",
+        "doc_15_chunk_4",
+        "doc_15_chunk_1",
+        "doc_15_chunk_2",
+        "doc_12_chunk_1",
+        "doc_13_chunk_0",
+        "doc_16_chunk_3",
+        "doc_15_chunk_0"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.5564999998314306
+    },
+    {
+      "query_id": "q_0043",
+      "golden_relevance_units": [
+        "doc_13_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_17_chunk_1",
+        "doc_19_chunk_3",
+        "doc_16_chunk_5",
+        "doc_15_chunk_4",
+        "doc_13_chunk_1",
+        "doc_72_chunk_2",
+        "doc_76_chunk_6",
+        "doc_18_chunk_1",
+        "doc_75_chunk_7",
+        "doc_13_chunk_0"
+      ],
+      "ndcg_at_10": 0.38685280723454163,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.2,
+      "latency_ms": 3.620200001023477
+    },
+    {
+      "query_id": "q_0044",
+      "golden_relevance_units": [
+        "doc_13_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_11_chunk_9",
+        "doc_11_chunk_7",
+        "doc_1_chunk_2",
+        "doc_11_chunk_8",
+        "doc_17_chunk_1",
+        "doc_39_chunk_8",
+        "doc_15_chunk_4",
+        "doc_1_chunk_3",
+        "doc_1_chunk_4",
+        "doc_11_chunk_2"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 3.7664000010408927
+    },
+    {
+      "query_id": "q_0045",
+      "golden_relevance_units": [
+        "doc_13_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_20_chunk_19",
+        "doc_13_chunk_0",
+        "doc_20_chunk_8",
+        "doc_20_chunk_20",
+        "doc_19_chunk_1",
+        "doc_13_chunk_1",
+        "doc_20_chunk_9",
+        "doc_20_chunk_24",
+        "doc_20_chunk_21",
+        "doc_20_chunk_10"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.593699999328237
+    },
+    {
+      "query_id": "q_0046",
+      "golden_relevance_units": [
+        "doc_14_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_14_chunk_0",
+        "doc_19_chunk_3",
+        "doc_17_chunk_1",
+        "doc_15_chunk_4",
+        "doc_13_chunk_1",
+        "doc_12_chunk_1",
+        "doc_15_chunk_1",
+        "doc_15_chunk_2",
+        "doc_20_chunk_4",
+        "doc_46_chunk_12"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.567800002201693
+    },
+    {
+      "query_id": "q_0047",
+      "golden_relevance_units": [
+        "doc_14_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_19_chunk_3",
+        "doc_17_chunk_1",
+        "doc_14_chunk_0",
+        "doc_15_chunk_4",
+        "doc_72_chunk_2",
+        "doc_16_chunk_5",
+        "doc_18_chunk_1",
+        "doc_76_chunk_6",
+        "doc_46_chunk_12",
+        "doc_13_chunk_1"
+      ],
+      "ndcg_at_10": 0.5,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.3333333333333333,
+      "latency_ms": 3.6080999998375773
+    },
+    {
+      "query_id": "q_0048",
+      "golden_relevance_units": [
+        "doc_14_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_14_chunk_0",
+        "doc_11_chunk_9",
+        "doc_13_chunk_1",
+        "doc_17_chunk_1",
+        "doc_19_chunk_3",
+        "doc_11_chunk_7",
+        "doc_20_chunk_4",
+        "doc_15_chunk_4",
+        "doc_12_chunk_1",
+        "doc_11_chunk_8"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.636100002040621
+    },
+    {
+      "query_id": "q_0049",
+      "golden_relevance_units": [
+        "doc_15_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_15_chunk_1",
+        "doc_15_chunk_0",
+        "doc_15_chunk_3",
+        "doc_15_chunk_2",
+        "doc_20_chunk_18",
+        "doc_19_chunk_3",
+        "doc_20_chunk_7",
+        "doc_15_chunk_4",
+        "doc_25_chunk_7",
+        "doc_16_chunk_2"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.6736000001837965
+    },
+    {
+      "query_id": "q_0050",
+      "golden_relevance_units": [
+        "doc_15_chunk_4"
+      ],
+      "retrieved_relevance_units": [
+        "doc_15_chunk_4",
+        "doc_15_chunk_1",
+        "doc_17_chunk_1",
+        "doc_15_chunk_0",
+        "doc_19_chunk_3",
+        "doc_13_chunk_1",
+        "doc_15_chunk_2",
+        "doc_15_chunk_3",
+        "doc_12_chunk_1",
+        "doc_16_chunk_3"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.613799999584444
+    },
+    {
+      "query_id": "q_0051",
+      "golden_relevance_units": [
+        "doc_16_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_16_chunk_0",
+        "doc_16_chunk_5",
+        "doc_16_chunk_2",
+        "doc_16_chunk_3",
+        "doc_16_chunk_4",
+        "doc_16_chunk_1",
+        "doc_46_chunk_11",
+        "doc_46_chunk_13",
+        "doc_17_chunk_1",
+        "doc_15_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.697100000863429
+    },
+    {
+      "query_id": "q_0052",
+      "golden_relevance_units": [
+        "doc_16_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_16_chunk_0",
+        "doc_16_chunk_5",
+        "doc_11_chunk_9",
+        "doc_17_chunk_1",
+        "doc_15_chunk_4",
+        "doc_16_chunk_1",
+        "doc_16_chunk_3",
+        "doc_13_chunk_1",
+        "doc_16_chunk_2",
+        "doc_19_chunk_3"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6313999989943113
+    },
+    {
+      "query_id": "q_0053",
+      "golden_relevance_units": [
+        "doc_16_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_16_chunk_1",
+        "doc_16_chunk_0",
+        "doc_16_chunk_2",
+        "doc_16_chunk_3",
+        "doc_16_chunk_5",
+        "doc_16_chunk_4",
+        "doc_13_chunk_1",
+        "doc_20_chunk_22",
+        "doc_13_chunk_0",
+        "doc_15_chunk_3"
+      ],
+      "ndcg_at_10": 0.5,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.3333333333333333,
+      "latency_ms": 3.745999998500338
+    },
+    {
+      "query_id": "q_0054",
+      "golden_relevance_units": [
+        "doc_16_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_16_chunk_3",
+        "doc_16_chunk_4",
+        "doc_16_chunk_5",
+        "doc_16_chunk_2",
+        "doc_16_chunk_0",
+        "doc_16_chunk_1",
+        "doc_18_chunk_0",
+        "doc_19_chunk_3",
+        "doc_17_chunk_1",
+        "doc_15_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.640599999926053
+    },
+    {
+      "query_id": "q_0055",
+      "golden_relevance_units": [
+        "doc_16_chunk_5"
+      ],
+      "retrieved_relevance_units": [
+        "doc_16_chunk_5",
+        "doc_16_chunk_0",
+        "doc_16_chunk_1",
+        "doc_16_chunk_2",
+        "doc_17_chunk_1",
+        "doc_16_chunk_3",
+        "doc_15_chunk_4",
+        "doc_16_chunk_4",
+        "doc_19_chunk_3",
+        "doc_44_chunk_3"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6338999998406507
+    },
+    {
+      "query_id": "q_0056",
+      "golden_relevance_units": [
+        "doc_17_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_17_chunk_1",
+        "doc_17_chunk_0",
+        "doc_19_chunk_3",
+        "doc_15_chunk_4",
+        "doc_15_chunk_0",
+        "doc_20_chunk_18",
+        "doc_13_chunk_1",
+        "doc_76_chunk_6",
+        "doc_16_chunk_5",
+        "doc_20_chunk_22"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6828999982390087
+    },
+    {
+      "query_id": "q_0057",
+      "golden_relevance_units": [
+        "doc_18_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_18_chunk_0",
+        "doc_18_chunk_1",
+        "doc_17_chunk_1",
+        "doc_15_chunk_4",
+        "doc_16_chunk_5",
+        "doc_19_chunk_3",
+        "doc_20_chunk_0",
+        "doc_69_chunk_1",
+        "doc_13_chunk_1",
+        "doc_16_chunk_0"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.6443999997572973
+    },
+    {
+      "query_id": "q_0058",
+      "golden_relevance_units": [
+        "doc_19_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_19_chunk_3",
+        "doc_15_chunk_4",
+        "doc_17_chunk_1",
+        "doc_13_chunk_1",
+        "doc_12_chunk_1",
+        "doc_19_chunk_0",
+        "doc_14_chunk_0",
+        "doc_15_chunk_1",
+        "doc_15_chunk_2",
+        "doc_15_chunk_0"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.614900000684429
+    },
+    {
+      "query_id": "q_0059",
+      "golden_relevance_units": [
+        "doc_19_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_19_chunk_3",
+        "doc_19_chunk_0",
+        "doc_17_chunk_1",
+        "doc_15_chunk_4",
+        "doc_20_chunk_6",
+        "doc_44_chunk_3",
+        "doc_16_chunk_5",
+        "doc_20_chunk_9",
+        "doc_20_chunk_5",
+        "doc_19_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6172000000078697
+    },
+    {
+      "query_id": "q_0060",
+      "golden_relevance_units": [
+        "doc_20_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_20_chunk_4",
+        "doc_20_chunk_6",
+        "doc_20_chunk_1",
+        "doc_20_chunk_14",
+        "doc_20_chunk_22",
+        "doc_20_chunk_23",
+        "doc_20_chunk_5",
+        "doc_20_chunk_16",
+        "doc_48_chunk_10",
+        "doc_20_chunk_17"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 3.6968999993405305
+    },
+    {
+      "query_id": "q_0061",
+      "golden_relevance_units": [
+        "doc_20_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_20_chunk_20",
+        "doc_20_chunk_11",
+        "doc_20_chunk_0",
+        "doc_20_chunk_8",
+        "doc_20_chunk_16",
+        "doc_20_chunk_17",
+        "doc_20_chunk_21",
+        "doc_20_chunk_14",
+        "doc_20_chunk_24",
+        "doc_20_chunk_23"
+      ],
+      "ndcg_at_10": 0.5,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.3333333333333333,
+      "latency_ms": 3.6142999997537117
+    },
+    {
+      "query_id": "q_0062",
+      "golden_relevance_units": [
+        "doc_21_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_21_chunk_0",
+        "doc_21_chunk_1",
+        "doc_21_chunk_8",
+        "doc_21_chunk_3",
+        "doc_21_chunk_6",
+        "doc_20_chunk_13",
+        "doc_21_chunk_7",
+        "doc_21_chunk_5",
+        "doc_12_chunk_1",
+        "doc_75_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6961000005248934
+    },
+    {
+      "query_id": "q_0063",
+      "golden_relevance_units": [
+        "doc_21_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_21_chunk_0",
+        "doc_21_chunk_1",
+        "doc_26_chunk_1",
+        "doc_21_chunk_7",
+        "doc_80_chunk_2",
+        "doc_21_chunk_2",
+        "doc_21_chunk_3",
+        "doc_26_chunk_2",
+        "doc_26_chunk_0",
+        "doc_80_chunk_1"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.62200000017765
+    },
+    {
+      "query_id": "q_0064",
+      "golden_relevance_units": [
+        "doc_21_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_21_chunk_1",
+        "doc_21_chunk_2",
+        "doc_21_chunk_0",
+        "doc_21_chunk_7",
+        "doc_21_chunk_3",
+        "doc_20_chunk_12",
+        "doc_20_chunk_13",
+        "doc_85_chunk_3",
+        "doc_80_chunk_2",
+        "doc_61_chunk_7"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6356999989948235
+    },
+    {
+      "query_id": "q_0065",
+      "golden_relevance_units": [
+        "doc_21_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_21_chunk_3",
+        "doc_21_chunk_8",
+        "doc_21_chunk_6",
+        "doc_24_chunk_2",
+        "doc_21_chunk_0",
+        "doc_21_chunk_4",
+        "doc_20_chunk_15",
+        "doc_21_chunk_5",
+        "doc_21_chunk_1",
+        "doc_43_chunk_3"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.741999997146195
+    },
+    {
+      "query_id": "q_0066",
+      "golden_relevance_units": [
+        "doc_22_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_22_chunk_0",
+        "doc_22_chunk_6",
+        "doc_22_chunk_3",
+        "doc_29_chunk_0",
+        "doc_22_chunk_5",
+        "doc_28_chunk_7",
+        "doc_23_chunk_1",
+        "doc_22_chunk_4",
+        "doc_22_chunk_2",
+        "doc_28_chunk_6"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.767499998502899
+    },
+    {
+      "query_id": "q_0067",
+      "golden_relevance_units": [
+        "doc_22_chunk_1",
+        "doc_22_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_27_chunk_0",
+        "doc_22_chunk_1",
+        "doc_23_chunk_2",
+        "doc_28_chunk_3",
+        "doc_29_chunk_1",
+        "doc_22_chunk_5",
+        "doc_22_chunk_3",
+        "doc_22_chunk_0",
+        "doc_22_chunk_2",
+        "doc_22_chunk_4"
+      ],
+      "ndcg_at_10": 0.5802792108518124,
+      "recall_at_5": 0.5,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.7411999983305577
+    },
+    {
+      "query_id": "q_0068",
+      "golden_relevance_units": [
+        "doc_22_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_29_chunk_2",
+        "doc_22_chunk_5",
+        "doc_22_chunk_1",
+        "doc_23_chunk_2",
+        "doc_28_chunk_3",
+        "doc_22_chunk_4",
+        "doc_22_chunk_0",
+        "doc_22_chunk_3",
+        "doc_22_chunk_2",
+        "doc_68_chunk_4"
+      ],
+      "ndcg_at_10": 0.5,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.3333333333333333,
+      "latency_ms": 3.721400000358699
+    },
+    {
+      "query_id": "q_0069",
+      "golden_relevance_units": [
+        "doc_22_chunk_1",
+        "doc_22_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_22_chunk_0",
+        "doc_22_chunk_5",
+        "doc_22_chunk_3",
+        "doc_68_chunk_1",
+        "doc_22_chunk_9",
+        "doc_22_chunk_8",
+        "doc_22_chunk_2",
+        "doc_22_chunk_1",
+        "doc_28_chunk_3",
+        "doc_23_chunk_2"
+      ],
+      "ndcg_at_10": 0.8065735963827293,
+      "recall_at_5": 0.5,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.5725999987334944
+    },
+    {
+      "query_id": "q_0070",
+      "golden_relevance_units": [
+        "doc_22_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_22_chunk_2",
+        "doc_22_chunk_3",
+        "doc_22_chunk_0",
+        "doc_22_chunk_5",
+        "doc_22_chunk_4",
+        "doc_22_chunk_8",
+        "doc_22_chunk_9",
+        "doc_22_chunk_7",
+        "doc_22_chunk_6",
+        "doc_28_chunk_5"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.876899998431327
+    },
+    {
+      "query_id": "q_0071",
+      "golden_relevance_units": [
+        "doc_23_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_23_chunk_1",
+        "doc_23_chunk_0",
+        "doc_28_chunk_7",
+        "doc_29_chunk_0",
+        "doc_22_chunk_6",
+        "doc_22_chunk_0",
+        "doc_29_chunk_1",
+        "doc_22_chunk_3",
+        "doc_68_chunk_5",
+        "doc_28_chunk_3"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7239000012050383
+    },
+    {
+      "query_id": "q_0072",
+      "golden_relevance_units": [
+        "doc_23_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_23_chunk_1",
+        "doc_23_chunk_0",
+        "doc_29_chunk_0",
+        "doc_68_chunk_8",
+        "doc_28_chunk_6",
+        "doc_68_chunk_10",
+        "doc_68_chunk_9",
+        "doc_68_chunk_11",
+        "doc_23_chunk_2",
+        "doc_22_chunk_3"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.699500000948319
+    },
+    {
+      "query_id": "q_0073",
+      "golden_relevance_units": [
+        "doc_23_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_23_chunk_1",
+        "doc_23_chunk_0",
+        "doc_29_chunk_1",
+        "doc_28_chunk_7",
+        "doc_22_chunk_6",
+        "doc_22_chunk_0",
+        "doc_29_chunk_0",
+        "doc_22_chunk_5",
+        "doc_22_chunk_3",
+        "doc_28_chunk_3"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6153000000922475
+    },
+    {
+      "query_id": "q_0074",
+      "golden_relevance_units": [
+        "doc_23_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_23_chunk_1",
+        "doc_23_chunk_2",
+        "doc_23_chunk_0",
+        "doc_28_chunk_3",
+        "doc_22_chunk_1",
+        "doc_68_chunk_1",
+        "doc_68_chunk_5",
+        "doc_68_chunk_3",
+        "doc_29_chunk_2",
+        "doc_68_chunk_10"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.7201999984972645
+    },
+    {
+      "query_id": "q_0075",
+      "golden_relevance_units": [
+        "doc_23_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_23_chunk_0",
+        "doc_28_chunk_9",
+        "doc_22_chunk_5",
+        "doc_23_chunk_1",
+        "doc_28_chunk_4",
+        "doc_23_chunk_2",
+        "doc_68_chunk_10",
+        "doc_29_chunk_2",
+        "doc_68_chunk_9",
+        "doc_68_chunk_11"
+      ],
+      "ndcg_at_10": 0.3562071871080222,
+      "recall_at_5": 0.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.16666666666666666,
+      "latency_ms": 4.45910000053118
+    },
+    {
+      "query_id": "q_0076",
+      "golden_relevance_units": [
+        "doc_24_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_24_chunk_3",
+        "doc_24_chunk_7",
+        "doc_24_chunk_4",
+        "doc_24_chunk_1",
+        "doc_24_chunk_6",
+        "doc_11_chunk_8",
+        "doc_24_chunk_5",
+        "doc_24_chunk_2",
+        "doc_56_chunk_1",
+        "doc_11_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 4.289300002710661
+    },
+    {
+      "query_id": "q_0077",
+      "golden_relevance_units": [
+        "doc_24_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_24_chunk_3",
+        "doc_42_chunk_1",
+        "doc_42_chunk_2",
+        "doc_24_chunk_0",
+        "doc_43_chunk_6",
+        "doc_48_chunk_9",
+        "doc_25_chunk_8",
+        "doc_48_chunk_10",
+        "doc_15_chunk_2",
+        "doc_48_chunk_12"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.8625000015599653
+    },
+    {
+      "query_id": "q_0078",
+      "golden_relevance_units": [
+        "doc_25_chunk_5"
+      ],
+      "retrieved_relevance_units": [
+        "doc_25_chunk_5",
+        "doc_25_chunk_9",
+        "doc_25_chunk_17",
+        "doc_25_chunk_8",
+        "doc_25_chunk_6",
+        "doc_25_chunk_19",
+        "doc_25_chunk_7",
+        "doc_25_chunk_20",
+        "doc_25_chunk_16",
+        "doc_25_chunk_18"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7101999987498857
+    },
+    {
+      "query_id": "q_0079",
+      "golden_relevance_units": [
+        "doc_25_chunk_9"
+      ],
+      "retrieved_relevance_units": [
+        "doc_25_chunk_2",
+        "doc_25_chunk_3",
+        "doc_25_chunk_9",
+        "doc_25_chunk_16",
+        "doc_25_chunk_14",
+        "doc_25_chunk_13",
+        "doc_25_chunk_20",
+        "doc_25_chunk_19",
+        "doc_25_chunk_18",
+        "doc_25_chunk_11"
+      ],
+      "ndcg_at_10": 0.5,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.3333333333333333,
+      "latency_ms": 3.795399999944493
+    },
+    {
+      "query_id": "q_0080",
+      "golden_relevance_units": [
+        "doc_26_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_26_chunk_1",
+        "doc_26_chunk_2",
+        "doc_26_chunk_0",
+        "doc_21_chunk_2",
+        "doc_34_chunk_14",
+        "doc_24_chunk_6",
+        "doc_24_chunk_11",
+        "doc_24_chunk_10",
+        "doc_19_chunk_1",
+        "doc_21_chunk_1"
+      ],
+      "ndcg_at_10": 0.5,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.3333333333333333,
+      "latency_ms": 3.7924999996903352
+    },
+    {
+      "query_id": "q_0081",
+      "golden_relevance_units": [
+        "doc_26_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_26_chunk_0",
+        "doc_26_chunk_2",
+        "doc_26_chunk_1",
+        "doc_52_chunk_34",
+        "doc_21_chunk_6",
+        "doc_21_chunk_5",
+        "doc_52_chunk_31",
+        "doc_52_chunk_30",
+        "doc_55_chunk_25",
+        "doc_52_chunk_25"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.702900001371745
+    },
+    {
+      "query_id": "q_0082",
+      "golden_relevance_units": [
+        "doc_27_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_27_chunk_0",
+        "doc_22_chunk_1",
+        "doc_28_chunk_3",
+        "doc_29_chunk_1",
+        "doc_23_chunk_2",
+        "doc_28_chunk_9",
+        "doc_28_chunk_1",
+        "doc_28_chunk_4",
+        "doc_28_chunk_6",
+        "doc_29_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6483999974734616
+    },
+    {
+      "query_id": "q_0083",
+      "golden_relevance_units": [
+        "doc_27_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_27_chunk_0",
+        "doc_22_chunk_1",
+        "doc_28_chunk_3",
+        "doc_29_chunk_1",
+        "doc_23_chunk_2",
+        "doc_29_chunk_2",
+        "doc_28_chunk_9",
+        "doc_75_chunk_12",
+        "doc_22_chunk_5",
+        "doc_28_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6808000004384667
+    },
+    {
+      "query_id": "q_0084",
+      "golden_relevance_units": [
+        "doc_27_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_27_chunk_0",
+        "doc_22_chunk_1",
+        "doc_28_chunk_3",
+        "doc_29_chunk_1",
+        "doc_23_chunk_2",
+        "doc_29_chunk_2",
+        "doc_22_chunk_5",
+        "doc_28_chunk_9",
+        "doc_28_chunk_5",
+        "doc_28_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.8753000008000527
+    },
+    {
+      "query_id": "q_0085",
+      "golden_relevance_units": [
+        "doc_28_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_28_chunk_1",
+        "doc_28_chunk_9",
+        "doc_28_chunk_2",
+        "doc_28_chunk_3",
+        "doc_28_chunk_4",
+        "doc_28_chunk_5",
+        "doc_28_chunk_0",
+        "doc_28_chunk_6",
+        "doc_28_chunk_8",
+        "doc_23_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.620800001954194
+    },
+    {
+      "query_id": "q_0086",
+      "golden_relevance_units": [
+        "doc_29_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_24_chunk_2",
+        "doc_29_chunk_2",
+        "doc_29_chunk_0",
+        "doc_24_chunk_1",
+        "doc_75_chunk_6",
+        "doc_25_chunk_7",
+        "doc_24_chunk_4",
+        "doc_75_chunk_5",
+        "doc_75_chunk_4",
+        "doc_21_chunk_6"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.6308999988250434
+    },
+    {
+      "query_id": "q_0087",
+      "golden_relevance_units": [
+        "doc_29_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_29_chunk_0",
+        "doc_23_chunk_1",
+        "doc_28_chunk_7",
+        "doc_29_chunk_2",
+        "doc_22_chunk_6",
+        "doc_22_chunk_0",
+        "doc_29_chunk_1",
+        "doc_28_chunk_6",
+        "doc_23_chunk_0",
+        "doc_68_chunk_5"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7756000019726343
+    },
+    {
+      "query_id": "q_0088",
+      "golden_relevance_units": [
+        "doc_29_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_29_chunk_0",
+        "doc_29_chunk_2",
+        "doc_28_chunk_6",
+        "doc_68_chunk_8",
+        "doc_68_chunk_9",
+        "doc_23_chunk_1",
+        "doc_68_chunk_11",
+        "doc_28_chunk_9",
+        "doc_28_chunk_4",
+        "doc_68_chunk_10"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.736199996637879
+    },
+    {
+      "query_id": "q_0089",
+      "golden_relevance_units": [
+        "doc_29_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_29_chunk_0",
+        "doc_29_chunk_2",
+        "doc_23_chunk_1",
+        "doc_29_chunk_1",
+        "doc_22_chunk_0",
+        "doc_28_chunk_7",
+        "doc_22_chunk_5",
+        "doc_22_chunk_6",
+        "doc_28_chunk_3",
+        "doc_28_chunk_6"
+      ],
+      "ndcg_at_10": 0.43067655807339306,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.25,
+      "latency_ms": 3.747599999769591
+    },
+    {
+      "query_id": "q_0090",
+      "golden_relevance_units": [
+        "doc_29_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_29_chunk_2",
+        "doc_29_chunk_0",
+        "doc_22_chunk_1",
+        "doc_23_chunk_2",
+        "doc_28_chunk_3",
+        "doc_29_chunk_1",
+        "doc_68_chunk_6",
+        "doc_28_chunk_9",
+        "doc_27_chunk_0",
+        "doc_28_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.550199999153847
+    },
+    {
+      "query_id": "q_0091",
+      "golden_relevance_units": [
+        "doc_30_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_30_chunk_1",
+        "doc_30_chunk_0",
+        "doc_22_chunk_3",
+        "doc_1_chunk_1",
+        "doc_28_chunk_5",
+        "doc_22_chunk_5",
+        "doc_68_chunk_7",
+        "doc_28_chunk_6",
+        "doc_28_chunk_2",
+        "doc_22_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6059999983990565
+    },
+    {
+      "query_id": "q_0092",
+      "golden_relevance_units": [
+        "doc_30_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_30_chunk_1",
+        "doc_30_chunk_0",
+        "doc_68_chunk_7",
+        "doc_1_chunk_2",
+        "doc_68_chunk_9",
+        "doc_68_chunk_8",
+        "doc_68_chunk_11",
+        "doc_1_chunk_10",
+        "doc_68_chunk_5",
+        "doc_70_chunk_78"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.66310000026715
+    },
+    {
+      "query_id": "q_0093",
+      "golden_relevance_units": [
+        "doc_31_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_31_chunk_0",
+        "doc_84_chunk_1",
+        "doc_69_chunk_1",
+        "doc_87_chunk_6",
+        "doc_89_chunk_9",
+        "doc_70_chunk_3",
+        "doc_1_chunk_7",
+        "doc_1_chunk_8",
+        "doc_80_chunk_3",
+        "doc_84_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.739499999937834
+    },
+    {
+      "query_id": "q_0094",
+      "golden_relevance_units": [
+        "doc_31_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_31_chunk_0",
+        "doc_84_chunk_1",
+        "doc_81_chunk_2",
+        "doc_70_chunk_3",
+        "doc_89_chunk_9",
+        "doc_87_chunk_6",
+        "doc_70_chunk_2",
+        "doc_32_chunk_1",
+        "doc_32_chunk_0",
+        "doc_61_chunk_5"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.751100000954466
+    },
+    {
+      "query_id": "q_0095",
+      "golden_relevance_units": [
+        "doc_31_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_31_chunk_0",
+        "doc_84_chunk_1",
+        "doc_70_chunk_3",
+        "doc_69_chunk_1",
+        "doc_87_chunk_6",
+        "doc_1_chunk_7",
+        "doc_89_chunk_9",
+        "doc_1_chunk_8",
+        "doc_70_chunk_2",
+        "doc_81_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7075000000186265
+    },
+    {
+      "query_id": "q_0096",
+      "golden_relevance_units": [
+        "doc_32_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_32_chunk_4",
+        "doc_32_chunk_6",
+        "doc_32_chunk_2",
+        "doc_32_chunk_7",
+        "doc_32_chunk_3",
+        "doc_32_chunk_5",
+        "doc_70_chunk_80",
+        "doc_66_chunk_1",
+        "doc_70_chunk_49",
+        "doc_70_chunk_26"
+      ],
+      "ndcg_at_10": 0.5,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.3333333333333333,
+      "latency_ms": 3.7520000005315524
+    },
+    {
+      "query_id": "q_0097",
+      "golden_relevance_units": [
+        "doc_32_chunk_3",
+        "doc_32_chunk_2",
+        "doc_32_chunk_1",
+        "doc_32_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_32_chunk_6",
+        "doc_32_chunk_2",
+        "doc_32_chunk_7",
+        "doc_32_chunk_4",
+        "doc_32_chunk_5",
+        "doc_32_chunk_3",
+        "doc_70_chunk_76",
+        "doc_55_chunk_18",
+        "doc_70_chunk_32",
+        "doc_70_chunk_26"
+      ],
+      "ndcg_at_10": 0.3853585682515056,
+      "recall_at_5": 0.25,
+      "recall_at_10": 0.5,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.790799997659633
+    },
+    {
+      "query_id": "q_0098",
+      "golden_relevance_units": [
+        "doc_33_chunk_23",
+        "doc_33_chunk_16"
+      ],
+      "retrieved_relevance_units": [
+        "doc_33_chunk_27",
+        "doc_33_chunk_24",
+        "doc_33_chunk_19",
+        "doc_33_chunk_16",
+        "doc_33_chunk_18",
+        "doc_33_chunk_3",
+        "doc_33_chunk_2",
+        "doc_33_chunk_6",
+        "doc_33_chunk_14",
+        "doc_33_chunk_21"
+      ],
+      "ndcg_at_10": 0.2640681225725909,
+      "recall_at_5": 0.5,
+      "recall_at_10": 0.5,
+      "mrr_at_10": 0.25,
+      "latency_ms": 3.9675000007264316
+    },
+    {
+      "query_id": "q_0099",
+      "golden_relevance_units": [
+        "doc_33_chunk_20",
+        "doc_33_chunk_18",
+        "doc_33_chunk_15",
+        "doc_33_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_33_chunk_20",
+        "doc_33_chunk_17",
+        "doc_33_chunk_28",
+        "doc_33_chunk_25",
+        "doc_33_chunk_22",
+        "doc_33_chunk_2",
+        "doc_33_chunk_3",
+        "doc_33_chunk_11",
+        "doc_33_chunk_19",
+        "doc_33_chunk_14"
+      ],
+      "ndcg_at_10": 0.3903800499921017,
+      "recall_at_5": 0.25,
+      "recall_at_10": 0.25,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.610399999161018
+    },
+    {
+      "query_id": "q_0100",
+      "golden_relevance_units": [
+        "doc_34_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_34_chunk_3",
+        "doc_34_chunk_4",
+        "doc_38_chunk_13",
+        "doc_38_chunk_15",
+        "doc_34_chunk_12",
+        "doc_34_chunk_6",
+        "doc_34_chunk_5",
+        "doc_39_chunk_12",
+        "doc_39_chunk_5",
+        "doc_34_chunk_8"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.621500000008382
+    },
+    {
+      "query_id": "q_0101",
+      "golden_relevance_units": [
+        "doc_34_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_34_chunk_3",
+        "doc_34_chunk_4",
+        "doc_38_chunk_13",
+        "doc_39_chunk_5",
+        "doc_38_chunk_4",
+        "doc_38_chunk_14",
+        "doc_39_chunk_8",
+        "doc_39_chunk_7",
+        "doc_39_chunk_12",
+        "doc_34_chunk_8"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.712199999426957
+    },
+    {
+      "query_id": "q_0102",
+      "golden_relevance_units": [
+        "doc_34_chunk_5"
+      ],
+      "retrieved_relevance_units": [
+        "doc_34_chunk_5",
+        "doc_34_chunk_6",
+        "doc_34_chunk_8",
+        "doc_34_chunk_12",
+        "doc_34_chunk_3",
+        "doc_34_chunk_2",
+        "doc_34_chunk_4",
+        "doc_34_chunk_11",
+        "doc_34_chunk_9",
+        "doc_34_chunk_14"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6273999976401683
+    },
+    {
+      "query_id": "q_0103",
+      "golden_relevance_units": [
+        "doc_35_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_35_chunk_0",
+        "doc_37_chunk_0",
+        "doc_45_chunk_0",
+        "doc_48_chunk_0",
+        "doc_47_chunk_0",
+        "doc_25_chunk_0",
+        "doc_50_chunk_0",
+        "doc_34_chunk_0",
+        "doc_32_chunk_0",
+        "doc_40_chunk_0"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6137000024609733
+    },
+    {
+      "query_id": "q_0104",
+      "golden_relevance_units": [
+        "doc_35_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_25_chunk_1",
+        "doc_25_chunk_0",
+        "doc_40_chunk_0",
+        "doc_33_chunk_0",
+        "doc_39_chunk_0",
+        "doc_36_chunk_0",
+        "doc_34_chunk_0",
+        "doc_42_chunk_0",
+        "doc_80_chunk_0",
+        "doc_72_chunk_0"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 3.703399997903034
+    },
+    {
+      "query_id": "q_0105",
+      "golden_relevance_units": [
+        "doc_35_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_25_chunk_0",
+        "doc_25_chunk_1",
+        "doc_39_chunk_0",
+        "doc_33_chunk_0",
+        "doc_36_chunk_0",
+        "doc_34_chunk_0",
+        "doc_40_chunk_0",
+        "doc_42_chunk_0",
+        "doc_37_chunk_0",
+        "doc_47_chunk_0"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 3.847600000881357
+    },
+    {
+      "query_id": "q_0106",
+      "golden_relevance_units": [
+        "doc_35_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_25_chunk_0",
+        "doc_25_chunk_1",
+        "doc_33_chunk_0",
+        "doc_36_chunk_0",
+        "doc_39_chunk_0",
+        "doc_40_chunk_0",
+        "doc_34_chunk_0",
+        "doc_48_chunk_0",
+        "doc_45_chunk_0",
+        "doc_47_chunk_0"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 4.048400001920527
+    },
+    {
+      "query_id": "q_0107",
+      "golden_relevance_units": [
+        "doc_36_chunk_2",
+        "doc_36_chunk_1",
+        "doc_36_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_36_chunk_4",
+        "doc_36_chunk_7",
+        "doc_36_chunk_5",
+        "doc_36_chunk_3",
+        "doc_36_chunk_6",
+        "doc_36_chunk_1",
+        "doc_36_chunk_2",
+        "doc_33_chunk_5",
+        "doc_33_chunk_15",
+        "doc_33_chunk_6"
+      ],
+      "ndcg_at_10": 0.3235866969737877,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.6666666666666666,
+      "mrr_at_10": 0.16666666666666666,
+      "latency_ms": 3.641899998910958
+    },
+    {
+      "query_id": "q_0108",
+      "golden_relevance_units": [
+        "doc_36_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_36_chunk_4",
+        "doc_36_chunk_3",
+        "doc_36_chunk_7",
+        "doc_36_chunk_1",
+        "doc_36_chunk_5",
+        "doc_36_chunk_2",
+        "doc_36_chunk_6",
+        "doc_40_chunk_2",
+        "doc_33_chunk_3",
+        "doc_33_chunk_24"
+      ],
+      "ndcg_at_10": 0.43067655807339306,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.25,
+      "latency_ms": 3.6283000008552335
+    },
+    {
+      "query_id": "q_0109",
+      "golden_relevance_units": [
+        "doc_36_chunk_4"
+      ],
+      "retrieved_relevance_units": [
+        "doc_36_chunk_4",
+        "doc_36_chunk_5",
+        "doc_36_chunk_6",
+        "doc_36_chunk_7",
+        "doc_36_chunk_1",
+        "doc_33_chunk_5",
+        "doc_36_chunk_3",
+        "doc_33_chunk_2",
+        "doc_33_chunk_15",
+        "doc_50_chunk_0"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.710100001626415
+    },
+    {
+      "query_id": "q_0110",
+      "golden_relevance_units": [
+        "doc_36_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_36_chunk_2",
+        "doc_36_chunk_3",
+        "doc_36_chunk_1",
+        "doc_76_chunk_7",
+        "doc_89_chunk_4",
+        "doc_33_chunk_5",
+        "doc_38_chunk_2",
+        "doc_36_chunk_4",
+        "doc_76_chunk_8",
+        "doc_33_chunk_16"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6873999997624196
+    },
+    {
+      "query_id": "q_0111",
+      "golden_relevance_units": [
+        "doc_37_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_37_chunk_3",
+        "doc_37_chunk_2",
+        "doc_37_chunk_4",
+        "doc_38_chunk_15",
+        "doc_51_chunk_2",
+        "doc_34_chunk_5",
+        "doc_20_chunk_8",
+        "doc_37_chunk_1",
+        "doc_39_chunk_8",
+        "doc_20_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6800000016228296
+    },
+    {
+      "query_id": "q_0112",
+      "golden_relevance_units": [
+        "doc_37_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_37_chunk_2",
+        "doc_37_chunk_1",
+        "doc_37_chunk_4",
+        "doc_38_chunk_8",
+        "doc_38_chunk_12",
+        "doc_38_chunk_10",
+        "doc_38_chunk_7",
+        "doc_38_chunk_11",
+        "doc_38_chunk_9",
+        "doc_38_chunk_3"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.692999998747837
+    },
+    {
+      "query_id": "q_0113",
+      "golden_relevance_units": [
+        "doc_38_chunk_9"
+      ],
+      "retrieved_relevance_units": [
+        "doc_38_chunk_9",
+        "doc_38_chunk_8",
+        "doc_38_chunk_10",
+        "doc_38_chunk_7",
+        "doc_38_chunk_12",
+        "doc_38_chunk_11",
+        "doc_38_chunk_1",
+        "doc_38_chunk_6",
+        "doc_38_chunk_5",
+        "doc_38_chunk_3"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.699099997902522
+    },
+    {
+      "query_id": "q_0114",
+      "golden_relevance_units": [
+        "doc_39_chunk_6",
+        "doc_39_chunk_4",
+        "doc_39_chunk_3",
+        "doc_39_chunk_2",
+        "doc_39_chunk_1",
+        "doc_39_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_39_chunk_3",
+        "doc_39_chunk_5",
+        "doc_39_chunk_8",
+        "doc_39_chunk_2",
+        "doc_39_chunk_10",
+        "doc_39_chunk_11",
+        "doc_39_chunk_9",
+        "doc_39_chunk_15",
+        "doc_39_chunk_7",
+        "doc_38_chunk_14"
+      ],
+      "ndcg_at_10": 0.43292617940918415,
+      "recall_at_5": 0.3333333333333333,
+      "recall_at_10": 0.3333333333333333,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7451999996847007
+    },
+    {
+      "query_id": "q_0115",
+      "golden_relevance_units": [
+        "doc_39_chunk_7"
+      ],
+      "retrieved_relevance_units": [
+        "doc_39_chunk_6",
+        "doc_39_chunk_5",
+        "doc_39_chunk_10",
+        "doc_39_chunk_7",
+        "doc_39_chunk_9",
+        "doc_39_chunk_8",
+        "doc_39_chunk_11",
+        "doc_39_chunk_4",
+        "doc_39_chunk_13",
+        "doc_39_chunk_15"
+      ],
+      "ndcg_at_10": 0.43067655807339306,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.25,
+      "latency_ms": 3.6522000009426847
+    },
+    {
+      "query_id": "q_0116",
+      "golden_relevance_units": [
+        "doc_40_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_40_chunk_1",
+        "doc_40_chunk_2",
+        "doc_38_chunk_10",
+        "doc_38_chunk_9",
+        "doc_38_chunk_11",
+        "doc_38_chunk_8",
+        "doc_38_chunk_1",
+        "doc_38_chunk_7",
+        "doc_38_chunk_12",
+        "doc_36_chunk_7"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.5869999992428347
+    },
+    {
+      "query_id": "q_0117",
+      "golden_relevance_units": [
+        "doc_40_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_40_chunk_1",
+        "doc_40_chunk_2",
+        "doc_38_chunk_10",
+        "doc_38_chunk_11",
+        "doc_38_chunk_9",
+        "doc_38_chunk_8",
+        "doc_38_chunk_7",
+        "doc_38_chunk_12",
+        "doc_36_chunk_6",
+        "doc_38_chunk_1"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.5833000001730397
+    },
+    {
+      "query_id": "q_0118",
+      "golden_relevance_units": [
+        "doc_41_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_41_chunk_0",
+        "doc_41_chunk_1",
+        "doc_46_chunk_12",
+        "doc_47_chunk_5",
+        "doc_47_chunk_4",
+        "doc_46_chunk_3",
+        "doc_46_chunk_5",
+        "doc_42_chunk_3",
+        "doc_42_chunk_7",
+        "doc_42_chunk_6"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7924000025668647
+    },
+    {
+      "query_id": "q_0119",
+      "golden_relevance_units": [
+        "doc_41_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_41_chunk_0",
+        "doc_41_chunk_1",
+        "doc_47_chunk_4",
+        "doc_46_chunk_12",
+        "doc_47_chunk_5",
+        "doc_46_chunk_3",
+        "doc_46_chunk_5",
+        "doc_9_chunk_2",
+        "doc_49_chunk_2",
+        "doc_48_chunk_10"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.599499999836553
+    },
+    {
+      "query_id": "q_0120",
+      "golden_relevance_units": [
+        "doc_41_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_41_chunk_1",
+        "doc_41_chunk_0",
+        "doc_46_chunk_12",
+        "doc_47_chunk_5",
+        "doc_46_chunk_3",
+        "doc_46_chunk_5",
+        "doc_46_chunk_13",
+        "doc_42_chunk_6",
+        "doc_48_chunk_10",
+        "doc_46_chunk_1"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.64619999891147
+    },
+    {
+      "query_id": "q_0121",
+      "golden_relevance_units": [
+        "doc_42_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_42_chunk_1",
+        "doc_42_chunk_2",
+        "doc_48_chunk_12",
+        "doc_46_chunk_15",
+        "doc_42_chunk_4",
+        "doc_48_chunk_13",
+        "doc_42_chunk_6",
+        "doc_42_chunk_7",
+        "doc_43_chunk_7",
+        "doc_48_chunk_9"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.720900000189431
+    },
+    {
+      "query_id": "q_0122",
+      "golden_relevance_units": [
+        "doc_42_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_42_chunk_3",
+        "doc_48_chunk_4",
+        "doc_48_chunk_2",
+        "doc_46_chunk_10",
+        "doc_46_chunk_6",
+        "doc_46_chunk_15",
+        "doc_46_chunk_1",
+        "doc_46_chunk_4",
+        "doc_46_chunk_2",
+        "doc_48_chunk_11"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6714999987452757
+    },
+    {
+      "query_id": "q_0123",
+      "golden_relevance_units": [
+        "doc_43_chunk_9",
+        "doc_43_chunk_3",
+        "doc_43_chunk_1",
+        "doc_43_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_43_chunk_4",
+        "doc_43_chunk_0",
+        "doc_43_chunk_5",
+        "doc_43_chunk_6",
+        "doc_47_chunk_13",
+        "doc_43_chunk_8",
+        "doc_43_chunk_9",
+        "doc_43_chunk_7",
+        "doc_44_chunk_3",
+        "doc_46_chunk_6"
+      ],
+      "ndcg_at_10": 0.3764290720714305,
+      "recall_at_5": 0.25,
+      "recall_at_10": 0.5,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.8187999998626765
+    },
+    {
+      "query_id": "q_0124",
+      "golden_relevance_units": [
+        "doc_43_chunk_5"
+      ],
+      "retrieved_relevance_units": [
+        "doc_47_chunk_13",
+        "doc_43_chunk_4",
+        "doc_43_chunk_0",
+        "doc_43_chunk_5",
+        "doc_43_chunk_7",
+        "doc_43_chunk_6",
+        "doc_43_chunk_8",
+        "doc_43_chunk_9",
+        "doc_47_chunk_9",
+        "doc_47_chunk_7"
+      ],
+      "ndcg_at_10": 0.43067655807339306,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.25,
+      "latency_ms": 3.7491000002773944
+    },
+    {
+      "query_id": "q_0125",
+      "golden_relevance_units": [
+        "doc_43_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_43_chunk_1",
+        "doc_43_chunk_3",
+        "doc_52_chunk_16",
+        "doc_75_chunk_5",
+        "doc_75_chunk_4",
+        "doc_75_chunk_3",
+        "doc_43_chunk_2",
+        "doc_43_chunk_5",
+        "doc_75_chunk_2",
+        "doc_43_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7095999978191685
+    },
+    {
+      "query_id": "q_0126",
+      "golden_relevance_units": [
+        "doc_44_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_44_chunk_3",
+        "doc_44_chunk_2",
+        "doc_44_chunk_11",
+        "doc_44_chunk_9",
+        "doc_44_chunk_0",
+        "doc_44_chunk_10",
+        "doc_44_chunk_16",
+        "doc_37_chunk_3",
+        "doc_44_chunk_12",
+        "doc_44_chunk_6"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6873999997624196
+    },
+    {
+      "query_id": "q_0127",
+      "golden_relevance_units": [
+        "doc_44_chunk_11",
+        "doc_44_chunk_10",
+        "doc_44_chunk_7",
+        "doc_44_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_44_chunk_12",
+        "doc_44_chunk_10",
+        "doc_44_chunk_11",
+        "doc_44_chunk_5",
+        "doc_44_chunk_2",
+        "doc_46_chunk_1",
+        "doc_44_chunk_4",
+        "doc_44_chunk_9",
+        "doc_46_chunk_6",
+        "doc_46_chunk_9"
+      ],
+      "ndcg_at_10": 0.44149241373678083,
+      "recall_at_5": 0.5,
+      "recall_at_10": 0.5,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.644899999926565
+    },
+    {
+      "query_id": "q_0128",
+      "golden_relevance_units": [
+        "doc_45_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_45_chunk_1",
+        "doc_48_chunk_7",
+        "doc_48_chunk_6",
+        "doc_44_chunk_3",
+        "doc_41_chunk_1",
+        "doc_47_chunk_4",
+        "doc_72_chunk_1",
+        "doc_58_chunk_0",
+        "doc_72_chunk_2",
+        "doc_75_chunk_7"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.74050000027637
+    },
+    {
+      "query_id": "q_0129",
+      "golden_relevance_units": [
+        "doc_45_chunk_1",
+        "doc_45_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_45_chunk_1",
+        "doc_48_chunk_7",
+        "doc_41_chunk_1",
+        "doc_48_chunk_6",
+        "doc_48_chunk_0",
+        "doc_47_chunk_0",
+        "doc_45_chunk_0",
+        "doc_50_chunk_0",
+        "doc_72_chunk_1",
+        "doc_46_chunk_0"
+      ],
+      "ndcg_at_10": 0.8175295903539445,
+      "recall_at_5": 0.5,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.5748000009334646
+    },
+    {
+      "query_id": "q_0130",
+      "golden_relevance_units": [
+        "doc_45_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_45_chunk_1",
+        "doc_48_chunk_7",
+        "doc_41_chunk_1",
+        "doc_44_chunk_3",
+        "doc_48_chunk_6",
+        "doc_47_chunk_4",
+        "doc_72_chunk_1",
+        "doc_45_chunk_0",
+        "doc_48_chunk_0",
+        "doc_47_chunk_0"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.616000001784414
+    },
+    {
+      "query_id": "q_0131",
+      "golden_relevance_units": [
+        "doc_45_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_45_chunk_1",
+        "doc_48_chunk_7",
+        "doc_48_chunk_6",
+        "doc_47_chunk_4",
+        "doc_41_chunk_1",
+        "doc_44_chunk_3",
+        "doc_72_chunk_1",
+        "doc_42_chunk_0",
+        "doc_50_chunk_0",
+        "doc_47_chunk_0"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.770500003156485
+    },
+    {
+      "query_id": "q_0132",
+      "golden_relevance_units": [
+        "doc_46_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_46_chunk_1",
+        "doc_46_chunk_3",
+        "doc_46_chunk_5",
+        "doc_46_chunk_15",
+        "doc_46_chunk_6",
+        "doc_46_chunk_14",
+        "doc_46_chunk_9",
+        "doc_46_chunk_10",
+        "doc_9_chunk_3",
+        "doc_46_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.648600002634339
+    },
+    {
+      "query_id": "q_0133",
+      "golden_relevance_units": [
+        "doc_46_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_46_chunk_1",
+        "doc_46_chunk_3",
+        "doc_46_chunk_5",
+        "doc_46_chunk_4",
+        "doc_46_chunk_6",
+        "doc_46_chunk_15",
+        "doc_46_chunk_9",
+        "doc_46_chunk_10",
+        "doc_46_chunk_13",
+        "doc_46_chunk_14"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.652499999589054
+    },
+    {
+      "query_id": "q_0134",
+      "golden_relevance_units": [
+        "doc_47_chunk_6",
+        "doc_47_chunk_3",
+        "doc_47_chunk_1",
+        "doc_47_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_47_chunk_1",
+        "doc_46_chunk_6",
+        "doc_46_chunk_9",
+        "doc_47_chunk_2",
+        "doc_47_chunk_3",
+        "doc_47_chunk_5",
+        "doc_46_chunk_5",
+        "doc_46_chunk_8",
+        "doc_46_chunk_1",
+        "doc_47_chunk_13"
+      ],
+      "ndcg_at_10": 0.5413996682199069,
+      "recall_at_5": 0.5,
+      "recall_at_10": 0.5,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7297999988368247
+    },
+    {
+      "query_id": "q_0135",
+      "golden_relevance_units": [
+        "doc_47_chunk_6",
+        "doc_47_chunk_5"
+      ],
+      "retrieved_relevance_units": [
+        "doc_47_chunk_2",
+        "doc_47_chunk_5",
+        "doc_46_chunk_9",
+        "doc_47_chunk_13",
+        "doc_47_chunk_1",
+        "doc_47_chunk_3",
+        "doc_46_chunk_6",
+        "doc_47_chunk_11",
+        "doc_47_chunk_7",
+        "doc_47_chunk_6"
+      ],
+      "ndcg_at_10": 0.5640920940185894,
+      "recall_at_5": 0.5,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.7396000006992836
+    },
+    {
+      "query_id": "q_0136",
+      "golden_relevance_units": [
+        "doc_47_chunk_8",
+        "doc_47_chunk_7"
+      ],
+      "retrieved_relevance_units": [
+        "doc_47_chunk_8",
+        "doc_48_chunk_10",
+        "doc_48_chunk_9",
+        "doc_47_chunk_7",
+        "doc_48_chunk_6",
+        "doc_48_chunk_7",
+        "doc_48_chunk_5",
+        "doc_47_chunk_11",
+        "doc_48_chunk_8",
+        "doc_48_chunk_11"
+      ],
+      "ndcg_at_10": 0.8772153153380493,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.645400000095833
+    },
+    {
+      "query_id": "q_0137",
+      "golden_relevance_units": [
+        "doc_48_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_48_chunk_4",
+        "doc_48_chunk_11",
+        "doc_47_chunk_11",
+        "doc_48_chunk_5",
+        "doc_48_chunk_1",
+        "doc_48_chunk_3",
+        "doc_48_chunk_2",
+        "doc_46_chunk_6",
+        "doc_48_chunk_13",
+        "doc_47_chunk_2"
+      ],
+      "ndcg_at_10": 0.3333333333333333,
+      "recall_at_5": 0.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.14285714285714285,
+      "latency_ms": 3.757700000278419
+    },
+    {
+      "query_id": "q_0138",
+      "golden_relevance_units": [
+        "doc_48_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_48_chunk_1",
+        "doc_47_chunk_11",
+        "doc_48_chunk_11",
+        "doc_48_chunk_3",
+        "doc_48_chunk_2",
+        "doc_48_chunk_4",
+        "doc_48_chunk_5",
+        "doc_42_chunk_3",
+        "doc_46_chunk_1",
+        "doc_47_chunk_6"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7183999993430916
+    },
+    {
+      "query_id": "q_0139",
+      "golden_relevance_units": [
+        "doc_48_chunk_1",
+        "doc_48_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_48_chunk_1",
+        "doc_48_chunk_3",
+        "doc_48_chunk_11",
+        "doc_49_chunk_1",
+        "doc_48_chunk_5",
+        "doc_49_chunk_4",
+        "doc_48_chunk_9",
+        "doc_48_chunk_6",
+        "doc_48_chunk_2",
+        "doc_48_chunk_4"
+      ],
+      "ndcg_at_10": 0.6131471927654584,
+      "recall_at_5": 0.5,
+      "recall_at_10": 0.5,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7149000017961953
+    },
+    {
+      "query_id": "q_0140",
+      "golden_relevance_units": [
+        "doc_48_chunk_11"
+      ],
+      "retrieved_relevance_units": [
+        "doc_48_chunk_11",
+        "doc_48_chunk_4",
+        "doc_48_chunk_5",
+        "doc_46_chunk_11",
+        "doc_47_chunk_11",
+        "doc_48_chunk_3",
+        "doc_48_chunk_2",
+        "doc_46_chunk_10",
+        "doc_48_chunk_1",
+        "doc_46_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7133000005269423
+    },
+    {
+      "query_id": "q_0141",
+      "golden_relevance_units": [
+        "doc_49_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_49_chunk_0",
+        "doc_49_chunk_2",
+        "doc_49_chunk_4",
+        "doc_49_chunk_5",
+        "doc_49_chunk_6",
+        "doc_89_chunk_4",
+        "doc_89_chunk_8",
+        "doc_87_chunk_2",
+        "doc_52_chunk_23",
+        "doc_52_chunk_7"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 3.7616000008711126
+    },
+    {
+      "query_id": "q_0142",
+      "golden_relevance_units": [
+        "doc_49_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_49_chunk_2",
+        "doc_49_chunk_4",
+        "doc_49_chunk_0",
+        "doc_49_chunk_5",
+        "doc_49_chunk_6",
+        "doc_89_chunk_5",
+        "doc_43_chunk_9",
+        "doc_89_chunk_4",
+        "doc_83_chunk_5",
+        "doc_87_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7456999998539686
+    },
+    {
+      "query_id": "q_0143",
+      "golden_relevance_units": [
+        "doc_49_chunk_4"
+      ],
+      "retrieved_relevance_units": [
+        "doc_49_chunk_4",
+        "doc_49_chunk_2",
+        "doc_49_chunk_0",
+        "doc_49_chunk_6",
+        "doc_49_chunk_5",
+        "doc_48_chunk_13",
+        "doc_43_chunk_9",
+        "doc_87_chunk_2",
+        "doc_89_chunk_8",
+        "doc_20_chunk_6"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.632200001447927
+    },
+    {
+      "query_id": "q_0144",
+      "golden_relevance_units": [
+        "doc_49_chunk_5"
+      ],
+      "retrieved_relevance_units": [
+        "doc_49_chunk_5",
+        "doc_49_chunk_2",
+        "doc_49_chunk_6",
+        "doc_49_chunk_4",
+        "doc_49_chunk_0",
+        "doc_83_chunk_5",
+        "doc_89_chunk_8",
+        "doc_43_chunk_9",
+        "doc_89_chunk_4",
+        "doc_39_chunk_10"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7969999975757673
+    },
+    {
+      "query_id": "q_0145",
+      "golden_relevance_units": [
+        "doc_50_chunk_1",
+        "doc_50_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_50_chunk_1",
+        "doc_50_chunk_0",
+        "doc_47_chunk_12",
+        "doc_43_chunk_0",
+        "doc_47_chunk_0",
+        "doc_45_chunk_0",
+        "doc_48_chunk_0",
+        "doc_46_chunk_0",
+        "doc_42_chunk_0",
+        "doc_46_chunk_1"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.707100000610808
+    },
+    {
+      "query_id": "q_0146",
+      "golden_relevance_units": [
+        "doc_51_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_51_chunk_1",
+        "doc_51_chunk_0",
+        "doc_51_chunk_2",
+        "doc_55_chunk_32",
+        "doc_55_chunk_31",
+        "doc_46_chunk_3",
+        "doc_24_chunk_12",
+        "doc_55_chunk_27",
+        "doc_17_chunk_1",
+        "doc_24_chunk_11"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6439999967115
+    },
+    {
+      "query_id": "q_0147",
+      "golden_relevance_units": [
+        "doc_51_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_51_chunk_2",
+        "doc_55_chunk_32",
+        "doc_51_chunk_1",
+        "doc_37_chunk_3",
+        "doc_37_chunk_2",
+        "doc_37_chunk_4",
+        "doc_51_chunk_0",
+        "doc_70_chunk_34",
+        "doc_55_chunk_31",
+        "doc_63_chunk_15"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.581199998734519
+    },
+    {
+      "query_id": "q_0148",
+      "golden_relevance_units": [
+        "doc_52_chunk_12"
+      ],
+      "retrieved_relevance_units": [
+        "doc_52_chunk_11",
+        "doc_52_chunk_13",
+        "doc_52_chunk_12",
+        "doc_52_chunk_14",
+        "doc_52_chunk_15",
+        "doc_52_chunk_9",
+        "doc_52_chunk_10",
+        "doc_52_chunk_6",
+        "doc_52_chunk_8",
+        "doc_52_chunk_7"
+      ],
+      "ndcg_at_10": 0.5,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.3333333333333333,
+      "latency_ms": 3.720400000020163
+    },
+    {
+      "query_id": "q_0149",
+      "golden_relevance_units": [
+        "doc_53_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_53_chunk_0",
+        "doc_10_chunk_0",
+        "doc_57_chunk_0",
+        "doc_84_chunk_1",
+        "doc_69_chunk_0",
+        "doc_90_chunk_2",
+        "doc_57_chunk_1",
+        "doc_69_chunk_1",
+        "doc_87_chunk_6",
+        "doc_89_chunk_9"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.9336000008916017
+    },
+    {
+      "query_id": "q_0150",
+      "golden_relevance_units": [
+        "doc_53_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_53_chunk_0",
+        "doc_59_chunk_7",
+        "doc_59_chunk_5",
+        "doc_59_chunk_3",
+        "doc_59_chunk_6",
+        "doc_87_chunk_2",
+        "doc_57_chunk_0",
+        "doc_89_chunk_8",
+        "doc_89_chunk_7",
+        "doc_87_chunk_6"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.9418000014848076
+    },
+    {
+      "query_id": "q_0151",
+      "golden_relevance_units": [
+        "doc_54_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_54_chunk_0",
+        "doc_54_chunk_2",
+        "doc_3_chunk_2",
+        "doc_70_chunk_26",
+        "doc_55_chunk_13",
+        "doc_63_chunk_11",
+        "doc_70_chunk_32",
+        "doc_55_chunk_22",
+        "doc_63_chunk_10",
+        "doc_55_chunk_27"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.664399999252055
+    },
+    {
+      "query_id": "q_0152",
+      "golden_relevance_units": [
+        "doc_54_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_54_chunk_0",
+        "doc_54_chunk_2",
+        "doc_54_chunk_1",
+        "doc_63_chunk_11",
+        "doc_63_chunk_12",
+        "doc_63_chunk_16",
+        "doc_25_chunk_4",
+        "doc_2_chunk_2",
+        "doc_3_chunk_2",
+        "doc_63_chunk_0"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.6915999990014825
+    },
+    {
+      "query_id": "q_0153",
+      "golden_relevance_units": [
+        "doc_55_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_53_chunk_0",
+        "doc_55_chunk_15",
+        "doc_55_chunk_1",
+        "doc_55_chunk_10",
+        "doc_55_chunk_0",
+        "doc_55_chunk_14",
+        "doc_55_chunk_31",
+        "doc_55_chunk_18",
+        "doc_55_chunk_32",
+        "doc_55_chunk_17"
+      ],
+      "ndcg_at_10": 0.38685280723454163,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.2,
+      "latency_ms": 3.598399998736568
+    },
+    {
+      "query_id": "q_0154",
+      "golden_relevance_units": [
+        "doc_55_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_59_chunk_7",
+        "doc_29_chunk_1",
+        "doc_59_chunk_5",
+        "doc_59_chunk_3",
+        "doc_53_chunk_0",
+        "doc_55_chunk_2",
+        "doc_59_chunk_6",
+        "doc_55_chunk_0",
+        "doc_55_chunk_31",
+        "doc_55_chunk_15"
+      ],
+      "ndcg_at_10": 0.31546487678572877,
+      "recall_at_5": 0.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.125,
+      "latency_ms": 3.5809000000881497
+    },
+    {
+      "query_id": "q_0155",
+      "golden_relevance_units": [
+        "doc_56_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_56_chunk_0",
+        "doc_56_chunk_5",
+        "doc_56_chunk_6",
+        "doc_56_chunk_3",
+        "doc_56_chunk_4",
+        "doc_56_chunk_2",
+        "doc_56_chunk_1",
+        "doc_11_chunk_3",
+        "doc_12_chunk_1",
+        "doc_11_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6627000008593313
+    },
+    {
+      "query_id": "q_0156",
+      "golden_relevance_units": [
+        "doc_56_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_56_chunk_4",
+        "doc_56_chunk_6",
+        "doc_56_chunk_3",
+        "doc_56_chunk_2",
+        "doc_56_chunk_5",
+        "doc_56_chunk_1",
+        "doc_56_chunk_0",
+        "doc_11_chunk_1",
+        "doc_52_chunk_36",
+        "doc_11_chunk_3"
+      ],
+      "ndcg_at_10": 0.3562071871080222,
+      "recall_at_5": 0.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.16666666666666666,
+      "latency_ms": 3.6089999994146638
+    },
+    {
+      "query_id": "q_0157",
+      "golden_relevance_units": [
+        "doc_56_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_56_chunk_3",
+        "doc_56_chunk_4",
+        "doc_11_chunk_3",
+        "doc_11_chunk_4",
+        "doc_56_chunk_0",
+        "doc_56_chunk_6",
+        "doc_11_chunk_6",
+        "doc_11_chunk_1",
+        "doc_24_chunk_5",
+        "doc_11_chunk_7"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6644000028900336
+    },
+    {
+      "query_id": "q_0158",
+      "golden_relevance_units": [
+        "doc_57_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_57_chunk_0",
+        "doc_87_chunk_5",
+        "doc_84_chunk_1",
+        "doc_87_chunk_6",
+        "doc_89_chunk_8",
+        "doc_87_chunk_3",
+        "doc_10_chunk_0",
+        "doc_89_chunk_1",
+        "doc_87_chunk_0",
+        "doc_86_chunk_0"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6298999984865077
+    },
+    {
+      "query_id": "q_0159",
+      "golden_relevance_units": [
+        "doc_57_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_57_chunk_2",
+        "doc_57_chunk_1",
+        "doc_55_chunk_2",
+        "doc_57_chunk_3",
+        "doc_55_chunk_25",
+        "doc_57_chunk_4",
+        "doc_76_chunk_7",
+        "doc_55_chunk_1",
+        "doc_12_chunk_1",
+        "doc_59_chunk_4"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.7420000007841736
+    },
+    {
+      "query_id": "q_0160",
+      "golden_relevance_units": [
+        "doc_57_chunk_4"
+      ],
+      "retrieved_relevance_units": [
+        "doc_57_chunk_4",
+        "doc_57_chunk_2",
+        "doc_57_chunk_3",
+        "doc_57_chunk_8",
+        "doc_59_chunk_2",
+        "doc_57_chunk_7",
+        "doc_57_chunk_5",
+        "doc_57_chunk_1",
+        "doc_57_chunk_0",
+        "doc_57_chunk_6"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.732000001036795
+    },
+    {
+      "query_id": "q_0161",
+      "golden_relevance_units": [
+        "doc_58_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_58_chunk_1",
+        "doc_58_chunk_0",
+        "doc_60_chunk_1",
+        "doc_34_chunk_0",
+        "doc_54_chunk_2",
+        "doc_40_chunk_0",
+        "doc_56_chunk_6",
+        "doc_33_chunk_0",
+        "doc_36_chunk_0",
+        "doc_39_chunk_0"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.731799999513896
+    },
+    {
+      "query_id": "q_0162",
+      "golden_relevance_units": [
+        "doc_58_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_58_chunk_1",
+        "doc_58_chunk_0",
+        "doc_70_chunk_3",
+        "doc_24_chunk_1",
+        "doc_70_chunk_4",
+        "doc_70_chunk_5",
+        "doc_55_chunk_0",
+        "doc_20_chunk_15",
+        "doc_55_chunk_31",
+        "doc_55_chunk_23"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.638500002125511
+    },
+    {
+      "query_id": "q_0163",
+      "golden_relevance_units": [
+        "doc_58_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_58_chunk_1",
+        "doc_70_chunk_4",
+        "doc_58_chunk_0",
+        "doc_70_chunk_5",
+        "doc_70_chunk_3",
+        "doc_46_chunk_4",
+        "doc_46_chunk_1",
+        "doc_89_chunk_9",
+        "doc_46_chunk_5",
+        "doc_83_chunk_5"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.744699999515433
+    },
+    {
+      "query_id": "q_0164",
+      "golden_relevance_units": [
+        "doc_58_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_58_chunk_1",
+        "doc_58_chunk_0",
+        "doc_70_chunk_4",
+        "doc_70_chunk_5",
+        "doc_25_chunk_18",
+        "doc_63_chunk_12",
+        "doc_70_chunk_3",
+        "doc_89_chunk_9",
+        "doc_70_chunk_22",
+        "doc_87_chunk_6"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7280000033206306
+    },
+    {
+      "query_id": "q_0165",
+      "golden_relevance_units": [
+        "doc_58_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_58_chunk_1",
+        "doc_58_chunk_0",
+        "doc_70_chunk_5",
+        "doc_70_chunk_4",
+        "doc_25_chunk_18",
+        "doc_70_chunk_3",
+        "doc_67_chunk_0",
+        "doc_55_chunk_0",
+        "doc_89_chunk_9",
+        "doc_55_chunk_31"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6441999982343987
+    },
+    {
+      "query_id": "q_0166",
+      "golden_relevance_units": [
+        "doc_59_chunk_1",
+        "doc_59_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_59_chunk_1",
+        "doc_59_chunk_0",
+        "doc_59_chunk_4",
+        "doc_59_chunk_6",
+        "doc_59_chunk_8",
+        "doc_59_chunk_2",
+        "doc_59_chunk_9",
+        "doc_59_chunk_3",
+        "doc_59_chunk_5",
+        "doc_59_chunk_7"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.668699999252567
+    },
+    {
+      "query_id": "q_0167",
+      "golden_relevance_units": [
+        "doc_59_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_59_chunk_2",
+        "doc_59_chunk_1",
+        "doc_59_chunk_4",
+        "doc_59_chunk_6",
+        "doc_59_chunk_3",
+        "doc_59_chunk_5",
+        "doc_59_chunk_8",
+        "doc_59_chunk_9",
+        "doc_59_chunk_0",
+        "doc_70_chunk_79"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7372000006143935
+    },
+    {
+      "query_id": "q_0168",
+      "golden_relevance_units": [
+        "doc_59_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_59_chunk_4",
+        "doc_59_chunk_3",
+        "doc_59_chunk_5",
+        "doc_59_chunk_6",
+        "doc_59_chunk_1",
+        "doc_59_chunk_0",
+        "doc_59_chunk_7",
+        "doc_59_chunk_2",
+        "doc_59_chunk_8",
+        "doc_59_chunk_9"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.7181000006967224
+    },
+    {
+      "query_id": "q_0169",
+      "golden_relevance_units": [
+        "doc_60_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_60_chunk_0",
+        "doc_60_chunk_1",
+        "doc_55_chunk_12",
+        "doc_55_chunk_15",
+        "doc_55_chunk_20",
+        "doc_55_chunk_9",
+        "doc_55_chunk_10",
+        "doc_55_chunk_7",
+        "doc_55_chunk_4",
+        "doc_55_chunk_11"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.624699998908909
+    },
+    {
+      "query_id": "q_0170",
+      "golden_relevance_units": [
+        "doc_60_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_60_chunk_1",
+        "doc_55_chunk_10",
+        "doc_55_chunk_8",
+        "doc_55_chunk_12",
+        "doc_55_chunk_15",
+        "doc_55_chunk_21",
+        "doc_52_chunk_36",
+        "doc_60_chunk_0",
+        "doc_52_chunk_28",
+        "doc_52_chunk_25"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.668200002721278
+    },
+    {
+      "query_id": "q_0171",
+      "golden_relevance_units": [
+        "doc_61_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_61_chunk_1",
+        "doc_61_chunk_2",
+        "doc_63_chunk_7",
+        "doc_63_chunk_4",
+        "doc_63_chunk_12",
+        "doc_63_chunk_13",
+        "doc_61_chunk_0",
+        "doc_63_chunk_1",
+        "doc_61_chunk_6",
+        "doc_63_chunk_17"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.604300000006333
+    },
+    {
+      "query_id": "q_0172",
+      "golden_relevance_units": [
+        "doc_61_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_61_chunk_2",
+        "doc_61_chunk_6",
+        "doc_61_chunk_1",
+        "doc_63_chunk_16",
+        "doc_61_chunk_5",
+        "doc_63_chunk_15",
+        "doc_61_chunk_0",
+        "doc_63_chunk_13",
+        "doc_61_chunk_4",
+        "doc_63_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.64139999874169
+    },
+    {
+      "query_id": "q_0173",
+      "golden_relevance_units": [
+        "doc_62_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_62_chunk_3",
+        "doc_62_chunk_2",
+        "doc_62_chunk_0",
+        "doc_62_chunk_1",
+        "doc_62_chunk_4",
+        "doc_6_chunk_0",
+        "doc_6_chunk_1",
+        "doc_6_chunk_2",
+        "doc_44_chunk_16",
+        "doc_3_chunk_2"
+      ],
+      "ndcg_at_10": 0.5,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.3333333333333333,
+      "latency_ms": 3.6779999973077793
+    },
+    {
+      "query_id": "q_0174",
+      "golden_relevance_units": [
+        "doc_62_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_62_chunk_1",
+        "doc_62_chunk_3",
+        "doc_62_chunk_4",
+        "doc_62_chunk_2",
+        "doc_62_chunk_0",
+        "doc_6_chunk_0",
+        "doc_6_chunk_1",
+        "doc_75_chunk_13",
+        "doc_6_chunk_2",
+        "doc_79_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.703099999256665
+    },
+    {
+      "query_id": "q_0175",
+      "golden_relevance_units": [
+        "doc_62_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_62_chunk_3",
+        "doc_62_chunk_2",
+        "doc_62_chunk_4",
+        "doc_6_chunk_0",
+        "doc_62_chunk_1",
+        "doc_6_chunk_1",
+        "doc_62_chunk_0",
+        "doc_52_chunk_5",
+        "doc_52_chunk_23",
+        "doc_52_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.664399999252055
+    },
+    {
+      "query_id": "q_0176",
+      "golden_relevance_units": [
+        "doc_63_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_63_chunk_2",
+        "doc_63_chunk_18",
+        "doc_63_chunk_3",
+        "doc_63_chunk_5",
+        "doc_46_chunk_12",
+        "doc_46_chunk_11",
+        "doc_63_chunk_4",
+        "doc_43_chunk_3",
+        "doc_48_chunk_8",
+        "doc_19_chunk_1"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.669699999591103
+    },
+    {
+      "query_id": "q_0177",
+      "golden_relevance_units": [
+        "doc_64_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_64_chunk_0",
+        "doc_70_chunk_52",
+        "doc_70_chunk_14",
+        "doc_70_chunk_51",
+        "doc_70_chunk_13",
+        "doc_70_chunk_15",
+        "doc_70_chunk_76",
+        "doc_70_chunk_1",
+        "doc_70_chunk_2",
+        "doc_70_chunk_6"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6765000004379544
+    },
+    {
+      "query_id": "q_0178",
+      "golden_relevance_units": [
+        "doc_64_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_64_chunk_0",
+        "doc_65_chunk_2",
+        "doc_69_chunk_1",
+        "doc_65_chunk_1",
+        "doc_70_chunk_51",
+        "doc_70_chunk_2",
+        "doc_15_chunk_4",
+        "doc_65_chunk_0",
+        "doc_70_chunk_1",
+        "doc_65_chunk_3"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.819000001385575
+    },
+    {
+      "query_id": "q_0179",
+      "golden_relevance_units": [
+        "doc_64_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_64_chunk_0",
+        "doc_70_chunk_51",
+        "doc_70_chunk_52",
+        "doc_70_chunk_50",
+        "doc_70_chunk_76",
+        "doc_15_chunk_4",
+        "doc_12_chunk_1",
+        "doc_15_chunk_0",
+        "doc_68_chunk_0",
+        "doc_19_chunk_3"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7211999988358
+    },
+    {
+      "query_id": "q_0180",
+      "golden_relevance_units": [
+        "doc_64_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_64_chunk_0",
+        "doc_70_chunk_52",
+        "doc_70_chunk_51",
+        "doc_70_chunk_1",
+        "doc_70_chunk_50",
+        "doc_70_chunk_76",
+        "doc_70_chunk_14",
+        "doc_65_chunk_1",
+        "doc_70_chunk_75",
+        "doc_65_chunk_3"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7802000006195158
+    },
+    {
+      "query_id": "q_0181",
+      "golden_relevance_units": [
+        "doc_65_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_65_chunk_2",
+        "doc_1_chunk_1",
+        "doc_63_chunk_7",
+        "doc_61_chunk_5",
+        "doc_61_chunk_2",
+        "doc_49_chunk_5",
+        "doc_65_chunk_3",
+        "doc_52_chunk_21",
+        "doc_81_chunk_2",
+        "doc_9_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.727999999682652
+    },
+    {
+      "query_id": "q_0182",
+      "golden_relevance_units": [
+        "doc_66_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_66_chunk_2",
+        "doc_66_chunk_3",
+        "doc_66_chunk_1",
+        "doc_70_chunk_72",
+        "doc_66_chunk_0",
+        "doc_66_chunk_4",
+        "doc_6_chunk_1",
+        "doc_70_chunk_71",
+        "doc_6_chunk_2",
+        "doc_54_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6252999998396263
+    },
+    {
+      "query_id": "q_0183",
+      "golden_relevance_units": [
+        "doc_66_chunk_4"
+      ],
+      "retrieved_relevance_units": [
+        "doc_66_chunk_4",
+        "doc_66_chunk_2",
+        "doc_66_chunk_1",
+        "doc_6_chunk_2",
+        "doc_66_chunk_0",
+        "doc_70_chunk_72",
+        "doc_66_chunk_3",
+        "doc_63_chunk_15",
+        "doc_6_chunk_1",
+        "doc_61_chunk_5"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 4.088399997272063
+    },
+    {
+      "query_id": "q_0184",
+      "golden_relevance_units": [
+        "doc_66_chunk_3",
+        "doc_66_chunk_2",
+        "doc_66_chunk_1",
+        "doc_66_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_66_chunk_4",
+        "doc_66_chunk_2",
+        "doc_66_chunk_1",
+        "doc_66_chunk_0",
+        "doc_66_chunk_3",
+        "doc_70_chunk_72",
+        "doc_6_chunk_2",
+        "doc_70_chunk_78",
+        "doc_1_chunk_7",
+        "doc_25_chunk_3"
+      ],
+      "ndcg_at_10": 0.7606395682357036,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.684600000269711
+    },
+    {
+      "query_id": "q_0185",
+      "golden_relevance_units": [
+        "doc_67_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_67_chunk_0",
+        "doc_63_chunk_14",
+        "doc_61_chunk_4",
+        "doc_63_chunk_15",
+        "doc_61_chunk_3",
+        "doc_70_chunk_26",
+        "doc_61_chunk_5",
+        "doc_3_chunk_2",
+        "doc_63_chunk_9",
+        "doc_63_chunk_13"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.675599997222889
+    },
+    {
+      "query_id": "q_0186",
+      "golden_relevance_units": [
+        "doc_68_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_68_chunk_2",
+        "doc_68_chunk_1",
+        "doc_68_chunk_0",
+        "doc_68_chunk_4",
+        "doc_68_chunk_7",
+        "doc_68_chunk_10",
+        "doc_68_chunk_8",
+        "doc_68_chunk_3",
+        "doc_68_chunk_9",
+        "doc_68_chunk_11"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.7588999985018745
+    },
+    {
+      "query_id": "q_0187",
+      "golden_relevance_units": [
+        "doc_68_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_68_chunk_3",
+        "doc_68_chunk_9",
+        "doc_68_chunk_1",
+        "doc_68_chunk_11",
+        "doc_68_chunk_8",
+        "doc_68_chunk_10",
+        "doc_68_chunk_5",
+        "doc_23_chunk_1",
+        "doc_68_chunk_0",
+        "doc_68_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.8010999996913597
+    },
+    {
+      "query_id": "q_0188",
+      "golden_relevance_units": [
+        "doc_68_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_68_chunk_3",
+        "doc_68_chunk_6",
+        "doc_68_chunk_9",
+        "doc_68_chunk_4",
+        "doc_68_chunk_11",
+        "doc_68_chunk_10",
+        "doc_68_chunk_0",
+        "doc_68_chunk_1",
+        "doc_68_chunk_8",
+        "doc_68_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.756699999939883
+    },
+    {
+      "query_id": "q_0189",
+      "golden_relevance_units": [
+        "doc_69_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_69_chunk_1",
+        "doc_69_chunk_0",
+        "doc_25_chunk_13",
+        "doc_70_chunk_65",
+        "doc_70_chunk_76",
+        "doc_70_chunk_3",
+        "doc_70_chunk_14",
+        "doc_25_chunk_14",
+        "doc_25_chunk_15",
+        "doc_70_chunk_15"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.6432999986573122
+    },
+    {
+      "query_id": "q_0190",
+      "golden_relevance_units": [
+        "doc_69_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_69_chunk_1",
+        "doc_69_chunk_0",
+        "doc_70_chunk_76",
+        "doc_70_chunk_49",
+        "doc_70_chunk_32",
+        "doc_70_chunk_18",
+        "doc_70_chunk_69",
+        "doc_70_chunk_2",
+        "doc_70_chunk_65",
+        "doc_70_chunk_33"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.7168000017118175
+    },
+    {
+      "query_id": "q_0191",
+      "golden_relevance_units": [
+        "doc_70_chunk_14"
+      ],
+      "retrieved_relevance_units": [
+        "doc_70_chunk_14",
+        "doc_70_chunk_15",
+        "doc_70_chunk_13",
+        "doc_70_chunk_0",
+        "doc_70_chunk_73",
+        "doc_70_chunk_2",
+        "doc_70_chunk_40",
+        "doc_70_chunk_5",
+        "doc_70_chunk_65",
+        "doc_70_chunk_38"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6948000015399884
+    },
+    {
+      "query_id": "q_0192",
+      "golden_relevance_units": [
+        "doc_70_chunk_49"
+      ],
+      "retrieved_relevance_units": [
+        "doc_70_chunk_13",
+        "doc_70_chunk_49",
+        "doc_70_chunk_14",
+        "doc_70_chunk_15",
+        "doc_70_chunk_27",
+        "doc_70_chunk_40",
+        "doc_70_chunk_28",
+        "doc_70_chunk_19",
+        "doc_70_chunk_76",
+        "doc_70_chunk_33"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.7210000009508803
+    },
+    {
+      "query_id": "q_0193",
+      "golden_relevance_units": [
+        "doc_70_chunk_77",
+        "doc_70_chunk_72",
+        "doc_70_chunk_51",
+        "doc_70_chunk_26",
+        "doc_70_chunk_16",
+        "doc_70_chunk_15"
+      ],
+      "retrieved_relevance_units": [
+        "doc_70_chunk_78",
+        "doc_70_chunk_72",
+        "doc_66_chunk_0",
+        "doc_70_chunk_79",
+        "doc_70_chunk_80",
+        "doc_70_chunk_71",
+        "doc_66_chunk_1",
+        "doc_70_chunk_15",
+        "doc_66_chunk_4",
+        "doc_66_chunk_2"
+      ],
+      "ndcg_at_10": 0.28638129926840206,
+      "recall_at_5": 0.16666666666666666,
+      "recall_at_10": 0.3333333333333333,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.615699999500066
+    },
+    {
+      "query_id": "q_0194",
+      "golden_relevance_units": [
+        "doc_71_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_71_chunk_1",
+        "doc_28_chunk_9",
+        "doc_28_chunk_3",
+        "doc_28_chunk_6",
+        "doc_29_chunk_1",
+        "doc_28_chunk_5",
+        "doc_23_chunk_2",
+        "doc_28_chunk_1",
+        "doc_28_chunk_4",
+        "doc_22_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.749800001969561
+    },
+    {
+      "query_id": "q_0195",
+      "golden_relevance_units": [
+        "doc_71_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_71_chunk_1",
+        "doc_76_chunk_6",
+        "doc_76_chunk_7",
+        "doc_76_chunk_17",
+        "doc_76_chunk_14",
+        "doc_76_chunk_10",
+        "doc_76_chunk_3",
+        "doc_75_chunk_7",
+        "doc_76_chunk_18",
+        "doc_76_chunk_9"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.657600002043182
+    },
+    {
+      "query_id": "q_0196",
+      "golden_relevance_units": [
+        "doc_71_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_71_chunk_1",
+        "doc_76_chunk_6",
+        "doc_76_chunk_14",
+        "doc_76_chunk_7",
+        "doc_76_chunk_17",
+        "doc_75_chunk_7",
+        "doc_76_chunk_3",
+        "doc_76_chunk_18",
+        "doc_76_chunk_8",
+        "doc_72_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7664000010408927
+    },
+    {
+      "query_id": "q_0197",
+      "golden_relevance_units": [
+        "doc_71_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_71_chunk_1",
+        "doc_76_chunk_6",
+        "doc_76_chunk_17",
+        "doc_76_chunk_7",
+        "doc_76_chunk_3",
+        "doc_17_chunk_1",
+        "doc_75_chunk_7",
+        "doc_28_chunk_1",
+        "doc_76_chunk_14",
+        "doc_76_chunk_18"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6890000010316726
+    },
+    {
+      "query_id": "q_0198",
+      "golden_relevance_units": [
+        "doc_72_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_72_chunk_2",
+        "doc_72_chunk_3",
+        "doc_72_chunk_1",
+        "doc_75_chunk_4",
+        "doc_75_chunk_2",
+        "doc_75_chunk_5",
+        "doc_75_chunk_7",
+        "doc_75_chunk_3",
+        "doc_76_chunk_6",
+        "doc_76_chunk_3"
+      ],
+      "ndcg_at_10": 0.5,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.3333333333333333,
+      "latency_ms": 3.6942000006092712
+    },
+    {
+      "query_id": "q_0199",
+      "golden_relevance_units": [
+        "doc_72_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_72_chunk_2",
+        "doc_72_chunk_1",
+        "doc_72_chunk_3",
+        "doc_68_chunk_10",
+        "doc_68_chunk_11",
+        "doc_68_chunk_9",
+        "doc_75_chunk_4",
+        "doc_68_chunk_8",
+        "doc_75_chunk_2",
+        "doc_75_chunk_5"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.6666999985754956
+    },
+    {
+      "query_id": "q_0200",
+      "golden_relevance_units": [
+        "doc_72_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_72_chunk_1",
+        "doc_72_chunk_2",
+        "doc_68_chunk_8",
+        "doc_68_chunk_10",
+        "doc_68_chunk_11",
+        "doc_68_chunk_9",
+        "doc_72_chunk_3",
+        "doc_75_chunk_13",
+        "doc_80_chunk_2",
+        "doc_75_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.672399998322362
+    },
+    {
+      "query_id": "q_0201",
+      "golden_relevance_units": [
+        "doc_73_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_73_chunk_1",
+        "doc_57_chunk_5",
+        "doc_55_chunk_25",
+        "doc_59_chunk_5",
+        "doc_21_chunk_5",
+        "doc_78_chunk_1",
+        "doc_70_chunk_78",
+        "doc_80_chunk_3",
+        "doc_57_chunk_7",
+        "doc_59_chunk_0"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6164000011922326
+    },
+    {
+      "query_id": "q_0202",
+      "golden_relevance_units": [
+        "doc_74_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_74_chunk_1",
+        "doc_75_chunk_3",
+        "doc_75_chunk_4",
+        "doc_75_chunk_5",
+        "doc_75_chunk_2",
+        "doc_56_chunk_6",
+        "doc_75_chunk_6",
+        "doc_56_chunk_5",
+        "doc_76_chunk_6",
+        "doc_56_chunk_0"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.576200000679819
+    },
+    {
+      "query_id": "q_0203",
+      "golden_relevance_units": [
+        "doc_75_chunk_7",
+        "doc_75_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_75_chunk_7",
+        "doc_75_chunk_8",
+        "doc_75_chunk_1",
+        "doc_75_chunk_11",
+        "doc_75_chunk_10",
+        "doc_76_chunk_7",
+        "doc_72_chunk_2",
+        "doc_76_chunk_6",
+        "doc_72_chunk_1",
+        "doc_75_chunk_9"
+      ],
+      "ndcg_at_10": 0.9197207891481876,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6285999995016027
+    },
+    {
+      "query_id": "q_0204",
+      "golden_relevance_units": [
+        "doc_75_chunk_7"
+      ],
+      "retrieved_relevance_units": [
+        "doc_75_chunk_7",
+        "doc_75_chunk_8",
+        "doc_75_chunk_10",
+        "doc_75_chunk_11",
+        "doc_75_chunk_1",
+        "doc_75_chunk_9",
+        "doc_75_chunk_12",
+        "doc_75_chunk_6",
+        "doc_76_chunk_11",
+        "doc_76_chunk_7"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.900600000633858
+    },
+    {
+      "query_id": "q_0205",
+      "golden_relevance_units": [
+        "doc_75_chunk_9"
+      ],
+      "retrieved_relevance_units": [
+        "doc_75_chunk_9",
+        "doc_75_chunk_10",
+        "doc_75_chunk_11",
+        "doc_75_chunk_1",
+        "doc_76_chunk_9",
+        "doc_75_chunk_12",
+        "doc_75_chunk_8",
+        "doc_75_chunk_7",
+        "doc_76_chunk_13",
+        "doc_80_chunk_3"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.669800000352552
+    },
+    {
+      "query_id": "q_0206",
+      "golden_relevance_units": [
+        "doc_76_chunk_6"
+      ],
+      "retrieved_relevance_units": [
+        "doc_76_chunk_6",
+        "doc_76_chunk_8",
+        "doc_76_chunk_7",
+        "doc_76_chunk_15",
+        "doc_75_chunk_7",
+        "doc_76_chunk_17",
+        "doc_76_chunk_18",
+        "doc_76_chunk_1",
+        "doc_76_chunk_14",
+        "doc_76_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.763799999433104
+    },
+    {
+      "query_id": "q_0207",
+      "golden_relevance_units": [
+        "doc_76_chunk_11"
+      ],
+      "retrieved_relevance_units": [
+        "doc_76_chunk_11",
+        "doc_9_chunk_4",
+        "doc_11_chunk_5",
+        "doc_75_chunk_9",
+        "doc_75_chunk_12",
+        "doc_75_chunk_11",
+        "doc_75_chunk_8",
+        "doc_75_chunk_10",
+        "doc_49_chunk_4",
+        "doc_79_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6620000028051436
+    },
+    {
+      "query_id": "q_0208",
+      "golden_relevance_units": [
+        "doc_76_chunk_17"
+      ],
+      "retrieved_relevance_units": [
+        "doc_76_chunk_17",
+        "doc_76_chunk_18",
+        "doc_76_chunk_8",
+        "doc_76_chunk_6",
+        "doc_76_chunk_7",
+        "doc_76_chunk_2",
+        "doc_76_chunk_10",
+        "doc_76_chunk_14",
+        "doc_75_chunk_7",
+        "doc_76_chunk_11"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6771000013686717
+    },
+    {
+      "query_id": "q_0209",
+      "golden_relevance_units": [
+        "doc_77_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_77_chunk_5",
+        "doc_77_chunk_3",
+        "doc_77_chunk_4",
+        "doc_77_chunk_7",
+        "doc_77_chunk_8",
+        "doc_77_chunk_6",
+        "doc_77_chunk_1",
+        "doc_77_chunk_2",
+        "doc_3_chunk_2",
+        "doc_3_chunk_1"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.6828999982390087
+    },
+    {
+      "query_id": "q_0210",
+      "golden_relevance_units": [
+        "doc_78_chunk_2",
+        "doc_78_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_78_chunk_1",
+        "doc_78_chunk_4",
+        "doc_78_chunk_5",
+        "doc_78_chunk_2",
+        "doc_78_chunk_3",
+        "doc_73_chunk_1",
+        "doc_78_chunk_6",
+        "doc_6_chunk_2",
+        "doc_77_chunk_2",
+        "doc_77_chunk_1"
+      ],
+      "ndcg_at_10": 0.8772153153380493,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.736799997568596
+    },
+    {
+      "query_id": "q_0211",
+      "golden_relevance_units": [
+        "doc_78_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_78_chunk_1",
+        "doc_78_chunk_3",
+        "doc_78_chunk_6",
+        "doc_78_chunk_5",
+        "doc_78_chunk_2",
+        "doc_78_chunk_4",
+        "doc_70_chunk_72",
+        "doc_66_chunk_2",
+        "doc_70_chunk_80",
+        "doc_73_chunk_1"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.764400000363821
+    },
+    {
+      "query_id": "q_0212",
+      "golden_relevance_units": [
+        "doc_79_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_79_chunk_2",
+        "doc_21_chunk_3",
+        "doc_76_chunk_4",
+        "doc_80_chunk_1",
+        "doc_76_chunk_3",
+        "doc_75_chunk_6",
+        "doc_21_chunk_4",
+        "doc_9_chunk_1",
+        "doc_21_chunk_0",
+        "doc_75_chunk_3"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 4.887700000836048
+    },
+    {
+      "query_id": "q_0213",
+      "golden_relevance_units": [
+        "doc_79_chunk_2",
+        "doc_79_chunk_1",
+        "doc_79_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_80_chunk_3",
+        "doc_75_chunk_13",
+        "doc_79_chunk_3",
+        "doc_16_chunk_3",
+        "doc_20_chunk_13",
+        "doc_75_chunk_10",
+        "doc_21_chunk_2",
+        "doc_15_chunk_2",
+        "doc_76_chunk_13",
+        "doc_75_chunk_11"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 4.882999997789739
+    },
+    {
+      "query_id": "q_0214",
+      "golden_relevance_units": [
+        "doc_79_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_33_chunk_5",
+        "doc_2_chunk_0",
+        "doc_2_chunk_2",
+        "doc_25_chunk_9",
+        "doc_2_chunk_5",
+        "doc_39_chunk_5",
+        "doc_79_chunk_2",
+        "doc_76_chunk_4",
+        "doc_80_chunk_1",
+        "doc_52_chunk_16"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 4.917300000670366
+    },
+    {
+      "query_id": "q_0215",
+      "golden_relevance_units": [
+        "doc_80_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_80_chunk_2",
+        "doc_80_chunk_1",
+        "doc_17_chunk_1",
+        "doc_16_chunk_5",
+        "doc_19_chunk_3",
+        "doc_28_chunk_2",
+        "doc_15_chunk_4",
+        "doc_28_chunk_6",
+        "doc_9_chunk_1",
+        "doc_13_chunk_1"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.92199999987497
+    },
+    {
+      "query_id": "q_0216",
+      "golden_relevance_units": [
+        "doc_80_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_80_chunk_2",
+        "doc_80_chunk_1",
+        "doc_76_chunk_15",
+        "doc_75_chunk_11",
+        "doc_76_chunk_14",
+        "doc_75_chunk_10",
+        "doc_76_chunk_3",
+        "doc_76_chunk_7",
+        "doc_21_chunk_2",
+        "doc_79_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7362000002758577
+    },
+    {
+      "query_id": "q_0217",
+      "golden_relevance_units": [
+        "doc_80_chunk_3"
+      ],
+      "retrieved_relevance_units": [
+        "doc_80_chunk_3",
+        "doc_80_chunk_2",
+        "doc_80_chunk_1",
+        "doc_75_chunk_13",
+        "doc_79_chunk_3",
+        "doc_16_chunk_3",
+        "doc_75_chunk_10",
+        "doc_75_chunk_11",
+        "doc_15_chunk_2",
+        "doc_76_chunk_14"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.8344000022334512
+    },
+    {
+      "query_id": "q_0218",
+      "golden_relevance_units": [
+        "doc_81_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_81_chunk_2",
+        "doc_81_chunk_1",
+        "doc_88_chunk_1",
+        "doc_25_chunk_18",
+        "doc_89_chunk_4",
+        "doc_12_chunk_1",
+        "doc_19_chunk_3",
+        "doc_70_chunk_57",
+        "doc_17_chunk_1",
+        "doc_70_chunk_45"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7626000012096483
+    },
+    {
+      "query_id": "q_0219",
+      "golden_relevance_units": [
+        "doc_81_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_81_chunk_1",
+        "doc_81_chunk_2",
+        "doc_89_chunk_4",
+        "doc_88_chunk_1",
+        "doc_25_chunk_18",
+        "doc_70_chunk_57",
+        "doc_82_chunk_1",
+        "doc_25_chunk_8",
+        "doc_46_chunk_9",
+        "doc_70_chunk_45"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 3.669500001706183
+    },
+    {
+      "query_id": "q_0220",
+      "golden_relevance_units": [
+        "doc_81_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_20_chunk_15",
+        "doc_25_chunk_0",
+        "doc_70_chunk_2",
+        "doc_11_chunk_9",
+        "doc_37_chunk_0",
+        "doc_24_chunk_2",
+        "doc_25_chunk_1",
+        "doc_40_chunk_0",
+        "doc_70_chunk_3",
+        "doc_33_chunk_0"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 3.6672999995062128
+    },
+    {
+      "query_id": "q_0221",
+      "golden_relevance_units": [
+        "doc_82_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_82_chunk_1",
+        "doc_89_chunk_5",
+        "doc_86_chunk_0",
+        "doc_25_chunk_6",
+        "doc_86_chunk_1",
+        "doc_89_chunk_1",
+        "doc_89_chunk_6",
+        "doc_89_chunk_4",
+        "doc_87_chunk_1",
+        "doc_81_chunk_1"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6688000000140164
+    },
+    {
+      "query_id": "q_0222",
+      "golden_relevance_units": [
+        "doc_82_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_82_chunk_1",
+        "doc_89_chunk_1",
+        "doc_89_chunk_2",
+        "doc_89_chunk_5",
+        "doc_89_chunk_6",
+        "doc_25_chunk_6",
+        "doc_89_chunk_4",
+        "doc_89_chunk_9",
+        "doc_25_chunk_8",
+        "doc_86_chunk_0"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.709800002980046
+    },
+    {
+      "query_id": "q_0223",
+      "golden_relevance_units": [
+        "doc_82_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_82_chunk_1",
+        "doc_89_chunk_5",
+        "doc_86_chunk_0",
+        "doc_89_chunk_6",
+        "doc_89_chunk_9",
+        "doc_86_chunk_1",
+        "doc_89_chunk_1",
+        "doc_87_chunk_6",
+        "doc_89_chunk_7",
+        "doc_89_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.764100001717452
+    },
+    {
+      "query_id": "q_0224",
+      "golden_relevance_units": [
+        "doc_82_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_84_chunk_1",
+        "doc_21_chunk_7",
+        "doc_89_chunk_1",
+        "doc_58_chunk_0",
+        "doc_2_chunk_0",
+        "doc_87_chunk_0",
+        "doc_30_chunk_0",
+        "doc_89_chunk_9",
+        "doc_89_chunk_0",
+        "doc_21_chunk_1"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 3.6552999990817625
+    },
+    {
+      "query_id": "q_0225",
+      "golden_relevance_units": [
+        "doc_83_chunk_3",
+        "doc_83_chunk_1",
+        "doc_83_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_83_chunk_4",
+        "doc_83_chunk_1",
+        "doc_83_chunk_2",
+        "doc_83_chunk_3",
+        "doc_89_chunk_4",
+        "doc_89_chunk_3",
+        "doc_87_chunk_2",
+        "doc_89_chunk_6",
+        "doc_89_chunk_8",
+        "doc_83_chunk_6"
+      ],
+      "ndcg_at_10": 0.49818925746641285,
+      "recall_at_5": 0.6666666666666666,
+      "recall_at_10": 0.6666666666666666,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.6514000021270476
+    },
+    {
+      "query_id": "q_0226",
+      "golden_relevance_units": [
+        "doc_83_chunk_6"
+      ],
+      "retrieved_relevance_units": [
+        "doc_83_chunk_6",
+        "doc_83_chunk_5",
+        "doc_83_chunk_3",
+        "doc_43_chunk_4",
+        "doc_39_chunk_10",
+        "doc_49_chunk_1",
+        "doc_76_chunk_6",
+        "doc_43_chunk_5",
+        "doc_75_chunk_7",
+        "doc_76_chunk_8"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7419000000227243
+    },
+    {
+      "query_id": "q_0227",
+      "golden_relevance_units": [
+        "doc_84_chunk_1",
+        "doc_84_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_84_chunk_2",
+        "doc_84_chunk_1",
+        "doc_89_chunk_4",
+        "doc_87_chunk_2",
+        "doc_89_chunk_7",
+        "doc_87_chunk_0",
+        "doc_89_chunk_1",
+        "doc_89_chunk_9",
+        "doc_89_chunk_3",
+        "doc_89_chunk_2"
+      ],
+      "ndcg_at_10": 0.38685280723454163,
+      "recall_at_5": 0.5,
+      "recall_at_10": 0.5,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.7664000010408927
+    },
+    {
+      "query_id": "q_0228",
+      "golden_relevance_units": [
+        "doc_84_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_84_chunk_2",
+        "doc_84_chunk_1",
+        "doc_87_chunk_2",
+        "doc_83_chunk_6",
+        "doc_87_chunk_0",
+        "doc_87_chunk_1",
+        "doc_83_chunk_4",
+        "doc_89_chunk_1",
+        "doc_89_chunk_4",
+        "doc_89_chunk_7"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7406000010378193
+    },
+    {
+      "query_id": "q_0229",
+      "golden_relevance_units": [
+        "doc_84_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_84_chunk_2",
+        "doc_87_chunk_1",
+        "doc_89_chunk_4",
+        "doc_84_chunk_1",
+        "doc_69_chunk_1",
+        "doc_87_chunk_3",
+        "doc_87_chunk_2",
+        "doc_81_chunk_2",
+        "doc_89_chunk_8",
+        "doc_89_chunk_3"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6069000016141217
+    },
+    {
+      "query_id": "q_0230",
+      "golden_relevance_units": [
+        "doc_84_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_84_chunk_2",
+        "doc_89_chunk_4",
+        "doc_69_chunk_1",
+        "doc_84_chunk_1",
+        "doc_87_chunk_2",
+        "doc_70_chunk_18",
+        "doc_89_chunk_7",
+        "doc_70_chunk_81",
+        "doc_70_chunk_45",
+        "doc_70_chunk_29"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.8664999992761295
+    },
+    {
+      "query_id": "q_0231",
+      "golden_relevance_units": [
+        "doc_84_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_84_chunk_1",
+        "doc_57_chunk_8",
+        "doc_70_chunk_8",
+        "doc_57_chunk_7",
+        "doc_70_chunk_10",
+        "doc_70_chunk_6",
+        "doc_70_chunk_58",
+        "doc_68_chunk_4",
+        "doc_70_chunk_18",
+        "doc_21_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.682700000354089
+    },
+    {
+      "query_id": "q_0232",
+      "golden_relevance_units": [
+        "doc_85_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_85_chunk_1",
+        "doc_85_chunk_3",
+        "doc_85_chunk_2",
+        "doc_89_chunk_0",
+        "doc_12_chunk_1",
+        "doc_12_chunk_0",
+        "doc_49_chunk_8",
+        "doc_89_chunk_9",
+        "doc_25_chunk_7",
+        "doc_87_chunk_5"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7921000002825167
+    },
+    {
+      "query_id": "q_0233",
+      "golden_relevance_units": [
+        "doc_86_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_86_chunk_1",
+        "doc_86_chunk_0",
+        "doc_87_chunk_1",
+        "doc_83_chunk_2",
+        "doc_89_chunk_5",
+        "doc_82_chunk_1",
+        "doc_36_chunk_3",
+        "doc_87_chunk_6",
+        "doc_69_chunk_1",
+        "doc_36_chunk_2"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.8027000009606127
+    },
+    {
+      "query_id": "q_0234",
+      "golden_relevance_units": [
+        "doc_86_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_86_chunk_1",
+        "doc_86_chunk_0",
+        "doc_87_chunk_1",
+        "doc_89_chunk_5",
+        "doc_36_chunk_3",
+        "doc_87_chunk_3",
+        "doc_87_chunk_6",
+        "doc_84_chunk_2",
+        "doc_36_chunk_2",
+        "doc_83_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.612300002714619
+    },
+    {
+      "query_id": "q_0235",
+      "golden_relevance_units": [
+        "doc_86_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_86_chunk_1",
+        "doc_86_chunk_0",
+        "doc_83_chunk_2",
+        "doc_4_chunk_0",
+        "doc_36_chunk_3",
+        "doc_55_chunk_30",
+        "doc_42_chunk_5",
+        "doc_89_chunk_5",
+        "doc_42_chunk_4",
+        "doc_42_chunk_0"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7556999996013474
+    },
+    {
+      "query_id": "q_0236",
+      "golden_relevance_units": [
+        "doc_86_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_20_chunk_15",
+        "doc_25_chunk_0",
+        "doc_70_chunk_2",
+        "doc_11_chunk_9",
+        "doc_37_chunk_0",
+        "doc_24_chunk_2",
+        "doc_25_chunk_1",
+        "doc_40_chunk_0",
+        "doc_70_chunk_3",
+        "doc_33_chunk_0"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 3.652800001873402
+    },
+    {
+      "query_id": "q_0237",
+      "golden_relevance_units": [
+        "doc_87_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_87_chunk_6",
+        "doc_87_chunk_1",
+        "doc_89_chunk_3",
+        "doc_89_chunk_0",
+        "doc_89_chunk_4",
+        "doc_36_chunk_3",
+        "doc_83_chunk_3",
+        "doc_39_chunk_14",
+        "doc_87_chunk_2",
+        "doc_76_chunk_3"
+      ],
+      "ndcg_at_10": 0.6309297535714575,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.7489000023924746
+    },
+    {
+      "query_id": "q_0238",
+      "golden_relevance_units": [
+        "doc_87_chunk_3",
+        "doc_87_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_89_chunk_8",
+        "doc_87_chunk_2",
+        "doc_17_chunk_1",
+        "doc_18_chunk_0",
+        "doc_16_chunk_3",
+        "doc_89_chunk_5",
+        "doc_16_chunk_5",
+        "doc_25_chunk_6",
+        "doc_19_chunk_3",
+        "doc_15_chunk_4"
+      ],
+      "ndcg_at_10": 0.38685280723454163,
+      "recall_at_5": 0.5,
+      "recall_at_10": 0.5,
+      "mrr_at_10": 0.5,
+      "latency_ms": 3.7181000006967224
+    },
+    {
+      "query_id": "q_0239",
+      "golden_relevance_units": [
+        "doc_88_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_88_chunk_1",
+        "doc_81_chunk_2",
+        "doc_81_chunk_1",
+        "doc_89_chunk_3",
+        "doc_84_chunk_1",
+        "doc_89_chunk_2",
+        "doc_89_chunk_4",
+        "doc_17_chunk_1",
+        "doc_25_chunk_18",
+        "doc_47_chunk_7"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6629999995057005
+    },
+    {
+      "query_id": "q_0240",
+      "golden_relevance_units": [
+        "doc_88_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_88_chunk_1",
+        "doc_89_chunk_7",
+        "doc_81_chunk_2",
+        "doc_89_chunk_2",
+        "doc_89_chunk_3",
+        "doc_89_chunk_9",
+        "doc_89_chunk_6",
+        "doc_89_chunk_4",
+        "doc_81_chunk_1",
+        "doc_89_chunk_1"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.620000003138557
+    },
+    {
+      "query_id": "q_0241",
+      "golden_relevance_units": [
+        "doc_88_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_88_chunk_1",
+        "doc_81_chunk_1",
+        "doc_81_chunk_2",
+        "doc_89_chunk_3",
+        "doc_89_chunk_4",
+        "doc_89_chunk_2",
+        "doc_89_chunk_5",
+        "doc_84_chunk_1",
+        "doc_50_chunk_0",
+        "doc_82_chunk_1"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6077999975532293
+    },
+    {
+      "query_id": "q_0242",
+      "golden_relevance_units": [
+        "doc_88_chunk_1"
+      ],
+      "retrieved_relevance_units": [
+        "doc_88_chunk_1",
+        "doc_89_chunk_2",
+        "doc_25_chunk_18",
+        "doc_25_chunk_7",
+        "doc_81_chunk_1",
+        "doc_25_chunk_17",
+        "doc_89_chunk_3",
+        "doc_81_chunk_2",
+        "doc_25_chunk_16",
+        "doc_89_chunk_6"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.6053000003448687
+    },
+    {
+      "query_id": "q_0243",
+      "golden_relevance_units": [
+        "doc_89_chunk_3",
+        "doc_89_chunk_2",
+        "doc_89_chunk_0"
+      ],
+      "retrieved_relevance_units": [
+        "doc_89_chunk_3",
+        "doc_89_chunk_4",
+        "doc_89_chunk_7",
+        "doc_89_chunk_5",
+        "doc_89_chunk_9",
+        "doc_87_chunk_2",
+        "doc_89_chunk_6",
+        "doc_21_chunk_2",
+        "doc_89_chunk_2",
+        "doc_75_chunk_8"
+      ],
+      "ndcg_at_10": 0.6105456988825855,
+      "recall_at_5": 0.3333333333333333,
+      "recall_at_10": 0.6666666666666666,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7413999998534564
+    },
+    {
+      "query_id": "q_0244",
+      "golden_relevance_units": [
+        "doc_89_chunk_8"
+      ],
+      "retrieved_relevance_units": [
+        "doc_89_chunk_8",
+        "doc_87_chunk_2",
+        "doc_17_chunk_1",
+        "doc_18_chunk_0",
+        "doc_16_chunk_3",
+        "doc_89_chunk_5",
+        "doc_16_chunk_5",
+        "doc_25_chunk_6",
+        "doc_19_chunk_3",
+        "doc_15_chunk_4"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 4.136999999900581
+    },
+    {
+      "query_id": "q_0245",
+      "golden_relevance_units": [
+        "doc_90_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_90_chunk_2",
+        "doc_90_chunk_1",
+        "doc_77_chunk_6",
+        "doc_77_chunk_2",
+        "doc_77_chunk_5",
+        "doc_84_chunk_1",
+        "doc_77_chunk_3",
+        "doc_61_chunk_2",
+        "doc_87_chunk_0",
+        "doc_61_chunk_5"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.8413000002037734
+    },
+    {
+      "query_id": "q_0246",
+      "golden_relevance_units": [
+        "doc_90_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_90_chunk_2",
+        "doc_90_chunk_1",
+        "doc_77_chunk_6",
+        "doc_29_chunk_1",
+        "doc_77_chunk_5",
+        "doc_61_chunk_5",
+        "doc_28_chunk_3",
+        "doc_77_chunk_4",
+        "doc_77_chunk_3",
+        "doc_77_chunk_2"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7816999974893406
+    },
+    {
+      "query_id": "q_0247",
+      "golden_relevance_units": [
+        "doc_90_chunk_2"
+      ],
+      "retrieved_relevance_units": [
+        "doc_90_chunk_2",
+        "doc_90_chunk_1",
+        "doc_61_chunk_5",
+        "doc_70_chunk_73",
+        "doc_77_chunk_4",
+        "doc_63_chunk_13",
+        "doc_77_chunk_6",
+        "doc_63_chunk_15",
+        "doc_77_chunk_2",
+        "doc_77_chunk_5"
+      ],
+      "ndcg_at_10": 1.0,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 3.7408999996841885
+    }
+  ]
+}
