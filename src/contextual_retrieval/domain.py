@@ -2,10 +2,13 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 RelevanceUnitType = Literal["chunk", "document"]
 InputType = Literal["document", "query"]
+DenseStage = Literal["v0", "v1", "v2"]
+FusionStrategy = Literal["rrf", "linear"]
+RetrievalMode = Literal["dense", "bm25s", "rrf", "linear"]
 
 
 class Chunk(BaseModel):
@@ -62,6 +65,65 @@ class RetrievedChunk(BaseModel):
     chunk_id: str
     doc_id: str
     score: float
+
+
+class SparseVectorData(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    indices: tuple[int, ...]
+    values: tuple[float, ...]
+
+    @model_validator(mode="after")
+    def _validate_lengths(self) -> SparseVectorData:
+        if len(self.indices) != len(self.values):
+            raise ValueError(
+                f"Sparse vector indices ({len(self.indices)}) != values ({len(self.values)})"
+            )
+        return self
+
+
+class FusionConfig(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    strategy: FusionStrategy
+    rrf_k: int = Field(default=60, gt=0)
+    dense_weight: float = Field(default=0.7, ge=0.0)
+    sparse_weight: float = Field(default=0.3, ge=0.0)
+
+    @model_validator(mode="after")
+    def _validate_weights(self) -> FusionConfig:
+        if self.dense_weight + self.sparse_weight <= 0.0:
+            raise ValueError("dense_weight + sparse_weight must be positive")
+        return self
+
+    @property
+    def normalized_weights(self) -> tuple[float, float]:
+        total = self.dense_weight + self.sparse_weight
+        return self.dense_weight / total, self.sparse_weight / total
+
+    def format_summary(self) -> str:
+        if self.strategy == "rrf":
+            return f"rrf (k={self.rrf_k})"
+        return f"linear (dense={self.dense_weight:g}, sparse={self.sparse_weight:g})"
+
+    def format_mode_label(self) -> str:
+        if self.strategy == "rrf":
+            return f"Hybrid RRF (k={self.rrf_k})"
+        w_d, w_s = self.normalized_weights
+        return f"Hybrid Linear ({w_d:.2f}/{w_s:.2f})"
+
+
+class ModeEvaluation(BaseModel):
+    mode: RetrievalMode
+    label: str
+    candidate_pool_size: int
+    metrics: RetrievalMetrics
+    latency: LatencyMetrics
+    index_memory_mb: float
+    indexing_latency_s: float = 0.0
+    fusion_config: FusionConfig | None = None
+    lift_vs_dense: MetricLift | None = None
+    per_query: list[QueryEvaluation] = Field(default_factory=list)
 
 
 class QueryRanking(BaseModel):
@@ -245,4 +307,10 @@ class RunResult(BaseModel):
     context_stats: ContextStats | None = None
     ingestion: IngestionStats | None = None
     lift_vs_baseline: MetricLift | None = None
+    dense_stage: DenseStage | None = None
+    sparse_encoder: str | None = None
+    retrieval_mode: RetrievalMode | None = None
+    fusion_config: FusionConfig | None = None
+    candidate_pool_size: int | None = None
+    mode_comparisons: list[ModeEvaluation] | None = None
     per_query: list[QueryEvaluation] = Field(default_factory=list)

@@ -17,6 +17,8 @@ dependencies = [
     "pyarrow>=27.0.0",
     "openai>=3.76.1",
     "tiktoken>=0.14.0",
+    "bm25s>=0.3.17",
+    "scipy>=1.14.0",
 ]
 
 [project.scripts]
@@ -44,7 +46,18 @@ mypy_path = "src"
 packages = ["contextual_retrieval"]
 
 [[tool.mypy.overrides]]
-module = ["voyageai", "voyageai.*", "pyarrow", "pyarrow.*", "pytrec_eval", "pytrec_eval.*"]
+module = [
+    "voyageai",
+    "voyageai.*",
+    "pyarrow",
+    "pyarrow.*",
+    "pytrec_eval",
+    "pytrec_eval.*",
+    "bm25s",
+    "bm25s.*",
+    "scipy",
+    "scipy.*",
+]
 ignore_missing_imports = true
 
 [tool.ruff]
