@@ -227,3 +227,42 @@ def test_parent_dedup_multi_gold_query_scoring() -> None:
     # Ranks 2, 3, 4 for 3 gold docs:
     # DCG = 1/log2(3) + 1/log2(4) + 1/log2(5), IDCG = 1 + 1/log2(3) + 1/log2(4)
     assert metrics.ndcg_at_10 == pytest.approx(0.7328286204777911)
+
+
+def test_recall_at_1_and_hit_at_1_diverge_on_multi_gold_queries() -> None:
+    rankings = [
+        # Rank-1 hit on a 4-gold query: Recall@1 = 0.25, Hit@1 = 1.0
+        QueryRanking(
+            query_id="q_hit",
+            retrieved_relevance_units=("g1", "x1", "g2"),
+            golden_relevance_units=("g1", "g2", "g3", "g4"),
+            latency_ms=5.0,
+        ),
+        # Rank-1 miss on a 2-gold query: Recall@1 = 0.0, Hit@1 = 0.0
+        QueryRanking(
+            query_id="q_miss",
+            retrieved_relevance_units=("x1", "g1", "g2"),
+            golden_relevance_units=("g1", "g2"),
+            latency_ms=5.0,
+        ),
+        # Rank-1 hit on a 1-gold query: Recall@1 = 1.0, Hit@1 = 1.0
+        QueryRanking(
+            query_id="q_single",
+            retrieved_relevance_units=("g1", "x1"),
+            golden_relevance_units=("g1",),
+            latency_ms=5.0,
+        ),
+    ]
+
+    metrics, _, per_query = evaluate_rankings(rankings)
+
+    assert per_query[0].recall_at_1 == pytest.approx(0.25)
+    assert per_query[0].hit_at_1 == pytest.approx(1.0)
+    assert per_query[1].recall_at_1 == pytest.approx(0.0)
+    assert per_query[1].hit_at_1 == pytest.approx(0.0)
+    assert per_query[2].recall_at_1 == pytest.approx(1.0)
+    assert per_query[2].hit_at_1 == pytest.approx(1.0)
+
+    assert metrics.recall_at_1 == pytest.approx((0.25 + 0.0 + 1.0) / 3.0)
+    assert metrics.hit_at_1 == pytest.approx(2.0 / 3.0)
+

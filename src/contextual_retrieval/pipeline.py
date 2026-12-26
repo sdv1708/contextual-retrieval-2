@@ -28,11 +28,17 @@ from contextual_retrieval.domain import (
     RetrievedChunk,
     RunResult,
     StageV1CostEstimate,
+    StageV2CostEstimate,
 )
 from contextual_retrieval.embeddings import (
+    CachedContextualizedEmbedder,
     CachedDenseEmbedder,
+    ContextualizedDenseEmbedder,
     DenseEmbedder,
+    create_contextualized_embedder,
     create_dense_embedder,
+    group_corpus_documents,
+    inspect_contextualized_doc_cache,
     inspect_embedding_cache,
     tokens_to_usd,
 )
@@ -208,6 +214,21 @@ def _resolve_v1_specs(
     return embed_spec, llm_spec, suffix_parts
 
 
+def _resolve_v2_spec(
+    registry: RegistryConfig,
+    *,
+    model_name: str | None,
+    embedder: ContextualizedDenseEmbedder | None,
+) -> tuple[ModelSpec, list[str]]:
+    stage_spec = registry.get_stage("v2")
+    selected_embed_key = model_name or stage_spec.embedding_model
+    embed_spec = (
+        embedder.model_spec if embedder is not None else registry.get_model(selected_embed_key)
+    )
+    suffix_parts = [model_name] if model_name and model_name != stage_spec.embedding_model else []
+    return embed_spec, suffix_parts
+
+
 def _compute_baseline_lift(
     registry: RegistryConfig,
     slice_id: str,
@@ -215,12 +236,13 @@ def _compute_baseline_lift(
     current_metrics: RetrievalMetrics,
     *,
     model_name: str | None = None,
+    require_same_embedding_model: bool = True,
 ) -> MetricLift | None:
     results_dir = registry.resolve_path(registry.paths.results_dir)
     v0_default_model = registry.stages["v0"].embedding_model if "v0" in registry.stages else None
 
     candidate_paths: list[Path] = []
-    if model_name and model_name != v0_default_model:
+    if require_same_embedding_model and model_name and model_name != v0_default_model:
         candidate_paths.append(
             results_dir / f"v0_{slice_id}_{_sanitize_identifier(model_name)}.json"
         )
@@ -230,11 +252,9 @@ def _compute_baseline_lift(
         if not path.exists():
             continue
         baseline = RunResult.model_validate_json(path.read_text(encoding="utf-8"))
-        # Only compute lift against an apples-to-apples V0 baseline using the same embedding space.
-        if (
-            baseline.embedding_model != embed_spec.model_id
-            or baseline.dimensions != embed_spec.dimensions
-        ):
+        if baseline.dimensions != embed_spec.dimensions:
+            continue
+        if require_same_embedding_model and baseline.embedding_model != embed_spec.model_id:
             continue
         return MetricLift(
             baseline_stage=baseline.stage,
@@ -552,6 +572,191 @@ def run_stage_v1(
         timestamp_utc=datetime.now(UTC).isoformat(),
         context_model=llm_spec.model_id,
         context_stats=context_stats,
+        ingestion=ingestion,
+        lift_vs_baseline=lift_vs_baseline,
+        per_query=per_query,
+    )
+    target_path = _write_run_result(
+        registry,
+        result,
+        output_path=output_path,
+        suffix_parts=suffix_parts,
+    )
+    return result, target_path
+
+
+def _estimate_resolved_v2_cost(
+    registry: RegistryConfig,
+    loaded_slice: BenchmarkSlice,
+    embed_spec: ModelSpec,
+    token_counter: TokenCounter | None = None,
+) -> StageV2CostEstimate:
+    cache_dir = registry.resolve_path(registry.paths.cache_dir)
+    counter = token_counter or make_tiktoken_counter(
+        embed_spec.tiktoken_encoding,
+        cache_dir=cache_dir,
+    )
+    groups = group_corpus_documents(loaded_slice.corpus, embed_spec, counter)
+
+    with ArtifactCache(cache_dir / "artifact_cache.sqlite3") as cache:
+        cached_groups, missing_groups = inspect_contextualized_doc_cache(cache, embed_spec, groups)
+        query_hits, query_missing = inspect_embedding_cache(
+            cache,
+            embed_spec,
+            [query.text for query in loaded_slice.queries],
+            "query",
+        )
+
+    doc_uncached_tokens = sum(counter(text) for group in missing_groups for text in group)
+    query_uncached_tokens = sum(counter(text) for text in query_missing)
+    total_uncached_tokens = doc_uncached_tokens + query_uncached_tokens
+    doc_cost = tokens_to_usd(doc_uncached_tokens, embed_spec.cost_per_million_tokens_usd)
+    query_cost = tokens_to_usd(query_uncached_tokens, embed_spec.cost_per_million_tokens_usd)
+
+    return StageV2CostEstimate(
+        slice_id=loaded_slice.slice_id,
+        slice_name=loaded_slice.name,
+        embedding_model=embed_spec.model_id,
+        total_documents=len(loaded_slice.corpus.documents),
+        total_chunks=len(loaded_slice.corpus.chunks),
+        unique_document_groups=len(cached_groups) + len(missing_groups),
+        document_cache_hits=len(cached_groups),
+        document_cache_misses=len(missing_groups),
+        chunk_cache_hits=sum(len(group) for group in cached_groups),
+        chunk_cache_misses=sum(len(group) for group in missing_groups),
+        query_cache_hits=query_hits,
+        query_cache_misses=len(query_missing),
+        document_uncached_tokens=doc_uncached_tokens,
+        query_uncached_tokens=query_uncached_tokens,
+        total_uncached_tokens=total_uncached_tokens,
+        projected_document_cost_usd=doc_cost,
+        projected_query_cost_usd=query_cost,
+        projected_total_cost_usd=doc_cost + query_cost,
+    )
+
+
+def estimate_stage_v2_cost(
+    registry: RegistryConfig,
+    *,
+    slice_id: str | None = None,
+    model_name: str | None = None,
+    benchmark_slice: BenchmarkSlice | None = None,
+    embedder: ContextualizedDenseEmbedder | None = None,
+    token_counter: TokenCounter | None = None,
+    auto_download: bool = False,
+) -> StageV2CostEstimate:
+    embed_spec, _ = _resolve_v2_spec(
+        registry,
+        model_name=model_name,
+        embedder=embedder,
+    )
+    loaded_slice = _load_slice(
+        registry,
+        slice_id=slice_id,
+        benchmark_slice=benchmark_slice,
+        auto_download=auto_download,
+    )
+    return _estimate_resolved_v2_cost(registry, loaded_slice, embed_spec, token_counter)
+
+
+def run_stage_v2(
+    registry: RegistryConfig,
+    *,
+    slice_id: str | None = None,
+    model_name: str | None = None,
+    benchmark_slice: BenchmarkSlice | None = None,
+    embedder: ContextualizedDenseEmbedder | None = None,
+    token_counter: TokenCounter | None = None,
+    auto_download: bool = False,
+    auto_approve: bool = False,
+    confirm_fn: Callable[[StageV2CostEstimate], bool] | None = None,
+    output_path: Path | None = None,
+) -> tuple[RunResult, Path]:
+    embed_spec, suffix_parts = _resolve_v2_spec(
+        registry,
+        model_name=model_name,
+        embedder=embedder,
+    )
+    loaded_slice = _load_slice(
+        registry,
+        slice_id=slice_id,
+        benchmark_slice=benchmark_slice,
+        auto_download=auto_download,
+    )
+    cache_dir = registry.resolve_path(registry.paths.cache_dir)
+    counter = token_counter or make_tiktoken_counter(
+        embed_spec.tiktoken_encoding,
+        cache_dir=cache_dir,
+    )
+
+    if not auto_approve:
+        estimate = _estimate_resolved_v2_cost(registry, loaded_slice, embed_spec, counter)
+        if estimate.has_paid_work and (confirm_fn is None or not confirm_fn(estimate)):
+            raise IngestionAbortedError(
+                f"Stage V2 paid ingestion aborted for slice '{loaded_slice.slice_id}' "
+                f"(projected ${estimate.projected_total_cost_usd:.6f})."
+            )
+
+    active_embedder = embedder or create_contextualized_embedder(embed_spec)
+    queries = loaded_slice.queries
+
+    with ArtifactCache(cache_dir / "artifact_cache.sqlite3") as cache:
+        cached_embedder = CachedContextualizedEmbedder(active_embedder, cache)
+        t_emb = time.perf_counter()
+        chunk_vectors, chunk_stats = cached_embedder.embed_corpus(loaded_slice.corpus, counter)
+        embedding_latency_s = time.perf_counter() - t_emb
+
+        query_vectors, query_stats = cached_embedder.embed_queries(
+            [query.text for query in queries]
+        )
+
+    embedding_stats = chunk_stats.combine(query_stats)
+    collection_name = _sanitize_identifier(
+        f"v2_{loaded_slice.slice_id}_{embed_spec.model_id}_{embed_spec.dimensions}"
+    )
+    metrics, latency, per_query, index_memory_mb, indexing_latency_s = _index_and_evaluate_dense(
+        registry,
+        loaded_slice,
+        collection_name,
+        embed_spec.dimensions,
+        chunk_vectors,
+        query_vectors,
+    )
+
+    ingestion = IngestionStats(
+        context_latency_s=0.0,
+        embedding_latency_s=embedding_latency_s,
+        indexing_latency_s=indexing_latency_s,
+        total_latency_s=embedding_latency_s + indexing_latency_s,
+        estimated_cost_usd=chunk_stats.estimated_cost_usd,
+        actual_run_cost_usd=chunk_stats.actual_run_cost_usd,
+    )
+    lift_vs_baseline = _compute_baseline_lift(
+        registry,
+        loaded_slice.slice_id,
+        embed_spec,
+        metrics,
+        require_same_embedding_model=False,
+    )
+
+    result = RunResult(
+        stage="v2",
+        slice_id=loaded_slice.slice_id,
+        slice_name=loaded_slice.name,
+        relevance_unit=loaded_slice.relevance_unit,
+        embedding_model=embed_spec.model_id,
+        dimensions=embed_spec.dimensions,
+        corpus_documents=len(loaded_slice.corpus.documents),
+        corpus_chunks=len(loaded_slice.corpus.chunks),
+        query_count=len(queries),
+        top_k=registry.defaults.top_k,
+        metrics=metrics,
+        latency=latency,
+        index_memory_mb=index_memory_mb,
+        embedding_stats=embedding_stats,
+        estimated_api_cost_usd=embedding_stats.estimated_cost_usd,
+        actual_run_cost_usd=embedding_stats.actual_run_cost_usd,
+        timestamp_utc=datetime.now(UTC).isoformat(),
         ingestion=ingestion,
         lift_vs_baseline=lift_vs_baseline,
         per_query=per_query,
