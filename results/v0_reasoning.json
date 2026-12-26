@@ -1,0 +1,3271 @@
+{
+  "stage": "v0",
+  "slice_id": "reasoning",
+  "slice_name": "Reasoning — BRIGHT/pony (long_documents)",
+  "relevance_unit": "document",
+  "embedding_model": "voyage-4",
+  "dimensions": 1024,
+  "corpus_documents": 577,
+  "corpus_chunks": 1827,
+  "query_count": 112,
+  "top_k": 10,
+  "metrics": {
+    "ndcg_at_10": 0.11742188132324563,
+    "recall_at_5": 0.07641401257472687,
+    "recall_at_10": 0.13762110904968047,
+    "mrr_at_10": 0.21249645691609978
+  },
+  "latency": {
+    "p50_ms": 8.612999999968451,
+    "p95_ms": 9.067134999895643,
+    "mean_ms": 8.684335714406188
+  },
+  "index_memory_mb": 18.0078125,
+  "embedding_stats": {
+    "cache_hits": 0,
+    "cache_misses": 1927,
+    "external_calls": 31,
+    "total_tokens": 785768,
+    "uncached_tokens": 785768,
+    "estimated_cost_usd": 0.04714608,
+    "actual_run_cost_usd": 0.04714608
+  },
+  "estimated_api_cost_usd": 0.04714608,
+  "actual_run_cost_usd": 0.04714608,
+  "timestamp_utc": "2026-12-26T02:53:18.749937+00:00",
+  "per_query": [
+    {
+      "query_id": "0",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-math-is_prime-.txt",
+        "Pony/2_ops.txt",
+        "Pony/5_methods.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/keywords.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/2_primitives.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/7_equality.txt"
+      ],
+      "ndcg_at_10": 0.6036129014964715,
+      "recall_at_5": 0.4,
+      "recall_at_10": 0.8,
+      "mrr_at_10": 0.5,
+      "latency_ms": 9.394000000611413
+    },
+    {
+      "query_id": "1",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-files-directory-.txt",
+        "Pony/src-files-file-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-itertools-iter-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-builtin-unsigned-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.709599998837803
+    },
+    {
+      "query_id": "2",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-time-posix_date-.txt",
+        "Pony/src-format-format-.txt",
+        "Pony/format-Format-.txt",
+        "Pony/src-builtin-float-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-pony_check-property_runner-.txt",
+        "Pony/src-files-file-.txt",
+        "Pony/format--index-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.786300000792835
+    },
+    {
+      "query_id": "3",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/strings--index-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/pony_check-ASCIILettersLower-.txt",
+        "Pony/symbol-lookup-cheat-sheet.txt",
+        "Pony/1_classes.txt",
+        "Pony/pony_check-ASCIIRange-.txt",
+        "Pony/pony_check-ASCIILettersUpper-.txt",
+        "Pony/format-PrefixSpec-.txt",
+        "Pony/src-builtin-real-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 9.069499999895925
+    },
+    {
+      "query_id": "4",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-itertools-iter-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/strings--index-.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/examples.txt",
+        "Pony/src-files-path-.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/src-promises-promise-.txt"
+      ],
+      "ndcg_at_10": 0.18065894665528784,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.2857142857142857,
+      "mrr_at_10": 0.16666666666666666,
+      "latency_ms": 8.652700002130587
+    },
+    {
+      "query_id": "5",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-builtin-real-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-builtin-float-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-pony_test-test_helper-.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-collections-map-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.547199999156874
+    },
+    {
+      "query_id": "6",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/3_arithmetic.txt",
+        "Pony/src-files-path-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/examples.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-itertools-iter-.txt"
+      ],
+      "ndcg_at_10": 0.09546043308946735,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.16666666666666666,
+      "mrr_at_10": 0.125,
+      "latency_ms": 8.678199999849312
+    },
+    {
+      "query_id": "7",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/6_errors.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-builtin-float-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-pony_test-test_helper-.txt",
+        "Pony/src-pony_check-property_helper-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.52159999703872
+    },
+    {
+      "query_id": "8",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/strings--index-.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-files-path-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-builtin-seq-.txt",
+        "Pony/src-builtin-real-.txt",
+        "Pony/src-buffered-reader-.txt"
+      ],
+      "ndcg_at_10": 0.31086582344538494,
+      "recall_at_5": 0.2857142857142857,
+      "recall_at_10": 0.2857142857142857,
+      "mrr_at_10": 0.5,
+      "latency_ms": 8.610400000179652
+    },
+    {
+      "query_id": "9",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/6_errors.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/examples.txt",
+        "Pony/builtin-Signed-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/2_ops.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/side-effect-ordering-in-function-call-expressions.txt",
+        "Pony/format-PrefixNumber-.txt"
+      ],
+      "ndcg_at_10": 0.2086566256907821,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.3333333333333333,
+      "mrr_at_10": 0.16666666666666666,
+      "latency_ms": 8.553100000426639
+    },
+    {
+      "query_id": "10",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/3_arithmetic.txt",
+        "Pony/examples.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/error-messages.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "ndcg_at_10": 0.08747171410140821,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.16666666666666666,
+      "mrr_at_10": 0.1,
+      "latency_ms": 9.196899998642039
+    },
+    {
+      "query_id": "11",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-HashSet-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/keywords.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-collections-map-.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-builtin-real-.txt"
+      ],
+      "ndcg_at_10": 0.11706259313796355,
+      "recall_at_5": 0.16666666666666666,
+      "recall_at_10": 0.16666666666666666,
+      "mrr_at_10": 0.2,
+      "latency_ms": 8.77059999766061
+    },
+    {
+      "query_id": "12",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-builtin-real-.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/src-encode-base64-base64-.txt",
+        "Pony/src-math-is_prime-.txt",
+        "Pony/3_arithmetic.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/recovering-capabilities.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "ndcg_at_10": 0.09803928583135704,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.2,
+      "mrr_at_10": 0.1,
+      "latency_ms": 8.700500002305489
+    },
+    {
+      "query_id": "13",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/pony_check-ASCIILetters-.txt",
+        "Pony/pony_check-ASCIILettersLower-.txt",
+        "Pony/pony_check-ASCIILettersUpper-.txt",
+        "Pony/src-builtin-none-.txt",
+        "Pony/keywords.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/pony_check-ASCIIPunctuation-.txt",
+        "Pony/strings--index-.txt",
+        "Pony/1_classes.txt",
+        "Pony/src-builtin-any-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 9.730200003104983
+    },
+    {
+      "query_id": "14",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/collections-HashMap-.txt",
+        "Pony/6_errors.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-collections-map-.txt",
+        "Pony/src-files-path-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-builtin-real-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-files-file_path-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 10.641200002282858
+    },
+    {
+      "query_id": "15",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-net-tcp_connection-.txt",
+        "Pony/src-files-directory-.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-net-udp_socket-.txt",
+        "Pony/src-process-process_monitor-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-builtin-string-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 9.059200001502177
+    },
+    {
+      "query_id": "16",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/6_errors.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-files-path-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-files-file-.txt",
+        "Pony/src-builtin-real-.txt"
+      ],
+      "ndcg_at_10": 0.22009176629808017,
+      "recall_at_5": 0.08333333333333333,
+      "recall_at_10": 0.08333333333333333,
+      "mrr_at_10": 1.0,
+      "latency_ms": 8.740299999772105
+    },
+    {
+      "query_id": "17",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/collections-HashMap-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-collections-map-.txt",
+        "Pony/collections-persistent-MapIs-.txt",
+        "Pony/collections-persistent-HashMap-.txt",
+        "Pony/7_type-expressions.txt",
+        "Pony/collections-MapIs-.txt",
+        "Pony/collections-persistent-MapPairs-.txt",
+        "Pony/src-collections-persistent-map-.txt",
+        "Pony/6_type-aliases.txt",
+        "Pony/2_ops.txt",
+        "Pony/collections-persistent-Map-.txt"
+      ],
+      "ndcg_at_10": 0.09109240322345807,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.16666666666666666,
+      "mrr_at_10": 0.1111111111111111,
+      "latency_ms": 8.92319999911706
+    },
+    {
+      "query_id": "18",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-time-posix_date-.txt",
+        "Pony/src-files-directory-.txt",
+        "Pony/src-time-time-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-files-path-.txt",
+        "Pony/symbol-lookup-cheat-sheet.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-builtin-real-.txt",
+        "Pony/src-promises-promise-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.674400000018068
+    },
+    {
+      "query_id": "19",
+      "golden_relevance_units": [
+        "Pony/builtin-String-.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/2_primitives.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-term-readline-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/src-files-path-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-collections-map-.txt"
+      ],
+      "ndcg_at_10": 0.16958010263680806,
+      "recall_at_5": 0.2,
+      "recall_at_10": 0.2,
+      "mrr_at_10": 0.3333333333333333,
+      "latency_ms": 8.449500001006527
+    },
+    {
+      "query_id": "20",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/2_ops.txt",
+        "Pony/symbol-lookup-cheat-sheet.txt",
+        "Pony/3_arithmetic.txt",
+        "Pony/2_primitives.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_how-it-works.txt",
+        "Pony/1_classes.txt",
+        "Pony/5_methods.txt",
+        "Pony/generics-and-reference-capabilities.txt"
+      ],
+      "ndcg_at_10": 0.9052181617170642,
+      "recall_at_5": 0.75,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 1.0,
+      "latency_ms": 8.543899999494897
+    },
+    {
+      "query_id": "21",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/7_type-expressions.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/pony_check-Randomness-.txt",
+        "Pony/builtin-ISize-.txt",
+        "Pony/builtin-ArrayPairs-.txt",
+        "Pony/builtin-SignedInteger-.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/random-SplitMix64-.txt",
+        "Pony/random-MT-.txt",
+        "Pony/random-XorOshiro128Plus-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.491799999319483
+    },
+    {
+      "query_id": "22",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/collections-HashMap-.txt",
+        "Pony/6_errors.txt",
+        "Pony/7_type-expressions.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-any-.txt",
+        "Pony/7_type-expressions.txt",
+        "Pony/collections-persistent-MapPairs-.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/examples.txt",
+        "Pony/src-collections-map-.txt",
+        "Pony/error-messages.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-builtin-array-.txt"
+      ],
+      "ndcg_at_10": 0.26852556974265224,
+      "recall_at_5": 0.25,
+      "recall_at_10": 0.25,
+      "mrr_at_10": 0.5,
+      "latency_ms": 8.563200000935467
+    },
+    {
+      "query_id": "23",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-itertools-iter-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/recursion.txt",
+        "Pony/src-files-file-.txt",
+        "Pony/src-promises-promise-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.523199998307973
+    },
+    {
+      "query_id": "24",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/6_errors.txt",
+        "Pony/7_type-expressions.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-strings-common_prefix-.txt",
+        "Pony/strings--index-.txt",
+        "Pony/strings-CommonPrefix-.txt",
+        "Pony/format-PrefixSpec-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/0_literals.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/examples.txt",
+        "Pony/symbol-lookup-cheat-sheet.txt"
+      ],
+      "ndcg_at_10": 0.07839826897867533,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.09090909090909091,
+      "mrr_at_10": 0.16666666666666666,
+      "latency_ms": 8.570000001782319
+    },
+    {
+      "query_id": "25",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/2_how-it-works.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-files-file-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-collections-map-.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/src-builtin-signed-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.42469999770401
+    },
+    {
+      "query_id": "26",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/2_how-it-works.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/2_ops.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-builtin-float-.txt",
+        "Pony/keywords.txt"
+      ],
+      "ndcg_at_10": 0.29007579773858083,
+      "recall_at_5": 0.25,
+      "recall_at_10": 0.5,
+      "mrr_at_10": 0.2,
+      "latency_ms": 8.617700001195772
+    },
+    {
+      "query_id": "27",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/7_type-expressions.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/src-net-udp_socket-.txt",
+        "Pony/builtin-ArrayPairs-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/examples.txt",
+        "Pony/src-process-_process-.txt"
+      ],
+      "ndcg_at_10": 0.09791292534996782,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.14285714285714285,
+      "mrr_at_10": 0.16666666666666666,
+      "latency_ms": 8.522799998900155
+    },
+    {
+      "query_id": "28",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/strings--index-.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/symbol-lookup-cheat-sheet.txt",
+        "Pony/4_traits-and-interfaces.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/src-strings-common_prefix-.txt",
+        "Pony/recovering-capabilities.txt",
+        "Pony/src-builtin-none-.txt",
+        "Pony/src-term-readline-.txt"
+      ],
+      "ndcg_at_10": 0.15958907712489637,
+      "recall_at_5": 0.125,
+      "recall_at_10": 0.125,
+      "mrr_at_10": 0.5,
+      "latency_ms": 8.654100001876941
+    },
+    {
+      "query_id": "29",
+      "golden_relevance_units": [
+        "Pony/builtin-String-.txt",
+        "Pony/5_methods.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/builtin-String-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/error-messages.txt",
+        "Pony/4_traits-and-interfaces.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/symbol-lookup-cheat-sheet.txt",
+        "Pony/8_sugar.txt",
+        "Pony/2_ops.txt",
+        "Pony/2_how-it-works.txt",
+        "Pony/src-term-readline-.txt"
+      ],
+      "ndcg_at_10": 0.44615333764087994,
+      "recall_at_5": 0.2,
+      "recall_at_10": 0.4,
+      "mrr_at_10": 1.0,
+      "latency_ms": 8.449199998722179
+    },
+    {
+      "query_id": "30",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/builtin-ArrayPairs-.txt",
+        "Pony/collections-persistent-VecPairs-.txt",
+        "Pony/collections-persistent-Vec-.txt",
+        "Pony/src-collections-persistent-vec-.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/collections-persistent-MapPairs-.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/7_type-expressions.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/builtin-ArrayKeys-.txt"
+      ],
+      "ndcg_at_10": 0.09785159463516042,
+      "recall_at_5": 0.125,
+      "recall_at_10": 0.125,
+      "mrr_at_10": 0.2,
+      "latency_ms": 8.741199999349192
+    },
+    {
+      "query_id": "31",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-files-directory-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-time-time-.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/src-itertools-iter-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.446899999398738
+    },
+    {
+      "query_id": "32",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-any-.txt",
+        "Pony/builtin-ReadElement-.txt",
+        "Pony/builtin-Any-.txt",
+        "Pony/examples.txt",
+        "Pony/aliasing.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/random-MT-.txt",
+        "Pony/promises-FulfillIdentity-.txt",
+        "Pony/random-SplitMix64-.txt",
+        "Pony/pony_check-IntUnitTest-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 9.109999999054708
+    },
+    {
+      "query_id": "33",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/strings--index-.txt",
+        "Pony/symbol-lookup-cheat-sheet.txt",
+        "Pony/whitespace.txt",
+        "Pony/5_methods.txt",
+        "Pony/promises--index-.txt",
+        "Pony/recovering-capabilities.txt",
+        "Pony/2_how-it-works.txt",
+        "Pony/src-builtin-none-.txt"
+      ],
+      "ndcg_at_10": 0.2320221445693426,
+      "recall_at_5": 0.1111111111111111,
+      "recall_at_10": 0.2222222222222222,
+      "mrr_at_10": 0.5,
+      "latency_ms": 8.57689999975264
+    },
+    {
+      "query_id": "34",
+      "golden_relevance_units": [
+        "Pony/builtin-String-.txt",
+        "Pony/5_methods.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/cli--index-.txt",
+        "Pony/strings--index-.txt",
+        "Pony/2_how-it-works.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/1_classes.txt",
+        "Pony/symbol-lookup-cheat-sheet.txt",
+        "Pony/pony_check-ASCIILettersUpper-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/whitespace.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.53859999915585
+    },
+    {
+      "query_id": "35",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/2_ops.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-math-is_prime-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-files-directory-.txt",
+        "Pony/examples.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-net-ossockopt-.txt"
+      ],
+      "ndcg_at_10": 0.3391602052736161,
+      "recall_at_5": 0.2,
+      "recall_at_10": 0.2,
+      "mrr_at_10": 1.0,
+      "latency_ms": 8.561600003304193
+    },
+    {
+      "query_id": "36",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-array-.txt",
+        "Pony/collections-List-.txt",
+        "Pony/src-builtin-float-.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-collections-list-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-process-process_monitor-.txt",
+        "Pony/examples.txt",
+        "Pony/src-collections-persistent-list-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.807700000033947
+    },
+    {
+      "query_id": "37",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/strings--index-.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-files-path-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-net-ossockopt-.txt"
+      ],
+      "ndcg_at_10": 0.14829723057014912,
+      "recall_at_5": 0.1111111111111111,
+      "recall_at_10": 0.1111111111111111,
+      "mrr_at_10": 0.5,
+      "latency_ms": 8.650299998407718
+    },
+    {
+      "query_id": "38",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/2_how-it-works.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/symbol-lookup-cheat-sheet.txt",
+        "Pony/builtin-Any-.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/keywords.txt",
+        "Pony/cli--index-.txt",
+        "Pony/src-collections-map-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/files--index-.txt"
+      ],
+      "ndcg_at_10": 0.15101961822780524,
+      "recall_at_5": 0.25,
+      "recall_at_10": 0.25,
+      "mrr_at_10": 0.2,
+      "latency_ms": 8.694500000274274
+    },
+    {
+      "query_id": "39",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-math-greatest_common_divisor-.txt",
+        "Pony/src-math-least_common_multiple-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-files-file_path-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.596600000601029
+    },
+    {
+      "query_id": "40",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/promises--index-.txt",
+        "Pony/2_ops.txt",
+        "Pony/examples.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/builtin-Int-.txt",
+        "Pony/random-MT-.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/random-SplitMix64-.txt",
+        "Pony/builtin-Signed-.txt",
+        "Pony/src-builtin-array-.txt"
+      ],
+      "ndcg_at_10": 0.15958907712489637,
+      "recall_at_5": 0.125,
+      "recall_at_10": 0.125,
+      "mrr_at_10": 0.5,
+      "latency_ms": 8.57729999916046
+    },
+    {
+      "query_id": "41",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-collections-map-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/pony_check-ASCIILettersLower-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-builtin-real-.txt",
+        "Pony/src-builtin-float-.txt",
+        "Pony/src-pony_test-pony_test-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 9.023899998283014
+    },
+    {
+      "query_id": "42",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/promises--index-.txt",
+        "Pony/builtin-Int-.txt",
+        "Pony/3_arithmetic.txt",
+        "Pony/builtin-Signed-.txt",
+        "Pony/builtin-ISize-.txt",
+        "Pony/examples.txt",
+        "Pony/2_ops.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/builtin-Number-.txt"
+      ],
+      "ndcg_at_10": 0.08431423425588572,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.125,
+      "mrr_at_10": 0.14285714285714285,
+      "latency_ms": 8.476099999825237
+    },
+    {
+      "query_id": "43",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-collections-map-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-net-udp_socket-.txt",
+        "Pony/src-pony_test-pony_test-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.962100000644568
+    },
+    {
+      "query_id": "44",
+      "golden_relevance_units": [
+        "Pony/5_methods.txt",
+        "Pony/2_primitives.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/strings--index-.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-pony_check-generator-.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-builtin-real-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.504099998390302
+    },
+    {
+      "query_id": "45",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-term-readline-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-files-file-.txt",
+        "Pony/src-itertools-iter-.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-files-path-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.61559999975725
+    },
+    {
+      "query_id": "46",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/strings--index-.txt",
+        "Pony/src-strings-common_prefix-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/promises--index-.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/0_literals.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-builtin-none-.txt",
+        "Pony/src-collections-list-.txt"
+      ],
+      "ndcg_at_10": 0.14606834984270645,
+      "recall_at_5": 0.2,
+      "recall_at_10": 0.2,
+      "mrr_at_10": 0.25,
+      "latency_ms": 8.602100002462976
+    },
+    {
+      "query_id": "47",
+      "golden_relevance_units": [
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-float-.txt",
+        "Pony/0_literals.txt",
+        "Pony/3_arithmetic.txt",
+        "Pony/divide-by-zero.txt",
+        "Pony/format-FormatFloat-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/builtin-Float-.txt",
+        "Pony/src-format-format-.txt",
+        "Pony/5_methods.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.56500000008964
+    },
+    {
+      "query_id": "48",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/2_how-it-works.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/as.txt",
+        "Pony/2_how-it-works.txt",
+        "Pony/promises--index-.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/9_object-literals.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/0_literals.txt",
+        "Pony/src-collections-list-.txt",
+        "Pony/error-messages.txt"
+      ],
+      "ndcg_at_10": 0.3525683241217281,
+      "recall_at_5": 0.2222222222222222,
+      "recall_at_10": 0.2222222222222222,
+      "mrr_at_10": 1.0,
+      "latency_ms": 8.977000001323177
+    },
+    {
+      "query_id": "49",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-files-path-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-cli-command_spec-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.888500000466593
+    },
+    {
+      "query_id": "50",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/collections-persistent-Nil-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/7_type-expressions.txt",
+        "Pony/examples.txt",
+        "Pony/keywords.txt",
+        "Pony/src-itertools-iter-.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/builtin-Any-.txt"
+      ],
+      "ndcg_at_10": 0.3391602052736161,
+      "recall_at_5": 0.2,
+      "recall_at_10": 0.2,
+      "mrr_at_10": 1.0,
+      "latency_ms": 9.065199999895412
+    },
+    {
+      "query_id": "51",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-math-is_prime-.txt",
+        "Pony/src-builtin-platform-.txt",
+        "Pony/2_primitives.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/2_ops.txt",
+        "Pony/pony_check-IntUnitTest-.txt",
+        "Pony/pony_check-IntPairUnitTest-.txt",
+        "Pony/3_arithmetic.txt",
+        "Pony/src-builtin-bool-.txt",
+        "Pony/pony_test--index-.txt"
+      ],
+      "ndcg_at_10": 0.34620964322385606,
+      "recall_at_5": 0.5,
+      "recall_at_10": 0.5,
+      "mrr_at_10": 0.3333333333333333,
+      "latency_ms": 8.523200001945952
+    },
+    {
+      "query_id": "52",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/examples.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/error-messages.txt",
+        "Pony/src-collections-list-.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/3_arithmetic.txt",
+        "Pony/divide-by-zero.txt",
+        "Pony/consume-and-destructive-read.txt",
+        "Pony/1_classes.txt",
+        "Pony/0_literals.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.64949999959208
+    },
+    {
+      "query_id": "53",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/1_classes.txt",
+        "Pony/examples.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/0_literals.txt",
+        "Pony/src-net-udp_socket-.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/src-collections-sort-.txt",
+        "Pony/8_sugar.txt",
+        "Pony/src-promises-promise-.txt"
+      ],
+      "ndcg_at_10": 0.1089364926177559,
+      "recall_at_5": 0.125,
+      "recall_at_10": 0.125,
+      "mrr_at_10": 0.25,
+      "latency_ms": 8.7028999987524
+    },
+    {
+      "query_id": "54",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/strings--index-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/symbol-lookup-cheat-sheet.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/keywords.txt",
+        "Pony/src-builtin-real-.txt",
+        "Pony/format-PrefixSpec-.txt",
+        "Pony/src-builtin-any-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.644199999253033
+    },
+    {
+      "query_id": "55",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-array-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-files-file-.txt",
+        "Pony/src-files-path-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-pony_test-test_helper-.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/src-files-file_path-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.953599997767014
+    },
+    {
+      "query_id": "56",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-builtin-none-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/3_arithmetic.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/recovering-capabilities.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-pony_check-property_runner-.txt",
+        "Pony/src-files-file-.txt"
+      ],
+      "ndcg_at_10": 0.11706259313796355,
+      "recall_at_5": 0.16666666666666666,
+      "recall_at_10": 0.16666666666666666,
+      "mrr_at_10": 0.2,
+      "latency_ms": 8.470200002193451
+    },
+    {
+      "query_id": "57",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-math-is_prime-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-pony_check-property_runner-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-pony_check-pony_check-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.699600002728403
+    },
+    {
+      "query_id": "58",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/2_how-it-works.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-files-file-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-builtin-float-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.51170000169077
+    },
+    {
+      "query_id": "59",
+      "golden_relevance_units": [
+        "Pony/5_methods.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/pony_check-ASCIILettersLower-.txt",
+        "Pony/9_object-literals.txt",
+        "Pony/1_classes.txt",
+        "Pony/src-builtin-none-.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/5_methods.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/symbol-lookup-cheat-sheet.txt",
+        "Pony/src-builtin-stringable-.txt"
+      ],
+      "ndcg_at_10": 0.3333333333333333,
+      "recall_at_5": 0.0,
+      "recall_at_10": 1.0,
+      "mrr_at_10": 0.14285714285714285,
+      "latency_ms": 8.687000001373235
+    },
+    {
+      "query_id": "60",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/5_methods.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/strings--index-.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/pony_test-TestHelper-.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/recovering-capabilities.txt",
+        "Pony/strings-CommonPrefix-.txt",
+        "Pony/2_ops.txt",
+        "Pony/4_traits-and-interfaces.txt"
+      ],
+      "ndcg_at_10": 0.39248880045921386,
+      "recall_at_5": 0.2,
+      "recall_at_10": 0.6,
+      "mrr_at_10": 0.3333333333333333,
+      "latency_ms": 8.539500002370914
+    },
+    {
+      "query_id": "61",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/symbol-lookup-cheat-sheet.txt",
+        "Pony/strings--index-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/1_classes.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/examples.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/capability-matrix.txt",
+        "Pony/pony_check-ASCIILetters-.txt"
+      ],
+      "ndcg_at_10": 0.08514311764162098,
+      "recall_at_5": 0.1,
+      "recall_at_10": 0.1,
+      "mrr_at_10": 0.2,
+      "latency_ms": 8.592399997723987
+    },
+    {
+      "query_id": "62",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/builtin-Compare-.txt",
+        "Pony/keywords.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/error-messages.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/src-process-process_monitor-.txt",
+        "Pony/examples.txt",
+        "Pony/src-pony_test-pony_test-.txt"
+      ],
+      "ndcg_at_10": 0.17441424290825341,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.25,
+      "mrr_at_10": 0.16666666666666666,
+      "latency_ms": 8.62319999941974
+    },
+    {
+      "query_id": "63",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/pony_check-ASCIILetters-.txt",
+        "Pony/pony_check-ASCIILettersUpper-.txt",
+        "Pony/pony_check-ASCIILettersLower-.txt",
+        "Pony/1_classes.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/9_object-literals.txt",
+        "Pony/ponycheck.txt",
+        "Pony/pony_check-ASCIIRange-.txt",
+        "Pony/symbol-lookup-cheat-sheet.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.534500000678236
+    },
+    {
+      "query_id": "64",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-term-readline-.txt",
+        "Pony/keywords.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/src-builtin-real-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-collections-map-.txt",
+        "Pony/strings--index-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.604800001194235
+    },
+    {
+      "query_id": "65",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/collections-HashMap-.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-term-readline-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/keywords.txt",
+        "Pony/src-builtin-real-.txt",
+        "Pony/src-files-path-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-cli-command_spec-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.5042999999132
+    },
+    {
+      "query_id": "66",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/collections-HashMap-.txt",
+        "Pony/7_type-expressions.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/1_classes.txt",
+        "Pony/examples.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt",
+        "Pony/error-messages.txt",
+        "Pony/8_sugar.txt",
+        "Pony/whitespace.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-process-_process-.txt"
+      ],
+      "ndcg_at_10": 0.1175227747072427,
+      "recall_at_5": 0.1111111111111111,
+      "recall_at_10": 0.1111111111111111,
+      "mrr_at_10": 0.3333333333333333,
+      "latency_ms": 8.551599999918835
+    },
+    {
+      "query_id": "67",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/strings--index-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/src-builtin-none-.txt",
+        "Pony/symbol-lookup-cheat-sheet.txt",
+        "Pony/src-pony_check-property_runner-.txt",
+        "Pony/recovering-capabilities.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/4_control-structures.txt"
+      ],
+      "ndcg_at_10": 0.09803928583135704,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.2,
+      "mrr_at_10": 0.1,
+      "latency_ms": 8.58660000085365
+    },
+    {
+      "query_id": "68",
+      "golden_relevance_units": [
+        "Pony/5_methods.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-math-is_prime-.txt",
+        "Pony/2_ops.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-pony_check-property_runner-.txt"
+      ],
+      "ndcg_at_10": 0.2960819109658652,
+      "recall_at_5": 0.3333333333333333,
+      "recall_at_10": 0.3333333333333333,
+      "mrr_at_10": 0.5,
+      "latency_ms": 8.716100001038285
+    },
+    {
+      "query_id": "69",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/error-messages.txt",
+        "Pony/src-collections-list-.txt",
+        "Pony/calling-c.txt",
+        "Pony/2_how-it-works.txt",
+        "Pony/as.txt",
+        "Pony/src-pony_check-poperator-.txt",
+        "Pony/src-term-readline-.txt"
+      ],
+      "ndcg_at_10": 0.5087403079104241,
+      "recall_at_5": 0.4,
+      "recall_at_10": 0.4,
+      "mrr_at_10": 1.0,
+      "latency_ms": 8.552199997211574
+    },
+    {
+      "query_id": "70",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/keywords.txt",
+        "Pony/symbol-lookup-cheat-sheet.txt",
+        "Pony/whitespace.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/examples.txt",
+        "Pony/2_ops.txt",
+        "Pony/builtin-Compare-.txt",
+        "Pony/0_literals.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/ini-IniNoDelimiter-.txt"
+      ],
+      "ndcg_at_10": 0.2381129204348816,
+      "recall_at_5": 0.16666666666666666,
+      "recall_at_10": 0.3333333333333333,
+      "mrr_at_10": 0.25,
+      "latency_ms": 8.700899998075329
+    },
+    {
+      "query_id": "71",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/5_methods.txt",
+        "Pony/collections-Sort-.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/1_classes.txt",
+        "Pony/examples.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/error-messages.txt",
+        "Pony/3_arithmetic.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/6_errors.txt"
+      ],
+      "ndcg_at_10": 0.18205333106166585,
+      "recall_at_5": 0.125,
+      "recall_at_10": 0.25,
+      "mrr_at_10": 0.25,
+      "latency_ms": 8.449000000837259
+    },
+    {
+      "query_id": "72",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/builtin-String-.txt",
+        "Pony/1_classes.txt",
+        "Pony/strings--index-.txt",
+        "Pony/src-builtin-none-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/pony_check-ASCIILettersLower-.txt",
+        "Pony/pony_check-ASCIILetters-.txt",
+        "Pony/src-pony_check-property_runner-.txt",
+        "Pony/0_literals.txt"
+      ],
+      "ndcg_at_10": 0.22009176629808017,
+      "recall_at_5": 0.1,
+      "recall_at_10": 0.1,
+      "mrr_at_10": 1.0,
+      "latency_ms": 8.648400002130074
+    },
+    {
+      "query_id": "73",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/collections-Sort-.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-pony_test-test_helper-.txt",
+        "Pony/pony_test-TestHelper-.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/pony_check-PropertyHelper-.txt",
+        "Pony/builtin-Compare-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-process-process_monitor-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-pony_test-pony_test-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.569400000851601
+    },
+    {
+      "query_id": "74",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/strings--index-.txt",
+        "Pony/src-math-greatest_common_divisor-.txt",
+        "Pony/src-strings-common_prefix-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-pony_check-property_runner-.txt",
+        "Pony/strings-CommonPrefix-.txt",
+        "Pony/src-math-least_common_multiple-.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/src-builtin-any-.txt"
+      ],
+      "ndcg_at_10": 0.08274602130532004,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.14285714285714285,
+      "mrr_at_10": 0.1111111111111111,
+      "latency_ms": 8.71039999765344
+    },
+    {
+      "query_id": "75",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/examples.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/error-messages.txt",
+        "Pony/0_literals.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/3_arithmetic.txt",
+        "Pony/collections-List-.txt",
+        "Pony/src-files-file-.txt"
+      ],
+      "ndcg_at_10": 0.08671382849411974,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.14285714285714285,
+      "mrr_at_10": 0.125,
+      "latency_ms": 8.49220000236528
+    },
+    {
+      "query_id": "76",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-array-.txt",
+        "Pony/src-itertools-iter-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-pony_check-generator-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-files-file-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-collections-list-.txt",
+        "Pony/src-collections-persistent-list-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.533800002624048
+    },
+    {
+      "query_id": "77",
+      "golden_relevance_units": [
+        "Pony/builtin-String-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-net-udp_socket-.txt",
+        "Pony/symbol-lookup-cheat-sheet.txt",
+        "Pony/src-builtin-real-.txt",
+        "Pony/net-DNS-.txt",
+        "Pony/src-net-dns-.txt",
+        "Pony/src-net-net_address-.txt",
+        "Pony/src-collections-map-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-files-path-.txt",
+        "Pony/src-builtin-any-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.720999998331536
+    },
+    {
+      "query_id": "78",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/7_type-expressions.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/src-collections-map-.txt",
+        "Pony/src-net-udp_socket-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-builtin-real-.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/src-pony_check-property_helper-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.631900000182213
+    },
+    {
+      "query_id": "79",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-term-readline-.txt",
+        "Pony/src-net-udp_socket-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/strings--index-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-cli-command_spec-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-net-tcp_connection-.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/src-pony_test-pony_test-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.715500000107568
+    },
+    {
+      "query_id": "80",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-pony_check-property_runner-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-files-file-.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-files-path-.txt"
+      ],
+      "ndcg_at_10": 0.07979453856244818,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.125,
+      "mrr_at_10": 0.125,
+      "latency_ms": 8.698499997990439
+    },
+    {
+      "query_id": "81",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/collections-HashMap-.txt",
+        "Pony/7_type-expressions.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/7_type-expressions.txt",
+        "Pony/src-pony_test-test_helper-.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/src-itertools-iter-.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/examples.txt",
+        "Pony/itertools-Iter-.txt",
+        "Pony/pony_test-TestHelper-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/error-messages.txt"
+      ],
+      "ndcg_at_10": 0.27487633291429087,
+      "recall_at_5": 0.14285714285714285,
+      "recall_at_10": 0.14285714285714285,
+      "mrr_at_10": 1.0,
+      "latency_ms": 8.587899999838555
+    },
+    {
+      "query_id": "82",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-builtin-real-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-files-path-.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-cli-command_spec-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-promises-promise-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.531499999662628
+    },
+    {
+      "query_id": "83",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-process-_process-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt",
+        "Pony/pony_check-ASCIIDigits-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-promises-promise-.txt"
+      ],
+      "ndcg_at_10": 0.34222207292834145,
+      "recall_at_5": 0.3333333333333333,
+      "recall_at_10": 0.3333333333333333,
+      "mrr_at_10": 0.5,
+      "latency_ms": 8.845299998938572
+    },
+    {
+      "query_id": "84",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/collections-HashMap-.txt",
+        "Pony/7_type-expressions.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-any-.txt",
+        "Pony/builtin-ReadElement-.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/src-files-directory-.txt",
+        "Pony/as.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/src-builtin-unsigned-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.491500000673113
+    },
+    {
+      "query_id": "85",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/src-pony_test-test_helper-.txt",
+        "Pony/src-builtin-float-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-files-file-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-files-file_path-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.605099999840604
+    },
+    {
+      "query_id": "86",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/error-messages.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/0_literals.txt",
+        "Pony/examples.txt",
+        "Pony/1_classes.txt",
+        "Pony/as.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/ponycheck.txt",
+        "Pony/promises-Reject-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.593099999416154
+    },
+    {
+      "query_id": "87",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-collections-map-.txt",
+        "Pony/src-builtin-real-.txt",
+        "Pony/src-math-is_prime-.txt",
+        "Pony/src-files-path-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-buffered-reader-.txt"
+      ],
+      "ndcg_at_10": 0.22009176629808017,
+      "recall_at_5": 0.09090909090909091,
+      "recall_at_10": 0.09090909090909091,
+      "mrr_at_10": 1.0,
+      "latency_ms": 8.722600003238767
+    },
+    {
+      "query_id": "88",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-array-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-collections-list-.txt",
+        "Pony/src-collections-persistent-list-.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-builtin-real-.txt",
+        "Pony/src-itertools-iter-.txt",
+        "Pony/src-files-file-.txt",
+        "Pony/src-pony_check-property_runner-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.889600001566578
+    },
+    {
+      "query_id": "89",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-promises-promise-.txt",
+        "Pony/1_classes.txt",
+        "Pony/src-math-is_prime-.txt",
+        "Pony/8_sugar.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-pony_test-pony_test-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.532800002285512
+    },
+    {
+      "query_id": "90",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/collections-HashMap-.txt",
+        "Pony/7_type-expressions.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-array-.txt",
+        "Pony/src-collections-sort-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/0_literals.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/examples.txt",
+        "Pony/as.txt",
+        "Pony/error-messages.txt",
+        "Pony/src-builtin-signed-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.557400000427151
+    },
+    {
+      "query_id": "91",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-math-fibonacci-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-files-file-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/1_classes.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.569099998567253
+    },
+    {
+      "query_id": "92",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-array-.txt",
+        "Pony/src-collections-list-.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/examples.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/builtin-ArrayPairs-.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/3_arithmetic.txt",
+        "Pony/src-pony_test-pony_test-.txt"
+      ],
+      "ndcg_at_10": 0.07979453856244818,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.125,
+      "mrr_at_10": 0.125,
+      "latency_ms": 8.567199998651631
+    },
+    {
+      "query_id": "93",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-array-.txt",
+        "Pony/examples.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-pony_test-test_helper-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/0_literals.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.549199999833945
+    },
+    {
+      "query_id": "94",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/collections-HashMap-.txt",
+        "Pony/7_type-expressions.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-net-udp_socket-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/src-net-tcp_connection-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-process-_process-.txt",
+        "Pony/src-collections-map-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.621400000265567
+    },
+    {
+      "query_id": "95",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/3_arithmetic.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-cli-command_spec-.txt",
+        "Pony/src-net-udp_socket-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-term-readline-.txt"
+      ],
+      "ndcg_at_10": 0.2658200052773918,
+      "recall_at_5": 0.2222222222222222,
+      "recall_at_10": 0.2222222222222222,
+      "mrr_at_10": 0.5,
+      "latency_ms": 8.487900002364768
+    },
+    {
+      "query_id": "96",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-pony_check-property_runner-.txt",
+        "Pony/src-builtin-real-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-cli-command_spec-.txt",
+        "Pony/src-buffered-reader-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.648600000014994
+    },
+    {
+      "query_id": "97",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-array-.txt",
+        "Pony/examples.txt",
+        "Pony/error-messages.txt",
+        "Pony/src-itertools-iter-.txt",
+        "Pony/src-pony_check-property_runner-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-files-path-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.527499998308485
+    },
+    {
+      "query_id": "98",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/examples.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/2_ops.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/3_arithmetic.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/src-pony_check-generator-.txt",
+        "Pony/src-random-mt-.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/src-itertools-iter-.txt"
+      ],
+      "ndcg_at_10": 0.224322946018989,
+      "recall_at_5": 0.25,
+      "recall_at_10": 0.25,
+      "mrr_at_10": 0.3333333333333333,
+      "latency_ms": 8.701800001290394
+    },
+    {
+      "query_id": "99",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/promises--index-.txt",
+        "Pony/builtin-F32-.txt",
+        "Pony/src-builtin-float-.txt",
+        "Pony/3_arithmetic.txt",
+        "Pony/divide-by-zero.txt",
+        "Pony/builtin-Float-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/builtin-F64-.txt",
+        "Pony/2_ops.txt",
+        "Pony/4_control-structures.txt"
+      ],
+      "ndcg_at_10": 0.3462050307969752,
+      "recall_at_5": 0.2,
+      "recall_at_10": 0.6,
+      "mrr_at_10": 0.25,
+      "latency_ms": 8.563299998058937
+    },
+    {
+      "query_id": "100",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/7_type-expressions.txt",
+        "Pony/src-builtin-array-.txt",
+        "Pony/0_literals.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-net-udp_socket-.txt",
+        "Pony/src-net-tcp_connection-.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-builtin-string-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.452000001852866
+    },
+    {
+      "query_id": "101",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/5_methods.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/src-itertools-iter-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-math-is_prime-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/pony_check-CountdownIter-.txt",
+        "Pony/src-pony_test-test_helper-.txt",
+        "Pony/src-net-ossockopt-.txt"
+      ],
+      "ndcg_at_10": 0.2529427027676571,
+      "recall_at_5": 0.125,
+      "recall_at_10": 0.125,
+      "mrr_at_10": 1.0,
+      "latency_ms": 8.554700001695892
+    },
+    {
+      "query_id": "102",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/builtin-Compare-.txt",
+        "Pony/2_how-it-works.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/symbol-lookup-cheat-sheet.txt",
+        "Pony/0_literals.txt",
+        "Pony/builtin-Equal-.txt",
+        "Pony/keywords.txt",
+        "Pony/1_variables.txt",
+        "Pony/builtin-Greater-.txt",
+        "Pony/builtin-Less-.txt"
+      ],
+      "ndcg_at_10": 0.123151194370365,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.25,
+      "mrr_at_10": 0.125,
+      "latency_ms": 8.532500000001164
+    },
+    {
+      "query_id": "103",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/5_methods.txt",
+        "Pony/examples.txt",
+        "Pony/6_errors.txt",
+        "Pony/keywords.txt",
+        "Pony/2_ops.txt",
+        "Pony/0_literals.txt",
+        "Pony/symbol-lookup-cheat-sheet.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/src-collections-list-.txt"
+      ],
+      "ndcg_at_10": 0.6620586166096418,
+      "recall_at_5": 0.5,
+      "recall_at_10": 0.6666666666666666,
+      "mrr_at_10": 1.0,
+      "latency_ms": 8.680700000695651
+    },
+    {
+      "query_id": "104",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-collections-map-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/net-OSSockOpt-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/src-net-tcp_connection-.txt",
+        "Pony/src-files-path-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.554799998819362
+    },
+    {
+      "query_id": "105",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-Array-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-pony_test-test_helper-.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/0_literals.txt",
+        "Pony/pony_test-TestHelper-.txt",
+        "Pony/pony_check-PropertyHelper-.txt",
+        "Pony/strings--index-.txt",
+        "Pony/examples.txt",
+        "Pony/error-messages.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/strings-CommonPrefix-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.732000002055429
+    },
+    {
+      "query_id": "106",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-pony_check-property_runner-.txt",
+        "Pony/src-pony_check-property_helper-.txt",
+        "Pony/src-builtin-real-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/src-itertools-iter-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.814500000880798
+    },
+    {
+      "query_id": "107",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-term-readline-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/strings--index-.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/keywords.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-net-udp_socket-.txt",
+        "Pony/src-cli-command_spec-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.822600000712555
+    },
+    {
+      "query_id": "108",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-array-.txt",
+        "Pony/src-promises-promise-.txt",
+        "Pony/src-files-path-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/src-collections-map-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-itertools-iter-.txt",
+        "Pony/src-builtin-float-.txt",
+        "Pony/src-builtin-signed-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.769399999437155
+    },
+    {
+      "query_id": "109",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/collections-HashMap-.txt",
+        "Pony/7_type-expressions.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-net-udp_socket-.txt",
+        "Pony/src-net-tcp_connection-.txt",
+        "Pony/src-math-is_prime-.txt",
+        "Pony/src-files-directory-.txt",
+        "Pony/src-buffered-reader-.txt",
+        "Pony/src-builtin-signed-.txt",
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-builtin-unsigned-.txt",
+        "Pony/src-net-ossockopt-.txt",
+        "Pony/src-pony_check-generator-.txt"
+      ],
+      "ndcg_at_10": 0.0,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.0,
+      "mrr_at_10": 0.0,
+      "latency_ms": 8.658199996716576
+    },
+    {
+      "query_id": "110",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/6_errors.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/examples.txt",
+        "Pony/src-builtin-any-.txt",
+        "Pony/src-itertools-iter-.txt",
+        "Pony/7_type-expressions.txt",
+        "Pony/itertools-Iter-.txt",
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-Any-.txt",
+        "Pony/1_classes.txt",
+        "Pony/2_ops.txt",
+        "Pony/as.txt"
+      ],
+      "ndcg_at_10": 0.16624334936975121,
+      "recall_at_5": 0.0,
+      "recall_at_10": 0.25,
+      "mrr_at_10": 0.16666666666666666,
+      "latency_ms": 8.571099999244325
+    },
+    {
+      "query_id": "111",
+      "golden_relevance_units": [
+        "Pony/4_control-structures.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/5_methods.txt",
+        "Pony/1_variables.txt",
+        "Pony/2_primitives.txt",
+        "Pony/collections-Range-.txt",
+        "Pony/src-collections-range-.txt",
+        "Pony/2_ops.txt",
+        "Pony/3_arithmetic.txt"
+      ],
+      "retrieved_relevance_units": [
+        "Pony/src-builtin-string-.txt",
+        "Pony/src-term-readline-.txt",
+        "Pony/src-files-file_path-.txt",
+        "Pony/3_arithmetic.txt",
+        "Pony/src-cli-command_spec-.txt",
+        "Pony/src-files-file-.txt",
+        "Pony/builtin-String-.txt",
+        "Pony/src-pony_test-pony_test-.txt",
+        "Pony/src-files-path-.txt",
+        "Pony/2_ops.txt"
+      ],
+      "ndcg_at_10": 0.2475205256020861,
+      "recall_at_5": 0.1111111111111111,
+      "recall_at_10": 0.3333333333333333,
+      "mrr_at_10": 0.25,
+      "latency_ms": 8.641799999168143
+    }
+  ]
+}
