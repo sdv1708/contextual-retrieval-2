@@ -1,0 +1,119 @@
+from __future__ import annotations
+
+import tomllib
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from contextual_retrieval.domain import RelevanceUnitType
+
+DEFAULT_REGISTRY_PATH = Path("config/registry.toml")
+DistanceMetric = Literal["cosine", "dot", "euclid"]
+SliceFormat = Literal["anthropic_prechunked", "raw_documents"]
+
+
+class PathsConfig(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    raw_data_dir: Path
+    cache_dir: Path
+    qdrant_dir: Path
+    results_dir: Path
+
+
+class DefaultsConfig(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    stage: str
+    slice: str
+    top_k: int = Field(gt=0)
+    candidate_pool_size: int = Field(gt=0)
+
+
+class IndexConfig(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    distance: DistanceMetric = "cosine"
+    upsert_batch_size: int = Field(default=128, gt=0)
+
+
+class ModelSpec(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    provider: str
+    model_id: str
+    dimensions: int = Field(gt=0)
+    cost_per_million_tokens_usd: float = Field(ge=0.0)
+    max_batch_size: int = Field(gt=0)
+    max_retries: int = Field(default=3, ge=0)
+
+
+class StageSpec(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    description: str
+    embedding_model: str
+
+
+class SliceSpec(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    name: str
+    format: SliceFormat = "anthropic_prechunked"
+    relevance_unit: RelevanceUnitType
+    corpus_file: str | None = None
+    queries_file: str | None = None
+    corpus_url: str | None = None
+    queries_url: str | None = None
+
+
+def _lookup[T](mapping: Mapping[str, T], key: str, kind: str) -> T:
+    if key not in mapping:
+        available = ", ".join(sorted(mapping))
+        raise KeyError(f"Unknown {kind} '{key}'. Available {kind}s: {available}")
+    return mapping[key]
+
+
+class RegistryConfig(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    base_dir: Path
+    paths: PathsConfig
+    defaults: DefaultsConfig
+    index: IndexConfig = Field(default_factory=IndexConfig)
+    stages: dict[str, StageSpec]
+    models: dict[str, ModelSpec]
+    slices: dict[str, SliceSpec]
+
+    def resolve_path(self, rel_or_abs: Path) -> Path:
+        if rel_or_abs.is_absolute():
+            return rel_or_abs
+        return (self.base_dir / rel_or_abs).resolve()
+
+    def get_model(self, name: str) -> ModelSpec:
+        return _lookup(self.models, name, "model")
+
+    def get_stage(self, stage_id: str) -> StageSpec:
+        return _lookup(self.stages, stage_id, "stage")
+
+    def get_slice(self, slice_id: str) -> SliceSpec:
+        return _lookup(self.slices, slice_id, "benchmark slice")
+
+
+def load_registry(path: Path | None = None) -> RegistryConfig:
+    registry_path = (path or DEFAULT_REGISTRY_PATH).resolve()
+    if not registry_path.exists():
+        raise FileNotFoundError(f"Configuration registry not found at {registry_path}")
+
+    with registry_path.open("rb") as f:
+        raw = tomllib.load(f)
+
+    # Resolve project-relative paths from repo root when config lives under config/.
+    base_dir = (
+        registry_path.parent.parent
+        if registry_path.parent.name == "config"
+        else registry_path.parent
+    )
+    return RegistryConfig.model_validate({"base_dir": base_dir, **raw})
