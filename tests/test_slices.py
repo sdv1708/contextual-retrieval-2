@@ -1,9 +1,15 @@
 import json
 from pathlib import Path
 
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
-from contextual_retrieval.slices import load_direct_codebase_slice
+from contextual_retrieval.registry import SliceSpec
+from contextual_retrieval.slices import (
+    load_bright_long_documents_slice,
+    load_direct_codebase_slice,
+)
 
 
 def _write_fixture_slice_files(tmp_path: Path) -> tuple[Path, Path]:
@@ -103,3 +109,133 @@ def test_load_real_direct_codebase_slice_when_downloaded() -> None:
     assert len(benchmark_slice.corpus.chunks) == 737
     assert len(benchmark_slice.queries) == 248
     assert all(len(q.golden_relevance_units) >= 1 for q in benchmark_slice.queries)
+
+
+def test_load_raw_documents_slice_parquet_chunks_and_resolves_gold_docs(tmp_path: Path) -> None:
+    corpus_path = tmp_path / "long_documents.parquet"
+    queries_path = tmp_path / "examples.parquet"
+
+    long_content = "\n\n".join(f"Section {i}: " + ("pony capability " * 10) for i in range(4))
+    pq.write_table(
+        pa.Table.from_pylist(
+            [
+                {"id": "Pony/1_variables.txt", "content": long_content},
+                {"id": "Pony/2_ops.txt", "content": "Short operators reference."},
+            ]
+        ),
+        corpus_path,
+    )
+    pq.write_table(
+        pa.Table.from_pylist(
+            [
+                {
+                    "id": "0",
+                    "query": "How do variables and operators work?",
+                    "gold_ids_long": [
+                        "Pony/1_variables.txt",
+                        "Pony/2_ops.txt",
+                        "Pony/1_variables.txt",
+                    ],
+                    "excluded_ids": ["N/A"],
+                },
+                {
+                    "id": "1",
+                    "query": "Explain operators.",
+                    "gold_ids_long": ["Pony/2_ops.txt"],
+                    "excluded_ids": ["N/A"],
+                },
+            ]
+        ),
+        queries_path,
+    )
+
+    loaded = load_bright_long_documents_slice(
+        corpus_path,
+        queries_path,
+        chunk_size=220,
+        chunk_overlap=30,
+    )
+
+    assert loaded.slice_id == "reasoning"
+    assert loaded.relevance_unit == "document"
+    assert len(loaded.corpus.documents) == 2
+    assert len(loaded.corpus.documents[0].chunks) >= 2
+    assert len(loaded.corpus.documents[1].chunks) == 1
+
+    known_doc_ids = {doc.doc_id for doc in loaded.corpus.documents}
+    for doc in loaded.corpus.documents:
+        for idx, chunk in enumerate(doc.chunks):
+            assert chunk.doc_id == doc.doc_id
+            assert chunk.chunk_id == f"{doc.doc_id}::chunk_{idx:04d}"
+            assert chunk.original_index == idx
+            assert chunk.doc_id in known_doc_ids
+
+    assert len(loaded.queries) == 2
+    assert loaded.queries[0].query_id == "0"
+    assert loaded.queries[0].golden_relevance_units == (
+        "Pony/1_variables.txt",
+        "Pony/2_ops.txt",
+    )
+    assert loaded.queries[1].golden_relevance_units == ("Pony/2_ops.txt",)
+
+
+def test_load_raw_documents_slice_jsonl_and_validation_errors(tmp_path: Path) -> None:
+    corpus_path = tmp_path / "docs.jsonl"
+    queries_path = tmp_path / "queries.jsonl"
+
+    corpus_path.write_text(
+        json.dumps({"id": "doc_a", "content": "Alpha body"}) + "\n",
+        encoding="utf-8",
+    )
+    queries_path.write_text(
+        json.dumps({"id": "q0", "query": "Find missing", "gold_ids_long": ["doc_missing"]}) + "\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="Golden document"):
+        load_bright_long_documents_slice(corpus_path, queries_path)
+
+    corpus_path.write_text(
+        "\n".join(
+            [
+                json.dumps({"id": "doc_a", "content": "One"}),
+                json.dumps({"id": "doc_a", "content": "Duplicate"}),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    queries_path.write_text(
+        json.dumps({"id": "q0", "query": "Find alpha", "gold_ids_long": ["doc_a"]}) + "\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="Duplicate doc_id"):
+        load_bright_long_documents_slice(corpus_path, queries_path)
+
+
+def test_slice_spec_rejects_mismatched_format_and_relevance_unit() -> None:
+    with pytest.raises(ValueError, match="relevance_unit"):
+        SliceSpec(name="Bad", format="raw_documents", relevance_unit="chunk")
+    with pytest.raises(ValueError, match="relevance_unit"):
+        SliceSpec(name="Bad", format="anthropic_prechunked", relevance_unit="document")
+
+
+def test_load_real_bright_pony_slice_when_downloaded() -> None:
+    corpus_path = Path("data/raw/bright_pony/long_documents.parquet")
+    queries_path = Path("data/raw/bright_pony/examples.parquet")
+    if not (corpus_path.exists() and queries_path.exists()):
+        pytest.skip("Real BRIGHT/pony slice files not downloaded locally")
+
+    loaded = load_bright_long_documents_slice(corpus_path, queries_path)
+
+    assert loaded.relevance_unit == "document"
+    assert len(loaded.corpus.documents) == 577
+    assert len(loaded.corpus.chunks) > len(loaded.corpus.documents)
+    assert len(loaded.queries) == 112
+    doc_ids = {doc.doc_id for doc in loaded.corpus.documents}
+    assert all(chunk.doc_id in doc_ids for chunk in loaded.corpus.chunks)
+    assert all(len(q.golden_relevance_units) >= 1 for q in loaded.queries)
+    assert all(
+        gold_id in doc_ids for q in loaded.queries for gold_id in q.golden_relevance_units
+    )

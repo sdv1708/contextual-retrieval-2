@@ -6,13 +6,19 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from contextual_retrieval.cache import ArtifactCache
-from contextual_retrieval.domain import BenchmarkSlice, QueryRanking, RunResult
+from contextual_retrieval.domain import (
+    BenchmarkSlice,
+    QueryRanking,
+    RelevanceUnitType,
+    RetrievedChunk,
+    RunResult,
+)
 from contextual_retrieval.embeddings import (
     CachedDenseEmbedder,
     DenseEmbedder,
     create_dense_embedder,
 )
-from contextual_retrieval.evaluation import evaluate_rankings
+from contextual_retrieval.evaluation import evaluate_rankings, project_to_relevance_units
 from contextual_retrieval.index import QdrantLocalIndex, measure_collection_memory_mb
 from contextual_retrieval.registry import RegistryConfig
 from contextual_retrieval.slices import load_benchmark_slice
@@ -20,6 +26,33 @@ from contextual_retrieval.slices import load_benchmark_slice
 
 def _sanitize_identifier(raw: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]+", "_", raw).strip("_")
+
+
+def _search_dense_candidates(
+    index: QdrantLocalIndex,
+    collection_name: str,
+    query_vec: list[float],
+    *,
+    relevance_unit: RelevanceUnitType,
+    top_k: int,
+    initial_limit: int,
+    total_chunks: int,
+    indexed_documents: int,
+) -> list[RetrievedChunk]:
+    if total_chunks == 0:
+        return []
+    limit = min(initial_limit, total_chunks)
+    if relevance_unit == "chunk":
+        return index.search_dense(collection_name, query_vec, limit=limit)
+
+    # Expand pre-deduplication candidate fetch until at least top_k unique parent Documents appear.
+    required_docs = min(top_k, indexed_documents)
+    while True:
+        hits = index.search_dense(collection_name, query_vec, limit=limit)
+        distinct_docs = {hit.doc_id for hit in hits}
+        if len(distinct_docs) >= required_docs or len(hits) < limit or limit >= total_chunks:
+            return hits
+        limit = min(limit * 2, total_chunks)
 
 
 def run_stage_v0(
@@ -41,20 +74,20 @@ def run_stage_v0(
         embedder.model_spec if embedder is not None else registry.get_model(selected_model_key)
     )
     top_k = registry.defaults.top_k
-    candidate_pool_size = max(top_k, registry.defaults.candidate_pool_size)
 
     loaded_slice = benchmark_slice or load_benchmark_slice(
         registry,
         resolved_slice_id,
         auto_download=auto_download,
     )
-    if loaded_slice.relevance_unit != "chunk":
-        raise NotImplementedError(
-            f"Stage V0 currently supports chunk-level slices; got '{loaded_slice.relevance_unit}'"
-        )
+    initial_limit = registry.initial_candidate_limit(
+        loaded_slice.slice_id,
+        loaded_slice.relevance_unit,
+    )
 
     chunks = loaded_slice.corpus.chunks
     queries = loaded_slice.queries
+    indexed_documents = len({chunk.doc_id for chunk in chunks})
 
     cache_path = registry.resolve_path(registry.paths.cache_dir) / "artifact_cache.sqlite3"
     active_embedder = embedder or create_dense_embedder(model_spec)
@@ -93,12 +126,25 @@ def run_stage_v0(
 
         for query, query_vec in zip(queries, query_vectors, strict=True):
             t0 = time.perf_counter()
-            hits = index.search_dense(collection_name, query_vec, limit=candidate_pool_size)
+            hits = _search_dense_candidates(
+                index,
+                collection_name,
+                query_vec,
+                relevance_unit=loaded_slice.relevance_unit,
+                top_k=top_k,
+                initial_limit=initial_limit,
+                total_chunks=len(chunks),
+                indexed_documents=indexed_documents,
+            )
+            if loaded_slice.relevance_unit == "document":
+                retrieved_units = project_to_relevance_units(hits, "document", top_k=top_k)
+            else:
+                retrieved_units = tuple(hit.chunk_id for hit in hits[:top_k])
             latency_ms = (time.perf_counter() - t0) * 1000.0
             rankings.append(
                 QueryRanking(
                     query_id=query.query_id,
-                    retrieved_relevance_units=tuple(hit.chunk_id for hit in hits[:top_k]),
+                    retrieved_relevance_units=retrieved_units,
                     golden_relevance_units=query.golden_relevance_units,
                     latency_ms=latency_ms,
                 )

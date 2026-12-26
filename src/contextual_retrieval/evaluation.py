@@ -7,8 +7,30 @@ from contextual_retrieval.domain import (
     LatencyMetrics,
     QueryEvaluation,
     QueryRanking,
+    RelevanceUnitType,
     RetrievalMetrics,
+    RetrievedChunk,
 )
+
+
+def project_to_relevance_units(
+    hits: Sequence[RetrievedChunk],
+    relevance_unit: RelevanceUnitType,
+    *,
+    top_k: int | None = None,
+) -> tuple[str, ...]:
+    if top_k is not None and top_k <= 0:
+        raise ValueError(f"top_k must be positive, got {top_k}")
+    best_scores: dict[str, float] = {}
+    for hit in hits:
+        unit_id = hit.doc_id if relevance_unit == "document" else hit.chunk_id
+        prev = best_scores.get(unit_id)
+        if prev is None or hit.score > prev:
+            best_scores[unit_id] = hit.score
+    # Break score ties lexicographically on unit_id so ranking is independent of input order.
+    ranked = sorted(best_scores.items(), key=lambda item: (-item[1], item[0]))
+    units = tuple(unit_id for unit_id, _ in ranked)
+    return units[:top_k] if top_k is not None else units
 
 
 def _deduplicate_preserving_order(items: Sequence[str]) -> list[str]:
