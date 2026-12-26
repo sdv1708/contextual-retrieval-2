@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated
 
@@ -25,6 +26,19 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 console = Console()
+
+
+@dataclass(frozen=True)
+class _StageCapabilities:
+    supports_dry_run: bool = False
+    supports_context_model: bool = False
+
+
+_STAGE_CAPABILITIES: dict[str, _StageCapabilities] = {
+    "v0": _StageCapabilities(),
+    "v1": _StageCapabilities(supports_dry_run=True, supports_context_model=True),
+    "v2": _StageCapabilities(supports_dry_run=True),
+}
 
 
 @app.callback()
@@ -298,13 +312,15 @@ def run(
     registry = load_registry(registry_path)
     resolved_stage = (stage or registry.defaults.stage).lower()
 
-    if resolved_stage not in {"v0", "v1", "v2"}:
+    caps = _STAGE_CAPABILITIES.get(resolved_stage)
+    if caps is None:
+        available = ", ".join(_STAGE_CAPABILITIES)
         raise typer.BadParameter(
-            f"Stage '{resolved_stage}' is not implemented yet. Available: v0, v1, v2"
+            f"Stage '{resolved_stage}' is not implemented yet. Available: {available}"
         )
-    if resolved_stage == "v0" and dry_run:
+    if dry_run and not caps.supports_dry_run:
         raise typer.BadParameter("--dry-run is only supported for Stages V1 and V2.")
-    if resolved_stage != "v1" and context_model is not None:
+    if context_model is not None and not caps.supports_context_model:
         raise typer.BadParameter("--context-model is only supported for Stage V1.")
 
     slice_ids = _resolve_slice_ids(registry, slice_id)

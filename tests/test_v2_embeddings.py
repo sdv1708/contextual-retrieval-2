@@ -459,3 +459,111 @@ def test_voyage_contextualized_embedder_does_not_retry_auth_error_and_embeds_que
     non_ctx_spec = _make_spec(model_id="voyage-4", contextualized=False)
     with pytest.raises(ValueError, match="contextualized"):
         create_contextualized_embedder(non_ctx_spec)
+
+
+def test_voyage_contextualized_embedder_exhausts_retries_and_raises() -> None:
+    spec = _make_spec(max_retries=2)
+    sleeps: list[float] = []
+
+    class _AlwaysRateLimitedClient:
+        def __init__(self) -> None:
+            self.attempts = 0
+
+        def contextualized_embed(self, **_kwargs: Any) -> Any:
+            self.attempts += 1
+            raise _voyage_err(RateLimitError, "429")
+
+    client = _AlwaysRateLimitedClient()
+    embedder = VoyageContextualizedEmbedder(spec, client=client, sleep_fn=sleeps.append)
+    with pytest.raises(RateLimitError):
+        embedder.embed_documents([["chunk"]])
+    assert client.attempts == 3
+    assert sleeps == [1.0, 2.0]
+
+
+def test_query_batch_fallback_bisects_on_invalid_request_and_reraises_singleton(
+    tmp_path: Path,
+) -> None:
+    spec = _make_spec(max_batch_size=4)
+
+    class _QueryLimitEmbedder(_RecordingContextualizedEmbedder):
+        def embed_queries(self, queries: Sequence[str]) -> EmbeddingBatch:
+            batch = list(queries)
+            self.query_calls.append(batch)
+            if len(batch) > 1 or batch == ["bad_single"]:
+                raise _voyage_err(InvalidRequestError, "query batch too large")
+            return EmbeddingBatch(vectors=[[1.0, 0.0, 0.0, 0.0]], total_tokens=10)
+
+    fake = _QueryLimitEmbedder(spec)
+    with ArtifactCache(tmp_path / "cache.sqlite3") as cache:
+        vecs, stats = CachedContextualizedEmbedder(fake, cache).embed_queries(["q0", "q1", "q2"])
+    assert len(vecs) == 3
+    assert stats.external_calls == 3
+
+    with ArtifactCache(tmp_path / "cache2.sqlite3") as cache:
+        with pytest.raises(InvalidRequestError):
+            CachedContextualizedEmbedder(fake, cache).embed_queries(["bad_single"])
+
+
+def test_multibyte_utf8_document_triggers_token_windowing_and_partial_batch_checkpoints(
+    tmp_path: Path,
+) -> None:
+    # 5 emojis = 5 chars (<= 8) but 20 UTF-8 bytes (> 8), so fast check must not skip windowing.
+    spec = _make_spec(max_tokens_per_document=8, max_batch_size=4)
+    emoji_chunk = "🚀" * 5
+    corpus = Corpus(
+        slice_id="test",
+        documents=(
+            Document(
+                doc_id="emoji_doc",
+                content="emoji",
+                chunks=(
+                    Chunk(chunk_id="e0", doc_id="emoji_doc", original_index=0, content=emoji_chunk),
+                    Chunk(chunk_id="e1", doc_id="emoji_doc", original_index=1, content=emoji_chunk),
+                ),
+            ),
+        ),
+    )
+    groups = group_corpus_documents(corpus, spec, token_counter=lambda s: len(s) * 2)
+    assert [len(g.chunk_texts) for g in groups] == [1, 1]
+
+    # When a multi-doc batch bisects and the 2nd doc fails, the 1st doc's vectors stay cached.
+    class _FailSecondDoc(_RecordingContextualizedEmbedder):
+        def embed_documents(
+            self,
+            documents: Sequence[Sequence[str]],
+        ) -> ContextualizedEmbeddingBatch:
+            payload = [list(doc) for doc in documents]
+            if len(payload) > 1 or any("BAD_DOC" in c for doc in payload for c in doc):
+                self.doc_calls.append(payload)
+                raise _voyage_err(InvalidRequestError, "bad doc")
+            return super().embed_documents(documents)
+
+    mixed_corpus = Corpus(
+        slice_id="test",
+        documents=(
+            Document(
+                doc_id="good",
+                content="good",
+                chunks=(Chunk(chunk_id="g0", doc_id="good", original_index=0, content="ok"),),
+            ),
+            Document(
+                doc_id="bad",
+                content="bad",
+                chunks=(Chunk(chunk_id="b0", doc_id="bad", original_index=0, content="BAD_DOC"),),
+            ),
+        ),
+    )
+    cache_path = tmp_path / "checkpoint.sqlite3"
+    with ArtifactCache(cache_path) as cache:
+        with pytest.raises(InvalidRequestError):
+            CachedContextualizedEmbedder(_FailSecondDoc(spec), cache).embed_corpus(
+                mixed_corpus,
+                token_counter=_word_counter,
+            )
+        cached = cache.get(
+            "contextualized_dense_embeddings",
+            contextualized_doc_cache_payload(spec, ["ok"]),
+        )
+        assert cached is not None
+

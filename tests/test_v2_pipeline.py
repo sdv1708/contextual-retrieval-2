@@ -529,3 +529,26 @@ def test_default_registry_configures_stage_v2_with_voyage_context_4() -> None:
     assert model.dimensions == 1024
     assert model.contextualized is True
     assert model.cost_per_million_tokens_usd == pytest.approx(0.12)
+
+
+def test_stage_v2_rejects_non_contextualized_model_before_dry_run(tmp_path: Path) -> None:
+    registry = _fixture_registry_and_files(tmp_path)
+    with pytest.raises(ValueError, match="contextualized"):
+        estimate_stage_v2_cost(registry, model_name="fixture-v0", token_counter=_word_counter)
+
+    runner = CliRunner()
+    resp = runner.invoke(
+        app,
+        [
+            "run",
+            "--stage",
+            "v2",
+            "--model",
+            "fixture-v0",
+            "--dry-run",
+            "--registry",
+            str(tmp_path / "registry.toml"),
+        ],
+    )
+    assert resp.exit_code != 0
+

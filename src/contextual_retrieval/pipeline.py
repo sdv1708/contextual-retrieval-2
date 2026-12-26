@@ -184,6 +184,22 @@ def _write_run_result(
     return target_path
 
 
+def _resolve_embed_spec(
+    registry: RegistryConfig,
+    stage_id: str,
+    *,
+    model_name: str | None,
+    embedder: DenseEmbedder | ContextualizedDenseEmbedder | None,
+) -> tuple[ModelSpec, list[str]]:
+    stage_spec = registry.get_stage(stage_id)
+    selected_key = model_name or stage_spec.embedding_model
+    embed_spec = (
+        embedder.model_spec if embedder is not None else registry.get_model(selected_key)
+    )
+    suffix_parts = [model_name] if model_name and model_name != stage_spec.embedding_model else []
+    return embed_spec, suffix_parts
+
+
 def _resolve_v1_specs(
     registry: RegistryConfig,
     *,
@@ -193,9 +209,11 @@ def _resolve_v1_specs(
     context_generator: ContextGenerator | None,
 ) -> tuple[ModelSpec, LLMModelSpec, list[str]]:
     stage_spec = registry.get_stage("v1")
-    selected_embed_key = model_name or stage_spec.embedding_model
-    embed_spec = (
-        embedder.model_spec if embedder is not None else registry.get_model(selected_embed_key)
+    embed_spec, suffix_parts = _resolve_embed_spec(
+        registry,
+        "v1",
+        model_name=model_name,
+        embedder=embedder,
     )
 
     selected_ctx_key = context_model_name or stage_spec.context_model
@@ -206,9 +224,6 @@ def _resolve_v1_specs(
     else:
         raise ValueError("Stage V1 requires a configured context_model in the registry")
 
-    suffix_parts: list[str] = []
-    if model_name and model_name != stage_spec.embedding_model:
-        suffix_parts.append(model_name)
     if context_model_name and context_model_name != stage_spec.context_model:
         suffix_parts.append(context_model_name)
     return embed_spec, llm_spec, suffix_parts
@@ -220,12 +235,17 @@ def _resolve_v2_spec(
     model_name: str | None,
     embedder: ContextualizedDenseEmbedder | None,
 ) -> tuple[ModelSpec, list[str]]:
-    stage_spec = registry.get_stage("v2")
-    selected_embed_key = model_name or stage_spec.embedding_model
-    embed_spec = (
-        embedder.model_spec if embedder is not None else registry.get_model(selected_embed_key)
+    embed_spec, suffix_parts = _resolve_embed_spec(
+        registry,
+        "v2",
+        model_name=model_name,
+        embedder=embedder,
     )
-    suffix_parts = [model_name] if model_name and model_name != stage_spec.embedding_model else []
+    if not embed_spec.contextualized:
+        raise ValueError(
+            f"Stage V2 requires a contextualized embedding model; "
+            f"'{embed_spec.model_id}' is not configured with contextualized=true."
+        )
     return embed_spec, suffix_parts
 
 
@@ -353,10 +373,11 @@ def run_stage_v0(
     auto_download: bool = False,
     output_path: Path | None = None,
 ) -> tuple[RunResult, Path]:
-    stage_spec = registry.get_stage("v0")
-    selected_model_key = model_name or stage_spec.embedding_model
-    model_spec = (
-        embedder.model_spec if embedder is not None else registry.get_model(selected_model_key)
+    model_spec, suffix_parts = _resolve_embed_spec(
+        registry,
+        "v0",
+        model_name=model_name,
+        embedder=embedder,
     )
     loaded_slice = _load_slice(
         registry,
@@ -414,7 +435,6 @@ def run_stage_v0(
         timestamp_utc=datetime.now(UTC).isoformat(),
         per_query=per_query,
     )
-    suffix_parts = [model_name] if model_name and model_name != stage_spec.embedding_model else []
     target_path = _write_run_result(
         registry,
         result,
@@ -707,7 +727,8 @@ def run_stage_v2(
         embedding_latency_s = time.perf_counter() - t_emb
 
         query_vectors, query_stats = cached_embedder.embed_queries(
-            [query.text for query in queries]
+            [query.text for query in queries],
+            token_counter=counter,
         )
 
     embedding_stats = chunk_stats.combine(query_stats)

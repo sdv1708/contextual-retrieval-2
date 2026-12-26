@@ -63,6 +63,54 @@ class DenseEmbedder(Protocol):
     def embed(self, texts: Sequence[str], input_type: InputType) -> EmbeddingBatch: ...
 
 
+def _resolve_voyage_api_key(api_key: str | None) -> str:
+    resolved_key = api_key or os.environ.get("VOYAGE_API_KEY")
+    if not resolved_key:
+        raise RuntimeError(
+            "VOYAGE_API_KEY is not set. Add it to your .env file or environment."
+        )
+    return resolved_key
+
+
+def _validate_vectors(
+    vectors: Sequence[Sequence[float]],
+    expected_count: int,
+    dimensions: int,
+    item_label: str,
+) -> list[list[float]]:
+    if len(vectors) != expected_count:
+        raise RuntimeError(
+            f"Embedder returned {len(vectors)} vectors for {expected_count} {item_label}"
+        )
+    validated: list[list[float]] = []
+    for vec in vectors:
+        if len(vec) != dimensions:
+            raise RuntimeError(f"Expected vector dimension {dimensions}, got {len(vec)}")
+        validated.append([float(v) for v in vec])
+    return validated
+
+
+def _build_embedding_stats(
+    spec: ModelSpec,
+    *,
+    cache_hits: int,
+    cache_misses: int,
+    external_calls: int,
+    cached_tokens: int,
+    uncached_tokens: int,
+) -> EmbeddingStats:
+    total_tokens = cached_tokens + uncached_tokens
+    return EmbeddingStats(
+        cache_hits=cache_hits,
+        cache_misses=cache_misses,
+        external_calls=external_calls,
+        total_tokens=total_tokens,
+        uncached_tokens=uncached_tokens,
+        estimated_cost_usd=tokens_to_usd(total_tokens, spec.cost_per_million_tokens_usd),
+        actual_run_cost_usd=tokens_to_usd(uncached_tokens, spec.cost_per_million_tokens_usd),
+    )
+
+
 class VoyageDenseEmbedder:
     def __init__(self, model_spec: ModelSpec, api_key: str | None = None) -> None:
         self._model_spec = model_spec
@@ -75,13 +123,8 @@ class VoyageDenseEmbedder:
 
     def _get_client(self) -> VoyageClient:
         if self._client is None:
-            resolved_key = self._api_key or os.environ.get("VOYAGE_API_KEY")
-            if not resolved_key:
-                raise RuntimeError(
-                    "VOYAGE_API_KEY is not set. Add it to your .env file or environment."
-                )
             self._client = VoyageClient(
-                api_key=resolved_key,
+                api_key=_resolve_voyage_api_key(self._api_key),
                 max_retries=self._model_spec.max_retries,
             )
         return self._client
@@ -208,37 +251,31 @@ class CachedDenseEmbedder:
             batch_result = self._embedder.embed(batch_texts, input_type)
             external_calls += 1
 
-            if len(batch_result.vectors) != len(batch_texts):
-                raise RuntimeError(
-                    f"Embedder returned {len(batch_result.vectors)} vectors "
-                    f"for {len(batch_texts)} texts"
-                )
-
+            validated = _validate_vectors(
+                batch_result.vectors,
+                len(batch_texts),
+                spec.dimensions,
+                "texts",
+            )
             allocated = _apportion_tokens(batch_texts, batch_result.total_tokens)
             uncached_tokens += batch_result.total_tokens
 
             to_store: list[tuple[dict[str, Any], dict[str, Any]]] = []
-            for text, vec, tok in zip(batch_texts, batch_result.vectors, allocated, strict=True):
-                if len(vec) != spec.dimensions:
-                    raise RuntimeError(
-                        f"Expected vector dimension {spec.dimensions}, got {len(vec)}"
-                    )
-                entry = CachedDenseVector(vector=[float(v) for v in vec], tokens=tok)
+            for text, vec, tok in zip(batch_texts, validated, allocated, strict=True):
+                entry = CachedDenseVector(vector=vec, tokens=tok)
                 vectors_by_text[text] = entry.vector
                 to_store.append((self._payload(text, input_type), entry.model_dump()))
 
             self._cache.put_many(DENSE_EMBEDDINGS_NAMESPACE, to_store)
 
         final_vectors = [vectors_by_text[text] for text in texts]
-        total_tokens = cached_tokens + uncached_tokens
-        stats = EmbeddingStats(
+        stats = _build_embedding_stats(
+            spec,
             cache_hits=cache_hits,
             cache_misses=len(missing_texts),
             external_calls=external_calls,
-            total_tokens=total_tokens,
+            cached_tokens=cached_tokens,
             uncached_tokens=uncached_tokens,
-            estimated_cost_usd=tokens_to_usd(total_tokens, spec.cost_per_million_tokens_usd),
-            actual_run_cost_usd=tokens_to_usd(uncached_tokens, spec.cost_per_million_tokens_usd),
         )
         return final_vectors, stats
 
@@ -275,13 +312,11 @@ class VoyageContextualizedEmbedder:
 
     def _get_client(self) -> Any:
         if self._client is None:
-            resolved_key = self._api_key or os.environ.get("VOYAGE_API_KEY")
-            if not resolved_key:
-                raise RuntimeError(
-                    "VOYAGE_API_KEY is not set. Add it to your .env file or environment."
-                )
             # Disable SDK-internal retries so _call_with_retry controls backoff cleanly.
-            self._client = VoyageClient(api_key=resolved_key, max_retries=1)
+            self._client = VoyageClient(
+                api_key=_resolve_voyage_api_key(self._api_key),
+                max_retries=1,
+            )
         return self._client
 
     def _call_with_retry[T](self, fn: Callable[[], T]) -> T:
@@ -398,8 +433,8 @@ def group_corpus_documents(
         )
         offset += len(doc.chunks)
 
-        # Fast lower bound: char length >= token count, avoiding tokenizer init for normal docs.
-        if sum(len(chunk.content) for _, _, chunk in indexed) <= max_doc_tokens:
+        # Fast upper bound: UTF-8 byte length >= BPE token count, skipping tokenizer on normal docs.
+        if sum(len(chunk.content.encode("utf-8")) for _, _, chunk in indexed) <= max_doc_tokens:
             groups.append(
                 DocumentChunkGroup(
                     chunk_texts=tuple(chunk.content for _, _, chunk in indexed),
@@ -500,6 +535,37 @@ def _pack_document_batches(
     return batches
 
 
+def _pack_query_batches(
+    queries: Sequence[str],
+    spec: ModelSpec,
+    token_counter: TokenCounter | None = None,
+) -> list[list[str]]:
+    batches: list[list[str]] = []
+    cur_batch: list[str] = []
+    cur_tokens = 0
+
+    for query in queries:
+        byte_len = len(query.encode("utf-8"))
+        q_tokens = (
+            token_counter(query)
+            if token_counter is not None and byte_len > spec.max_tokens_per_batch
+            else byte_len
+        )
+        if cur_batch and (
+            len(cur_batch) + 1 > spec.max_batch_size
+            or cur_tokens + q_tokens > spec.max_tokens_per_batch
+        ):
+            batches.append(cur_batch)
+            cur_batch = []
+            cur_tokens = 0
+        cur_batch.append(query)
+        cur_tokens += q_tokens
+
+    if cur_batch:
+        batches.append(cur_batch)
+    return batches
+
+
 class CachedContextualizedEmbedder:
     def __init__(
         self,
@@ -523,55 +589,83 @@ class CachedContextualizedEmbedder:
             raise RuntimeError(
                 f"Embedder returned {len(doc_vectors)} documents for {len(batch_groups)} groups"
             )
-        validated: list[list[list[float]]] = []
-        for group, vecs in zip(batch_groups, doc_vectors, strict=True):
-            if len(vecs) != len(group):
-                raise RuntimeError(
-                    f"Embedder returned {len(vecs)} chunk vectors for {len(group)} chunks"
-                )
-            row: list[list[float]] = []
-            for vec in vecs:
-                if len(vec) != spec.dimensions:
-                    raise RuntimeError(
-                        f"Expected vector dimension {spec.dimensions}, got {len(vec)}"
-                    )
-                row.append([float(v) for v in vec])
-            validated.append(row)
-        return validated
+        return [
+            _validate_vectors(vecs, len(group), spec.dimensions, "chunks")
+            for group, vecs in zip(batch_groups, doc_vectors, strict=True)
+        ]
 
-    def _embed_doc_batch_with_fallback(
+    def _store_doc_batch(
         self,
         batch_groups: Sequence[tuple[str, ...]],
-    ) -> tuple[list[list[list[float]]], int, int]:
+        batch_vecs: Sequence[list[list[float]]],
+        batch_tokens: int,
+        vectors_by_key: dict[tuple[str, ...], list[list[float]]],
+    ) -> None:
+        spec = self._embedder.model_spec
+        allocated = _apportion_tokens(
+            ["".join(group) for group in batch_groups],
+            batch_tokens,
+        )
+        to_store: list[tuple[dict[str, Any], dict[str, Any]]] = []
+        for group, vecs, tok in zip(batch_groups, batch_vecs, allocated, strict=True):
+            entry = CachedDocumentVectors(vectors=vecs, tokens=tok)
+            vectors_by_key[group] = entry.vectors
+            to_store.append((contextualized_doc_cache_payload(spec, group), entry.model_dump()))
+        self._cache.put_many(CONTEXTUALIZED_EMBEDDINGS_NAMESPACE, to_store)
+
+    def _embed_single_doc_split(
+        self,
+        chunks: tuple[str, ...],
+    ) -> tuple[list[list[float]], int, int]:
+        try:
+            batch = self._embedder.embed_documents([chunks])
+            validated = self._validate_doc_batch([chunks], batch.document_vectors)
+            return validated[0], batch.total_tokens, 1
+        except InvalidRequestError:
+            if len(chunks) <= 1:
+                raise
+            mid = len(chunks) // 2
+            left_vecs, left_tok, left_calls = self._embed_single_doc_split(chunks[:mid])
+            right_vecs, right_tok, right_calls = self._embed_single_doc_split(chunks[mid:])
+            return left_vecs + right_vecs, left_tok + right_tok, left_calls + right_calls
+
+    def _embed_and_cache_doc_batch(
+        self,
+        batch_groups: Sequence[tuple[str, ...]],
+        vectors_by_key: dict[tuple[str, ...], list[list[float]]],
+    ) -> tuple[int, int]:
         try:
             batch = self._embedder.embed_documents(batch_groups)
             validated = self._validate_doc_batch(batch_groups, batch.document_vectors)
-            return validated, batch.total_tokens, 1
+            self._store_doc_batch(batch_groups, validated, batch.total_tokens, vectors_by_key)
+            return batch.total_tokens, 1
         except InvalidRequestError:
             if len(batch_groups) > 1:
                 mid = len(batch_groups) // 2
-                left_vecs, left_tok, left_calls = self._embed_doc_batch_with_fallback(
-                    batch_groups[:mid]
+                left_tok, left_calls = self._embed_and_cache_doc_batch(
+                    batch_groups[:mid],
+                    vectors_by_key,
                 )
-                right_vecs, right_tok, right_calls = self._embed_doc_batch_with_fallback(
-                    batch_groups[mid:]
+                right_tok, right_calls = self._embed_and_cache_doc_batch(
+                    batch_groups[mid:],
+                    vectors_by_key,
                 )
-                return left_vecs + right_vecs, left_tok + right_tok, left_calls + right_calls
+                return left_tok + right_tok, left_calls + right_calls
 
             single_doc = batch_groups[0]
             if len(single_doc) > 1:
+                # Reassemble bisected halves under the requested group key so replays avoid errors.
                 mid = len(single_doc) // 2
-                left_vecs, left_tok, left_calls = self._embed_doc_batch_with_fallback(
-                    [single_doc[:mid]]
+                left_vecs, left_tok, left_calls = self._embed_single_doc_split(single_doc[:mid])
+                right_vecs, right_tok, right_calls = self._embed_single_doc_split(single_doc[mid:])
+                total_tok = left_tok + right_tok
+                self._store_doc_batch(
+                    [single_doc],
+                    [left_vecs + right_vecs],
+                    total_tok,
+                    vectors_by_key,
                 )
-                right_vecs, right_tok, right_calls = self._embed_doc_batch_with_fallback(
-                    [single_doc[mid:]]
-                )
-                return (
-                    [left_vecs[0] + right_vecs[0]],
-                    left_tok + right_tok,
-                    left_calls + right_calls,
-                )
+                return total_tok, left_calls + right_calls
             raise
 
     def _embed_query_batch_with_fallback(
@@ -581,18 +675,12 @@ class CachedContextualizedEmbedder:
         spec = self._embedder.model_spec
         try:
             batch = self._embedder.embed_queries(batch_queries)
-            if len(batch.vectors) != len(batch_queries):
-                raise RuntimeError(
-                    f"Embedder returned {len(batch.vectors)} vectors "
-                    f"for {len(batch_queries)} queries"
-                )
-            validated: list[list[float]] = []
-            for vec in batch.vectors:
-                if len(vec) != spec.dimensions:
-                    raise RuntimeError(
-                        f"Expected vector dimension {spec.dimensions}, got {len(vec)}"
-                    )
-                validated.append([float(v) for v in vec])
+            validated = _validate_vectors(
+                batch.vectors,
+                len(batch_queries),
+                spec.dimensions,
+                "queries",
+            )
             return validated, batch.total_tokens, 1
         except InvalidRequestError:
             if len(batch_queries) > 1:
@@ -627,21 +715,9 @@ class CachedContextualizedEmbedder:
         uncached_tokens = 0
 
         for batch_groups in _pack_document_batches(missing_keys, spec, token_counter):
-            batch_vecs, batch_tokens, calls = self._embed_doc_batch_with_fallback(batch_groups)
+            batch_tokens, calls = self._embed_and_cache_doc_batch(batch_groups, vectors_by_key)
             external_calls += calls
             uncached_tokens += batch_tokens
-
-            allocated = _apportion_tokens(
-                ["".join(group) for group in batch_groups],
-                batch_tokens,
-            )
-            to_store: list[tuple[dict[str, Any], dict[str, Any]]] = []
-            for group, vecs, tok in zip(batch_groups, batch_vecs, allocated, strict=True):
-                entry = CachedDocumentVectors(vectors=vecs, tokens=tok)
-                vectors_by_key[group] = entry.vectors
-                to_store.append((contextualized_doc_cache_payload(spec, group), entry.model_dump()))
-
-            self._cache.put_many(CONTEXTUALIZED_EMBEDDINGS_NAMESPACE, to_store)
 
         final_vectors: list[list[float]] = [[] for _ in range(total_chunks)]
         for doc_group in groups:
@@ -649,21 +725,20 @@ class CachedContextualizedEmbedder:
             for flat_idx, vec in zip(doc_group.corpus_indices, doc_vecs, strict=True):
                 final_vectors[flat_idx] = vec
 
-        total_tokens = cached_tokens + uncached_tokens
-        stats = EmbeddingStats(
+        stats = _build_embedding_stats(
+            spec,
             cache_hits=cache_hits,
             cache_misses=len(missing_keys),
             external_calls=external_calls,
-            total_tokens=total_tokens,
+            cached_tokens=cached_tokens,
             uncached_tokens=uncached_tokens,
-            estimated_cost_usd=tokens_to_usd(total_tokens, spec.cost_per_million_tokens_usd),
-            actual_run_cost_usd=tokens_to_usd(uncached_tokens, spec.cost_per_million_tokens_usd),
         )
         return final_vectors, stats
 
     def embed_queries(
         self,
         queries: Sequence[str],
+        token_counter: TokenCounter | None = None,
     ) -> tuple[list[list[float]], EmbeddingStats]:
         if not queries:
             return [], EmbeddingStats()
@@ -682,8 +757,7 @@ class CachedContextualizedEmbedder:
         external_calls = 0
         uncached_tokens = 0
 
-        for start in range(0, len(missing_texts), spec.max_batch_size):
-            batch_texts = missing_texts[start : start + spec.max_batch_size]
+        for batch_texts in _pack_query_batches(missing_texts, spec, token_counter):
             batch_vecs, batch_tokens, calls = self._embed_query_batch_with_fallback(batch_texts)
             external_calls += calls
             uncached_tokens += batch_tokens
@@ -700,14 +774,12 @@ class CachedContextualizedEmbedder:
             self._cache.put_many(DENSE_EMBEDDINGS_NAMESPACE, to_store)
 
         final_vectors = [vectors_by_text[text] for text in queries]
-        total_tokens = cached_tokens + uncached_tokens
-        stats = EmbeddingStats(
+        stats = _build_embedding_stats(
+            spec,
             cache_hits=cache_hits,
             cache_misses=len(missing_texts),
             external_calls=external_calls,
-            total_tokens=total_tokens,
+            cached_tokens=cached_tokens,
             uncached_tokens=uncached_tokens,
-            estimated_cost_usd=tokens_to_usd(total_tokens, spec.cost_per_million_tokens_usd),
-            actual_run_cost_usd=tokens_to_usd(uncached_tokens, spec.cost_per_million_tokens_usd),
         )
         return final_vectors, stats
