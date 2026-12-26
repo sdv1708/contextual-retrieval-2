@@ -27,6 +27,23 @@ context_model = "gpt-6-luna"
 description = "Native document-aware Contextualized Chunk Dense Vectors via Voyage AI"
 embedding_model = "voyage-context-4"
 
+[stages.v3a]
+description = "Lexical Sparse (bm25s) & Hybrid Fusion (RRF vs. Weighted Linear)"
+dense_stage = "v2"
+sparse_encoder = "bm25s"
+fusion_strategy = "rrf"
+rrf_k = 60
+dense_weight = 0.7
+sparse_weight = 0.3
+candidate_pool_size = 50
+
+[sparse_encoders."bm25s"]
+method = "lucene"
+k1 = 1.5
+b = 0.75
+stopwords = "en"
+token_pattern = '(?u)\b\w\w+\b'
+
 [models."voyage-4"]
 provider = "voyage"
 model_id = "voyage-4"

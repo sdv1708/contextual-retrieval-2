@@ -3,16 +3,17 @@ from __future__ import annotations
 import tomllib
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from contextual_retrieval.domain import RelevanceUnitType
+from contextual_retrieval.domain import DenseStage, FusionStrategy, RelevanceUnitType
 
 DEFAULT_REGISTRY_PATH = Path("config/registry.toml")
 DistanceMetric = Literal["cosine", "dot", "euclid"]
 SliceFormat = Literal["anthropic_prechunked", "raw_documents"]
 ReasoningEffort = Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"]
+BM25Method = Literal["lucene", "robertson", "atire"]
 
 
 class PathsConfig(BaseModel):
@@ -74,12 +75,35 @@ class LLMModelSpec(BaseModel):
     tiktoken_encoding: str = "o200k_base"
 
 
+class SparseEncoderSpec(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    method: BM25Method = "lucene"
+    k1: float = Field(default=1.5, gt=0.0)
+    b: float = Field(default=0.75, ge=0.0, le=1.0)
+    stopwords: str | tuple[str, ...] | None = "en"
+    token_pattern: str = r"(?u)\b\w\w+\b"
+
+
 class StageSpec(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     description: str
     embedding_model: str
     context_model: str | None = None
+    dense_stage: DenseStage | None = None
+    sparse_encoder: str | None = None
+    fusion_strategy: FusionStrategy | None = None
+    rrf_k: int = Field(default=60, gt=0)
+    dense_weight: float = Field(default=0.7, ge=0.0)
+    sparse_weight: float = Field(default=0.3, ge=0.0)
+    candidate_pool_size: int | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def _validate_stage_spec(self) -> StageSpec:
+        if self.dense_weight + self.sparse_weight <= 0.0:
+            raise ValueError("dense_weight + sparse_weight must be positive")
+        return self
 
 
 class SliceSpec(BaseModel):
@@ -131,7 +155,27 @@ class RegistryConfig(BaseModel):
     stages: dict[str, StageSpec]
     models: dict[str, ModelSpec]
     llm_models: dict[str, LLMModelSpec] = Field(default_factory=dict)
+    sparse_encoders: dict[str, SparseEncoderSpec] = Field(default_factory=dict)
     slices: dict[str, SliceSpec]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _inherit_dense_stage_embedding_model(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        raw_stages = data.get("stages")
+        if not isinstance(raw_stages, dict):
+            return data
+        stages = {k: dict(v) if isinstance(v, dict) else v for k, v in raw_stages.items()}
+        for spec in stages.values():
+            if not isinstance(spec, dict):
+                continue
+            dense_ref = spec.get("dense_stage")
+            if dense_ref and "embedding_model" not in spec:
+                parent = stages.get(dense_ref)
+                if isinstance(parent, dict) and "embedding_model" in parent:
+                    spec["embedding_model"] = parent["embedding_model"]
+        return {**data, "stages": stages}
 
     def resolve_path(self, rel_or_abs: Path) -> Path:
         if rel_or_abs.is_absolute():
@@ -144,6 +188,9 @@ class RegistryConfig(BaseModel):
     def get_llm_model(self, name: str) -> LLMModelSpec:
         return _lookup(self.llm_models, name, "LLM model")
 
+    def get_sparse_encoder(self, name: str) -> SparseEncoderSpec:
+        return _lookup(self.sparse_encoders, name, "sparse encoder")
+
     def get_stage(self, stage_id: str) -> StageSpec:
         return _lookup(self.stages, stage_id, "stage")
 
@@ -154,14 +201,23 @@ class RegistryConfig(BaseModel):
         self,
         slice_id: str,
         relevance_unit: RelevanceUnitType,
+        *,
+        stage_id: str | None = None,
     ) -> int:
         top_k = self.defaults.top_k
         slice_spec = self.slices.get(slice_id)
         if slice_spec is not None and slice_spec.candidate_pool_size is not None:
-            return max(top_k, slice_spec.candidate_pool_size)
-        if relevance_unit == "document":
-            return max(top_k * 5, self.defaults.candidate_pool_size)
-        return max(top_k, self.defaults.candidate_pool_size)
+            limit = max(top_k, slice_spec.candidate_pool_size)
+        elif relevance_unit == "document":
+            limit = max(top_k * 5, self.defaults.candidate_pool_size)
+        else:
+            limit = max(top_k, self.defaults.candidate_pool_size)
+
+        if stage_id is not None and stage_id in self.stages:
+            stage_pool = self.stages[stage_id].candidate_pool_size
+            if stage_pool is not None:
+                limit = max(limit, stage_pool)
+        return limit
 
 
 def load_registry(path: Path | None = None) -> RegistryConfig:

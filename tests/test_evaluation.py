@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 
 from contextual_retrieval.domain import QueryRanking, RetrievedChunk
@@ -320,42 +322,52 @@ def test_evaluate_rankings_matches_official_pytrec_eval() -> None:
     assert metrics.recall_at_10 == pytest.approx(sum(s["recall_10"] for s in scores.values()) / n)
     assert metrics.mrr_at_10 == pytest.approx(sum(s["recip_rank"] for s in scores.values()) / n)
 
-    # Also verify recorded Stage V2 BRIGHT/pony run matches official pytrec_eval when present.
-    v2_reasoning = Path("results/v2_reasoning.json")
-    if v2_reasoning.exists():
-        recorded = json.loads(v2_reasoning.read_text(encoding="utf-8"))
+    # Verify recorded Stage V2 and V3a BRIGHT/pony runs match official pytrec_eval when present.
+    def _assert_recorded_matches_pytrec(
+        metrics_dict: dict[str, Any],
+        per_query_rows: list[dict[str, Any]],
+    ) -> None:
         rec_qrels = {
             row["query_id"]: {gid: 1 for gid in row["golden_relevance_units"]}
-            for row in recorded["per_query"]
+            for row in per_query_rows
         }
         rec_run = {
             row["query_id"]: {
-                doc_id: float(len(row["retrieved_relevance_units"]) - idx)
-                for idx, doc_id in enumerate(row["retrieved_relevance_units"])
+                doc_id: float(10 - idx)
+                for idx, doc_id in enumerate(row["retrieved_relevance_units"][:10])
             }
-            for row in recorded["per_query"]
+            for row in per_query_rows
         }
         rec_scores = pytrec_eval.RelevanceEvaluator(
             rec_qrels,
             {"ndcg_cut.10", "recall.1,5,10", "P.1", "success.1", "recip_rank"},
         ).evaluate(rec_run)
-        m = recorded["metrics"]
         k = len(rec_scores)
-        assert m["ndcg_at_10"] == pytest.approx(
+        assert metrics_dict["ndcg_at_10"] == pytest.approx(
             sum(s["ndcg_cut_10"] for s in rec_scores.values()) / k
         )
-        assert m["recall_at_1"] == pytest.approx(
+        assert metrics_dict["recall_at_1"] == pytest.approx(
             sum(s["recall_1"] for s in rec_scores.values()) / k
         )
-        assert m["hit_at_1"] == pytest.approx(sum(s["P_1"] for s in rec_scores.values()) / k)
-        assert m["recall_at_5"] == pytest.approx(
+        assert metrics_dict["hit_at_1"] == pytest.approx(
+            sum(s["P_1"] for s in rec_scores.values()) / k
+        )
+        assert metrics_dict["recall_at_5"] == pytest.approx(
             sum(s["recall_5"] for s in rec_scores.values()) / k
         )
-        assert m["recall_at_10"] == pytest.approx(
+        assert metrics_dict["recall_at_10"] == pytest.approx(
             sum(s["recall_10"] for s in rec_scores.values()) / k
         )
-        assert m["mrr_at_10"] == pytest.approx(
+        assert metrics_dict["mrr_at_10"] == pytest.approx(
             sum(s["recip_rank"] for s in rec_scores.values()) / k
         )
+
+    for recorded_path in (Path("results/v2_reasoning.json"), Path("results/v3a_reasoning.json")):
+        if not recorded_path.exists():
+            continue
+        recorded = json.loads(recorded_path.read_text(encoding="utf-8"))
+        _assert_recorded_matches_pytrec(recorded["metrics"], recorded["per_query"])
+        for mode_entry in recorded.get("mode_comparisons") or []:
+            _assert_recorded_matches_pytrec(mode_entry["metrics"], mode_entry["per_query"])
 
 
