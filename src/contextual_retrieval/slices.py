@@ -3,7 +3,11 @@ from __future__ import annotations
 import json
 import urllib.request
 from pathlib import Path
+from typing import Any
 
+import pyarrow.parquet as pq
+
+from contextual_retrieval.chunking import chunk_document
 from contextual_retrieval.domain import BenchmarkSlice, Chunk, Corpus, Document, Query
 from contextual_retrieval.registry import RegistryConfig, SliceSpec
 
@@ -133,6 +137,96 @@ def load_direct_codebase_slice(
     )
 
 
+def _read_tabular_rows(path: Path) -> list[dict[str, Any]]:
+    suffix = path.suffix.lower()
+    if suffix == ".parquet":
+        rows: list[dict[str, Any]] = pq.read_table(path).to_pylist()
+        return rows
+    if suffix == ".jsonl":
+        parsed: list[dict[str, Any]] = []
+        with path.open("r", encoding="utf-8") as f:
+            for line in f:
+                stripped = line.strip()
+                if stripped:
+                    parsed.append(json.loads(stripped))
+        return parsed
+    raise ValueError(f"Unsupported raw slice file format '{path.suffix}' for {path}")
+
+
+def load_raw_documents_slice(
+    corpus_path: Path,
+    queries_path: Path,
+    *,
+    slice_id: str = "reasoning",
+    name: str = "Reasoning — BRIGHT/pony (long_documents)",
+    chunk_size: int = 1600,
+    chunk_overlap: int = 200,
+) -> BenchmarkSlice:
+    if not corpus_path.exists():
+        raise FileNotFoundError(f"Corpus file not found: {corpus_path}")
+    if not queries_path.exists():
+        raise FileNotFoundError(f"Queries file not found: {queries_path}")
+
+    raw_docs = _read_tabular_rows(corpus_path)
+    documents: list[Document] = []
+    seen_doc_ids: set[str] = set()
+
+    for raw_doc in raw_docs:
+        doc_id = str(raw_doc["id"])
+        if doc_id in seen_doc_ids:
+            raise ValueError(f"Duplicate doc_id in corpus: {doc_id}")
+        seen_doc_ids.add(doc_id)
+        documents.append(
+            chunk_document(
+                doc_id,
+                str(raw_doc["content"]),
+                chunk_size=chunk_size,
+                chunk_overlap=chunk_overlap,
+            )
+        )
+
+    raw_queries = _read_tabular_rows(queries_path)
+    queries: list[Query] = []
+    seen_query_ids: set[str] = set()
+
+    for idx, raw_q in enumerate(raw_queries):
+        query_id = str(raw_q.get("id", f"q_{idx:04d}"))
+        if query_id in seen_query_ids:
+            raise ValueError(f"Duplicate query_id in queries: {query_id}")
+        seen_query_ids.add(query_id)
+
+        gold_raw = raw_q.get("gold_ids_long")
+        if not gold_raw:
+            raise ValueError(f"Query '{query_id}' has no gold_ids_long entries")
+
+        golden_units: list[str] = []
+        for raw_gold_id in gold_raw:
+            gold_id = str(raw_gold_id)
+            if gold_id not in seen_doc_ids:
+                raise ValueError(
+                    f"Golden document '{gold_id}' referenced by query '{query_id}' "
+                    "was not found in corpus"
+                )
+            if gold_id not in golden_units:
+                golden_units.append(gold_id)
+
+        queries.append(
+            Query(
+                query_id=query_id,
+                text=str(raw_q["query"]),
+                golden_relevance_units=tuple(golden_units),
+            )
+        )
+
+    return BenchmarkSlice(
+        slice_id=slice_id,
+        name=name,
+        relevance_unit="document",
+        corpus=Corpus(slice_id=slice_id, documents=tuple(documents)),
+        queries=tuple(queries),
+    )
+
+
 def load_benchmark_slice(
     registry: RegistryConfig,
     slice_id: str,
@@ -140,10 +234,11 @@ def load_benchmark_slice(
     auto_download: bool = False,
 ) -> BenchmarkSlice:
     spec = registry.get_slice(slice_id)
+    corpus_path, queries_path = _resolve_slice_paths(registry, spec)
+    if auto_download and (not corpus_path.exists() or not queries_path.exists()):
+        corpus_path, queries_path = ensure_slice_files(registry, slice_id)
+
     if spec.format == "anthropic_prechunked":
-        corpus_path, queries_path = _resolve_slice_paths(registry, spec)
-        if auto_download and (not corpus_path.exists() or not queries_path.exists()):
-            corpus_path, queries_path = ensure_slice_files(registry, slice_id)
         loaded = load_direct_codebase_slice(
             corpus_path,
             queries_path,
@@ -151,4 +246,16 @@ def load_benchmark_slice(
             name=spec.name,
         )
         return loaded.model_copy(update={"relevance_unit": spec.relevance_unit})
+
+    if spec.format == "raw_documents":
+        loaded = load_raw_documents_slice(
+            corpus_path,
+            queries_path,
+            slice_id=slice_id,
+            name=spec.name,
+            chunk_size=spec.chunk_size,
+            chunk_overlap=spec.chunk_overlap,
+        )
+        return loaded.model_copy(update={"relevance_unit": spec.relevance_unit})
+
     raise ValueError(f"Unsupported benchmark slice format '{spec.format}' for '{slice_id}'")

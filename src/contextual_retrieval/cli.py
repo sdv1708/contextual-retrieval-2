@@ -10,7 +10,7 @@ from rich.table import Table
 
 from contextual_retrieval.domain import RunResult
 from contextual_retrieval.pipeline import run_stage_v0
-from contextual_retrieval.registry import DEFAULT_REGISTRY_PATH, load_registry
+from contextual_retrieval.registry import DEFAULT_REGISTRY_PATH, RegistryConfig, load_registry
 
 app = typer.Typer(
     name="cr2",
@@ -53,6 +53,44 @@ def _print_run_summary(result: RunResult, output_path: Path) -> None:
     console.print(table)
 
 
+def _resolve_slice_ids(registry: RegistryConfig, slice_id: str | None) -> list[str]:
+    requested = slice_id or registry.defaults.slice
+    if requested.lower() == "all":
+        return list(registry.slices.keys())
+    if requested not in registry.slices:
+        available = ", ".join([*sorted(registry.slices), "all"])
+        raise typer.BadParameter(
+            f"Unknown benchmark slice '{requested}'. Available: {available}"
+        )
+    return [requested]
+
+
+def _print_multi_slice_comparison(records: list[tuple[RunResult, Path]]) -> None:
+    stage_label = records[0][0].stage.upper()
+    table = Table(title=f"Stage {stage_label} — Per-Slice Summary")
+    table.add_column("Slice", style="bold")
+    table.add_column("Unit")
+    table.add_column("NDCG@10", justify="right")
+    table.add_column("R@5", justify="right")
+    table.add_column("R@10", justify="right")
+    table.add_column("MRR@10", justify="right")
+    table.add_column("p50/p95 ms", justify="right")
+    table.add_column("Mem MB", justify="right")
+
+    for result, _ in records:
+        table.add_row(
+            result.slice_name,
+            result.relevance_unit,
+            f"{result.metrics.ndcg_at_10:.4f}",
+            f"{result.metrics.recall_at_5:.4f}",
+            f"{result.metrics.recall_at_10:.4f}",
+            f"{result.metrics.mrr_at_10:.4f}",
+            f"{result.latency.p50_ms:.2f} / {result.latency.p95_ms:.2f}",
+            f"{result.index_memory_mb:.3f}",
+        )
+    console.print(table)
+
+
 @app.command()
 def run(
     stage: Annotated[
@@ -61,7 +99,10 @@ def run(
     ] = None,
     slice_id: Annotated[
         str | None,
-        typer.Option("--slice", help="Benchmark Slice ID (defaults to registry default)."),
+        typer.Option(
+            "--slice",
+            help="Benchmark Slice ID or 'all' to run every configured slice.",
+        ),
     ] = None,
     model: Annotated[
         str | None,
@@ -90,14 +131,26 @@ def run(
     if resolved_stage != "v0":
         raise typer.BadParameter(f"Stage '{resolved_stage}' is not implemented yet. Available: v0")
 
-    result, output_path = run_stage_v0(
-        registry,
-        slice_id=slice_id,
-        model_name=model,
-        auto_download=auto_download,
-        output_path=output,
-    )
-    _print_run_summary(result, output_path)
+    slice_ids = _resolve_slice_ids(registry, slice_id)
+    if len(slice_ids) > 1 and output is not None:
+        raise typer.BadParameter(
+            "--output cannot be used with --slice all; each Benchmark Slice writes its own record."
+        )
+
+    records: list[tuple[RunResult, Path]] = []
+    for sid in slice_ids:
+        result, output_path = run_stage_v0(
+            registry,
+            slice_id=sid,
+            model_name=model,
+            auto_download=auto_download,
+            output_path=output,
+        )
+        _print_run_summary(result, output_path)
+        records.append((result, output_path))
+
+    if len(records) > 1:
+        _print_multi_slice_comparison(records)
 
 
 if __name__ == "__main__":

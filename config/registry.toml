@@ -34,3 +34,15 @@ corpus_file = "anthropic_codebase/codebase_chunks.json"
 queries_file = "anthropic_codebase/evaluation_set.jsonl"
 corpus_url = "https://raw.githubusercontent.com/anthropics/anthropic-cookbook/main/capabilities/contextual-embeddings/data/codebase_chunks.json"
 queries_url = "https://raw.githubusercontent.com/anthropics/anthropic-cookbook/main/capabilities/contextual-embeddings/data/evaluation_set.jsonl"
+
+[slices."reasoning"]
+name = "Reasoning — BRIGHT/pony (long_documents)"
+format = "raw_documents"
+relevance_unit = "document"
+corpus_file = "bright_pony/long_documents.parquet"
+queries_file = "bright_pony/examples.parquet"
+corpus_url = "https://huggingface.co/datasets/xlangai/BRIGHT/resolve/main/long_documents/pony-00000-of-00001.parquet"
+queries_url = "https://huggingface.co/datasets/xlangai/BRIGHT/resolve/main/examples/pony-00000-of-00001.parquet"
+chunk_size = 1600
+chunk_overlap = 200
+candidate_pool_size = 50

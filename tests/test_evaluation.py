@@ -1,7 +1,7 @@
 import pytest
 
-from contextual_retrieval.domain import QueryRanking
-from contextual_retrieval.evaluation import evaluate_rankings
+from contextual_retrieval.domain import QueryRanking, RetrievedChunk
+from contextual_retrieval.evaluation import evaluate_rankings, project_to_relevance_units
 
 
 def test_single_gold_hit_at_rank_one() -> None:
@@ -144,3 +144,86 @@ def test_macro_averaging_and_latency_percentiles() -> None:
     assert latency.p50_ms == pytest.approx(30.0)
     assert latency.p95_ms == pytest.approx(88.0)
     assert latency.mean_ms == pytest.approx(40.0)
+
+
+def test_project_document_collapses_multiple_chunks_by_max_score() -> None:
+    # Unsorted hits ensure ranking uses each document's maximum chunk score, not first seen.
+    hits = [
+        RetrievedChunk(chunk_id="doc_a::0", doc_id="doc_a", score=0.30),
+        RetrievedChunk(chunk_id="doc_b::0", doc_id="doc_b", score=0.80),
+        RetrievedChunk(chunk_id="doc_a::1", doc_id="doc_a", score=0.95),
+        RetrievedChunk(chunk_id="doc_a::2", doc_id="doc_a", score=0.60),
+        RetrievedChunk(chunk_id="doc_c::0", doc_id="doc_c", score=0.70),
+    ]
+
+    projected = project_to_relevance_units(hits, "document", top_k=2)
+
+    assert projected == ("doc_a", "doc_b")
+
+
+def test_project_document_breaks_equal_max_score_ties_deterministically() -> None:
+    hits_order_1 = [
+        RetrievedChunk(chunk_id="doc_c::0", doc_id="doc_c", score=0.85),
+        RetrievedChunk(chunk_id="doc_b::0", doc_id="doc_b", score=0.85),
+        RetrievedChunk(chunk_id="doc_a::0", doc_id="doc_a", score=0.20),
+        RetrievedChunk(chunk_id="doc_a::1", doc_id="doc_a", score=0.85),
+    ]
+    hits_order_2 = list(reversed(hits_order_1))
+
+    assert project_to_relevance_units(hits_order_1, "document") == ("doc_a", "doc_b", "doc_c")
+    assert project_to_relevance_units(hits_order_2, "document") == ("doc_a", "doc_b", "doc_c")
+
+
+def test_project_chunk_keeps_distinct_chunks_from_same_document() -> None:
+    hits = [
+        RetrievedChunk(chunk_id="doc_a::0", doc_id="doc_a", score=0.90),
+        RetrievedChunk(chunk_id="doc_a::1", doc_id="doc_a", score=0.75),
+        RetrievedChunk(chunk_id="doc_b::0", doc_id="doc_b", score=0.80),
+    ]
+
+    assert project_to_relevance_units(hits, "chunk", top_k=2) == ("doc_a::0", "doc_b::0")
+    assert project_to_relevance_units([], "document") == ()
+
+
+def test_project_handles_negative_scores_without_zero_floor() -> None:
+    hits = [
+        RetrievedChunk(chunk_id="doc_b::0", doc_id="doc_b", score=-0.50),
+        RetrievedChunk(chunk_id="doc_a::0", doc_id="doc_a", score=-0.10),
+        RetrievedChunk(chunk_id="doc_b::1", doc_id="doc_b", score=-0.20),
+    ]
+
+    assert project_to_relevance_units(hits, "document") == ("doc_a", "doc_b")
+
+
+def test_parent_dedup_multi_gold_query_scoring() -> None:
+    hits = [
+        RetrievedChunk(chunk_id="doc_x::0", doc_id="doc_x", score=0.92),
+        RetrievedChunk(chunk_id="doc_x::1", doc_id="doc_x", score=0.91),
+        RetrievedChunk(chunk_id="doc_x::2", doc_id="doc_x", score=0.90),
+        RetrievedChunk(chunk_id="doc_g1::0", doc_id="doc_g1", score=0.85),
+        RetrievedChunk(chunk_id="doc_g1::1", doc_id="doc_g1", score=0.70),
+        RetrievedChunk(chunk_id="doc_g2::0", doc_id="doc_g2", score=0.40),
+        RetrievedChunk(chunk_id="doc_g2::1", doc_id="doc_g2", score=0.80),
+        RetrievedChunk(chunk_id="doc_g3::0", doc_id="doc_g3", score=0.50),
+    ]
+
+    units = project_to_relevance_units(hits, "document", top_k=10)
+    assert units == ("doc_x", "doc_g1", "doc_g2", "doc_g3")
+
+    metrics, _, _ = evaluate_rankings(
+        [
+            QueryRanking(
+                query_id="q_multi",
+                retrieved_relevance_units=units,
+                golden_relevance_units=("doc_g1", "doc_g2", "doc_g3"),
+                latency_ms=4.0,
+            )
+        ]
+    )
+
+    assert metrics.recall_at_5 == pytest.approx(1.0)
+    assert metrics.recall_at_10 == pytest.approx(1.0)
+    assert metrics.mrr_at_10 == pytest.approx(0.5)
+    # Ranks 2, 3, 4 for 3 gold docs:
+    # DCG = 1/log2(3) + 1/log2(4) + 1/log2(5), IDCG = 1 + 1/log2(3) + 1/log2(4)
+    assert metrics.ndcg_at_10 == pytest.approx(0.7328286204777911)

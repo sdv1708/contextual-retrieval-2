@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from contextual_retrieval.domain import RelevanceUnitType
 
@@ -67,6 +67,18 @@ class SliceSpec(BaseModel):
     queries_file: str | None = None
     corpus_url: str | None = None
     queries_url: str | None = None
+    chunk_size: int = Field(default=1600, gt=0)
+    chunk_overlap: int = Field(default=200, ge=0)
+    candidate_pool_size: int | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def _validate_chunk_overlap(self) -> SliceSpec:
+        if self.chunk_overlap >= self.chunk_size:
+            raise ValueError(
+                f"chunk_overlap ({self.chunk_overlap}) must be less than "
+                f"chunk_size ({self.chunk_size})"
+            )
+        return self
 
 
 def _lookup[T](mapping: Mapping[str, T], key: str, kind: str) -> T:
