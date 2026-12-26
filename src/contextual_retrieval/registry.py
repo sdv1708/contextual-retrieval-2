@@ -12,6 +12,7 @@ from contextual_retrieval.domain import RelevanceUnitType
 DEFAULT_REGISTRY_PATH = Path("config/registry.toml")
 DistanceMetric = Literal["cosine", "dot", "euclid"]
 SliceFormat = Literal["anthropic_prechunked", "raw_documents"]
+ReasoningEffort = Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"]
 
 
 class PathsConfig(BaseModel):
@@ -50,11 +51,30 @@ class ModelSpec(BaseModel):
     max_retries: int = Field(default=3, ge=0)
 
 
+class LLMModelSpec(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    provider: str
+    model_id: str
+    input_cost_per_million_tokens_usd: float = Field(ge=0.0)
+    cached_input_cost_per_million_tokens_usd: float = Field(ge=0.0)
+    output_cost_per_million_tokens_usd: float = Field(ge=0.0)
+    max_output_tokens: int = Field(default=256, gt=0)
+    expected_output_tokens: int = Field(default=75, gt=0)
+    reasoning_effort: ReasoningEffort | None = None
+    prompt_cache_min_tokens: int = Field(default=1024, gt=0)
+    prompt_cache_granularity_tokens: int = Field(default=128, gt=0)
+    max_concurrency: int = Field(default=8, gt=0)
+    max_retries: int = Field(default=3, ge=0)
+    tiktoken_encoding: str = "o200k_base"
+
+
 class StageSpec(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     description: str
     embedding_model: str
+    context_model: str | None = None
 
 
 class SliceSpec(BaseModel):
@@ -105,6 +125,7 @@ class RegistryConfig(BaseModel):
     index: IndexConfig = Field(default_factory=IndexConfig)
     stages: dict[str, StageSpec]
     models: dict[str, ModelSpec]
+    llm_models: dict[str, LLMModelSpec] = Field(default_factory=dict)
     slices: dict[str, SliceSpec]
 
     def resolve_path(self, rel_or_abs: Path) -> Path:
@@ -114,6 +135,9 @@ class RegistryConfig(BaseModel):
 
     def get_model(self, name: str) -> ModelSpec:
         return _lookup(self.models, name, "model")
+
+    def get_llm_model(self, name: str) -> LLMModelSpec:
+        return _lookup(self.llm_models, name, "LLM model")
 
     def get_stage(self, stage_id: str) -> StageSpec:
         return _lookup(self.stages, stage_id, "stage")

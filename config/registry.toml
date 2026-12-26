@@ -18,6 +18,11 @@ upsert_batch_size = 128
 description = "Baseline Dense Vector retrieval on uncontextualized Chunks"
 embedding_model = "voyage-4"
 
+[stages.v1]
+description = "Anthropic LLM-prepended Contextualized Chunks with Prompt Caching"
+embedding_model = "voyage-4"
+context_model = "gpt-6-luna"
+
 [models."voyage-4"]
 provider = "voyage"
 model_id = "voyage-4"
@@ -25,6 +30,21 @@ dimensions = 1024
 cost_per_million_tokens_usd = 0.06
 max_batch_size = 64
 max_retries = 3
+
+[llm_models."gpt-6-luna"]
+provider = "openai"
+model_id = "gpt-6-luna"
+input_cost_per_million_tokens_usd = 0.10
+cached_input_cost_per_million_tokens_usd = 0.01
+output_cost_per_million_tokens_usd = 0.50
+max_output_tokens = 256
+expected_output_tokens = 75
+reasoning_effort = "none"
+prompt_cache_min_tokens = 1024
+prompt_cache_granularity_tokens = 128
+max_concurrency = 8
+max_retries = 6
+tiktoken_encoding = "o200k_base"
 
 [slices."direct-codebase"]
 name = "Direct Codebase"

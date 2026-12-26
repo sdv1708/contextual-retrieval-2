@@ -83,8 +83,53 @@ def _apportion_tokens(texts: Sequence[str], total_tokens: int) -> list[int]:
     return floors
 
 
-def _tokens_to_usd(tokens: int, cost_per_million_usd: float) -> float:
+def tokens_to_usd(tokens: int, cost_per_million_usd: float) -> float:
     return (tokens / 1_000_000.0) * cost_per_million_usd
+
+
+def dense_embedding_cache_payload(
+    spec: ModelSpec,
+    text: str,
+    input_type: InputType,
+) -> dict[str, Any]:
+    return {
+        "provider": spec.provider,
+        "model_id": spec.model_id,
+        "dimensions": spec.dimensions,
+        "input_type": input_type,
+        "text": text,
+    }
+
+
+def _partition_cached_embeddings(
+    cache: ArtifactCache,
+    spec: ModelSpec,
+    texts: Sequence[str],
+    input_type: InputType,
+) -> tuple[dict[str, CachedDenseVector], list[str]]:
+    if not texts:
+        return {}, []
+    unique_texts = list(dict.fromkeys(texts))
+    payloads = [dense_embedding_cache_payload(spec, text, input_type) for text in unique_texts]
+    cached_entries = cache.get_many(DENSE_EMBEDDINGS_NAMESPACE, payloads)
+    cached_by_text: dict[str, CachedDenseVector] = {}
+    missing: list[str] = []
+    for text, entry in zip(unique_texts, cached_entries, strict=True):
+        if entry is not None:
+            cached_by_text[text] = CachedDenseVector.model_validate(entry)
+        else:
+            missing.append(text)
+    return cached_by_text, missing
+
+
+def inspect_embedding_cache(
+    cache: ArtifactCache,
+    spec: ModelSpec,
+    texts: Sequence[str],
+    input_type: InputType,
+) -> tuple[int, list[str]]:
+    cached_by_text, missing = _partition_cached_embeddings(cache, spec, texts, input_type)
+    return len(cached_by_text), missing
 
 
 class CachedDenseEmbedder:
@@ -97,14 +142,7 @@ class CachedDenseEmbedder:
         return self._embedder.model_spec
 
     def _payload(self, text: str, input_type: InputType) -> dict[str, Any]:
-        spec = self._embedder.model_spec
-        return {
-            "provider": spec.provider,
-            "model_id": spec.model_id,
-            "dimensions": spec.dimensions,
-            "input_type": input_type,
-            "text": text,
-        }
+        return dense_embedding_cache_payload(self._embedder.model_spec, text, input_type)
 
     def embed_texts(
         self,
@@ -115,23 +153,15 @@ class CachedDenseEmbedder:
             return [], EmbeddingStats()
 
         spec = self._embedder.model_spec
-        unique_texts = list(dict.fromkeys(texts))
-        payloads = [self._payload(text, input_type) for text in unique_texts]
-        cached_entries = self._cache.get_many(DENSE_EMBEDDINGS_NAMESPACE, payloads)
-
-        vectors_by_text: dict[str, list[float]] = {}
-        missing_texts: list[str] = []
-        cache_hits = 0
-        cached_tokens = 0
-
-        for text, raw_entry in zip(unique_texts, cached_entries, strict=True):
-            if raw_entry is not None:
-                parsed = CachedDenseVector.model_validate(raw_entry)
-                vectors_by_text[text] = parsed.vector
-                cached_tokens += parsed.tokens
-                cache_hits += 1
-            else:
-                missing_texts.append(text)
+        cached_by_text, missing_texts = _partition_cached_embeddings(
+            self._cache,
+            spec,
+            texts,
+            input_type,
+        )
+        vectors_by_text = {text: entry.vector for text, entry in cached_by_text.items()}
+        cache_hits = len(cached_by_text)
+        cached_tokens = sum(entry.tokens for entry in cached_by_text.values())
 
         external_calls = 0
         uncached_tokens = 0
@@ -170,7 +200,7 @@ class CachedDenseEmbedder:
             external_calls=external_calls,
             total_tokens=total_tokens,
             uncached_tokens=uncached_tokens,
-            estimated_cost_usd=_tokens_to_usd(total_tokens, spec.cost_per_million_tokens_usd),
-            actual_run_cost_usd=_tokens_to_usd(uncached_tokens, spec.cost_per_million_tokens_usd),
+            estimated_cost_usd=tokens_to_usd(total_tokens, spec.cost_per_million_tokens_usd),
+            actual_run_cost_usd=tokens_to_usd(uncached_tokens, spec.cost_per_million_tokens_usd),
         )
         return final_vectors, stats

@@ -123,6 +123,72 @@ class QueryEvaluation(BaseModel):
     latency_ms: float
 
 
+class ContextGenerationResult(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    context: str
+    input_tokens: int
+    cached_input_tokens: int
+    output_tokens: int
+
+
+class ContextStats(BaseModel):
+    model_id: str
+    cache_hits: int = 0
+    cache_misses: int = 0
+    external_calls: int = 0
+    prompt_cache_hit_calls: int = 0
+    total_input_tokens: int = 0
+    cached_input_tokens: int = 0
+    uncached_input_tokens: int = 0
+    output_tokens: int = 0
+    estimated_cost_usd: float = 0.0
+    actual_run_cost_usd: float = 0.0
+
+
+class IngestionStats(BaseModel):
+    context_latency_s: float = 0.0
+    embedding_latency_s: float = 0.0
+    indexing_latency_s: float = 0.0
+    total_latency_s: float = 0.0
+    estimated_cost_usd: float = 0.0
+    actual_run_cost_usd: float = 0.0
+
+
+class MetricLift(BaseModel):
+    baseline_stage: str
+    ndcg_at_10_delta: float
+    recall_at_5_delta: float
+    recall_at_10_delta: float
+    mrr_at_10_delta: float
+
+
+class StageV1CostEstimate(BaseModel):
+    slice_id: str
+    slice_name: str
+    context_model: str
+    embedding_model: str
+    total_documents: int
+    total_chunks: int
+    unique_context_pairs: int
+    llm_cache_hits: int
+    llm_cache_misses: int
+    projected_prompt_cache_hits: int
+    llm_uncached_input_tokens: int
+    llm_cached_input_tokens: int
+    llm_projected_output_tokens: int
+    embedding_cache_hits: int
+    embedding_cache_misses: int
+    embedding_uncached_tokens: int
+    projected_llm_cost_usd: float
+    projected_embedding_cost_usd: float
+    projected_total_cost_usd: float
+
+    @property
+    def has_paid_work(self) -> bool:
+        return self.llm_cache_misses > 0 or self.embedding_cache_misses > 0
+
+
 class RunResult(BaseModel):
     stage: str
     slice_id: str
@@ -141,4 +207,8 @@ class RunResult(BaseModel):
     estimated_api_cost_usd: float
     actual_run_cost_usd: float
     timestamp_utc: str
+    context_model: str | None = None
+    context_stats: ContextStats | None = None
+    ingestion: IngestionStats | None = None
+    lift_vs_baseline: MetricLift | None = None
     per_query: list[QueryEvaluation] = Field(default_factory=list)
