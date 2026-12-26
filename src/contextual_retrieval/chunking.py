@@ -5,12 +5,11 @@ from contextual_retrieval.domain import Chunk, Document
 _SPLIT_SEPARATORS: tuple[str, ...] = ("\n\n", "\n", " ")
 
 
-def _find_split_boundary(text: str, start: int, end: int, min_advance: int) -> int | None:
-    search_start = start + min_advance
-    if search_start >= end:
+def _find_split_boundary(text: str, min_pos: int, end: int) -> int | None:
+    if min_pos >= end:
         return None
     for sep in _SPLIT_SEPARATORS:
-        idx = text.rfind(sep, search_start, end)
+        idx = text.rfind(sep, min_pos, end)
         if idx != -1:
             return idx
     return None
@@ -50,6 +49,7 @@ def chunk_document(
 
     pieces: list[str] = []
     start = 0
+    prev_end = 0
     n = len(text)
     min_advance = chunk_overlap + 1
 
@@ -61,7 +61,9 @@ def chunk_document(
 
         end = min(start + chunk_size, n)
         if end < n:
-            split_at = _find_split_boundary(text, start, end, min_advance)
+            # Always advance past prev_end so a chunk never becomes a subset of the prior chunk.
+            min_pos = max(start + min_advance, prev_end + 1)
+            split_at = _find_split_boundary(text, min_pos, end)
             if split_at is not None:
                 end = split_at
 
@@ -71,6 +73,9 @@ def chunk_document(
 
         if end >= n:
             break
+        prev_end = end
+        while prev_end < n and text[prev_end].isspace():
+            prev_end += 1
         start = _next_window_start(text, start, end, chunk_overlap)
 
     chunks = tuple(

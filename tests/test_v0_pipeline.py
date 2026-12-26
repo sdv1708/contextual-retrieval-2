@@ -23,7 +23,29 @@ from contextual_retrieval.pipeline import run_stage_v0
 from contextual_retrieval.registry import ModelSpec, RegistryConfig, load_registry
 
 
-class OrthogonalFakeEmbedder:
+class MappingFakeEmbedder:
+    def __init__(
+        self,
+        model_spec: ModelSpec,
+        vectors: dict[str, list[float]],
+        *,
+        tokens_per_text: int = 100,
+    ) -> None:
+        self.model_spec = model_spec
+        self._vectors = vectors
+        self._tokens_per_text = tokens_per_text
+        self.calls: list[tuple[list[str], InputType]] = []
+
+    def embed(self, texts: Sequence[str], input_type: InputType) -> EmbeddingBatch:
+        batch = list(texts)
+        self.calls.append((batch, input_type))
+        return EmbeddingBatch(
+            vectors=[self._vectors[text] for text in batch],
+            total_tokens=len(batch) * self._tokens_per_text,
+        )
+
+
+class OrthogonalFakeEmbedder(MappingFakeEmbedder):
     _VECTORS: dict[str, list[float]] = {
         "chunk_alpha": [1.0, 0.0, 0.0, 0.0],
         "chunk_beta": [0.0, 1.0, 0.0, 0.0],
@@ -35,14 +57,7 @@ class OrthogonalFakeEmbedder:
     }
 
     def __init__(self, model_spec: ModelSpec) -> None:
-        self.model_spec = model_spec
-        self.calls: list[tuple[list[str], InputType]] = []
-
-    def embed(self, texts: Sequence[str], input_type: InputType) -> EmbeddingBatch:
-        batch = list(texts)
-        self.calls.append((batch, input_type))
-        vectors = [self._VECTORS[text] for text in batch]
-        return EmbeddingBatch(vectors=vectors, total_tokens=len(batch) * 100)
+        super().__init__(model_spec, self._VECTORS, tokens_per_text=100)
 
 
 def _fixture_registry_and_files(tmp_path: Path) -> RegistryConfig:
@@ -249,27 +264,11 @@ def test_default_project_registry_loads_configured_models_and_slices() -> None:
         registry.get_model("nonexistent-model")
 
 
-class MappingFakeEmbedder:
-    def __init__(self, model_spec: ModelSpec, vectors: dict[str, list[float]]) -> None:
-        self.model_spec = model_spec
-        self._vectors = vectors
-        self.calls: list[tuple[list[str], InputType]] = []
-
-    def embed(self, texts: Sequence[str], input_type: InputType) -> EmbeddingBatch:
-        batch = list(texts)
-        self.calls.append((batch, input_type))
-        return EmbeddingBatch(
-            vectors=[self._vectors[text] for text in batch],
-            total_tokens=len(batch) * 50,
-        )
-
-
 def test_stage_v0_document_slice_dedups_and_expands_fetch_for_ten_unique_docs(
     tmp_path: Path,
 ) -> None:
     registry = _fixture_registry_and_files(tmp_path)
-    # Configure candidate_pool_size=12 so initial fetch of 12 chunks from doc_00 (18 chunks)
-    # must adaptively expand to guarantee 10 distinct parent Documents.
+    # candidate_pool_size=12 with 18 top-scoring chunks on doc_00 forces adaptive expansion.
     registry = registry.model_copy(
         update={
             "slices": {
@@ -287,8 +286,6 @@ def test_stage_v0_document_slice_dedups_and_expands_fetch_for_ten_unique_docs(
     )
     model_spec = registry.get_model("fixture-embed")
 
-    # doc_00 has 18 chunks scoring higher than all other docs so an initial limit of 10-12
-    # chunks cannot yield 10 unique documents without adaptive expansion.
     vectors: dict[str, list[float]] = {"q_reasoning": [1.0, 0.0, 0.0, 0.0]}
     documents: list[Document] = []
 

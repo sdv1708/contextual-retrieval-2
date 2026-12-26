@@ -5,7 +5,11 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from contextual_retrieval.slices import load_direct_codebase_slice, load_raw_documents_slice
+from contextual_retrieval.registry import SliceSpec
+from contextual_retrieval.slices import (
+    load_bright_long_documents_slice,
+    load_direct_codebase_slice,
+)
 
 
 def _write_fixture_slice_files(tmp_path: Path) -> tuple[Path, Path]:
@@ -145,7 +149,7 @@ def test_load_raw_documents_slice_parquet_chunks_and_resolves_gold_docs(tmp_path
         queries_path,
     )
 
-    loaded = load_raw_documents_slice(
+    loaded = load_bright_long_documents_slice(
         corpus_path,
         queries_path,
         chunk_size=220,
@@ -189,7 +193,7 @@ def test_load_raw_documents_slice_jsonl_and_validation_errors(tmp_path: Path) ->
     )
 
     with pytest.raises(ValueError, match="Golden document"):
-        load_raw_documents_slice(corpus_path, queries_path)
+        load_bright_long_documents_slice(corpus_path, queries_path)
 
     corpus_path.write_text(
         "\n".join(
@@ -207,7 +211,14 @@ def test_load_raw_documents_slice_jsonl_and_validation_errors(tmp_path: Path) ->
     )
 
     with pytest.raises(ValueError, match="Duplicate doc_id"):
-        load_raw_documents_slice(corpus_path, queries_path)
+        load_bright_long_documents_slice(corpus_path, queries_path)
+
+
+def test_slice_spec_rejects_mismatched_format_and_relevance_unit() -> None:
+    with pytest.raises(ValueError, match="relevance_unit"):
+        SliceSpec(name="Bad", format="raw_documents", relevance_unit="chunk")
+    with pytest.raises(ValueError, match="relevance_unit"):
+        SliceSpec(name="Bad", format="anthropic_prechunked", relevance_unit="document")
 
 
 def test_load_real_bright_pony_slice_when_downloaded() -> None:
@@ -216,7 +227,7 @@ def test_load_real_bright_pony_slice_when_downloaded() -> None:
     if not (corpus_path.exists() and queries_path.exists()):
         pytest.skip("Real BRIGHT/pony slice files not downloaded locally")
 
-    loaded = load_raw_documents_slice(corpus_path, queries_path)
+    loaded = load_bright_long_documents_slice(corpus_path, queries_path)
 
     assert loaded.relevance_unit == "document"
     assert len(loaded.corpus.documents) == 577

@@ -51,6 +51,23 @@ def ensure_slice_files(
     return corpus_path, queries_path
 
 
+def _require_slice_files(corpus_path: Path, queries_path: Path) -> None:
+    if not corpus_path.exists():
+        raise FileNotFoundError(f"Corpus file not found: {corpus_path}")
+    if not queries_path.exists():
+        raise FileNotFoundError(f"Queries file not found: {queries_path}")
+
+
+def _read_jsonl(path: Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    with path.open("r", encoding="utf-8") as f:
+        for line in f:
+            stripped = line.strip()
+            if stripped:
+                rows.append(json.loads(stripped))
+    return rows
+
+
 def load_direct_codebase_slice(
     corpus_path: Path,
     queries_path: Path,
@@ -58,10 +75,7 @@ def load_direct_codebase_slice(
     slice_id: str = "direct-codebase",
     name: str = "Direct Codebase",
 ) -> BenchmarkSlice:
-    if not corpus_path.exists():
-        raise FileNotFoundError(f"Corpus file not found: {corpus_path}")
-    if not queries_path.exists():
-        raise FileNotFoundError(f"Queries file not found: {queries_path}")
+    _require_slice_files(corpus_path, queries_path)
 
     with corpus_path.open("r", encoding="utf-8") as f:
         raw_docs = json.load(f)
@@ -103,30 +117,25 @@ def load_direct_codebase_slice(
         )
 
     queries: list[Query] = []
-    with queries_path.open("r", encoding="utf-8") as f:
-        for idx, line in enumerate(f):
-            stripped = line.strip()
-            if not stripped:
-                continue
-            raw_q = json.loads(stripped)
-            golden_units: list[str] = []
-            for pair in raw_q["golden_chunk_uuids"]:
-                key = (str(pair[0]), int(pair[1]))
-                if key not in chunk_lookup:
-                    raise ValueError(
-                        f"Golden chunk {key} referenced by query #{idx} was not found in corpus"
-                    )
-                resolved_id = chunk_lookup[key]
-                if resolved_id not in golden_units:
-                    golden_units.append(resolved_id)
-
-            queries.append(
-                Query(
-                    query_id=f"q_{idx:04d}",
-                    text=str(raw_q["query"]),
-                    golden_relevance_units=tuple(golden_units),
+    for idx, raw_q in enumerate(_read_jsonl(queries_path)):
+        golden_units: list[str] = []
+        for pair in raw_q["golden_chunk_uuids"]:
+            key = (str(pair[0]), int(pair[1]))
+            if key not in chunk_lookup:
+                raise ValueError(
+                    f"Golden chunk {key} referenced by query #{idx} was not found in corpus"
                 )
+            resolved_id = chunk_lookup[key]
+            if resolved_id not in golden_units:
+                golden_units.append(resolved_id)
+
+        queries.append(
+            Query(
+                query_id=f"q_{idx:04d}",
+                text=str(raw_q["query"]),
+                golden_relevance_units=tuple(golden_units),
             )
+        )
 
     return BenchmarkSlice(
         slice_id=slice_id,
@@ -143,17 +152,11 @@ def _read_tabular_rows(path: Path) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = pq.read_table(path).to_pylist()
         return rows
     if suffix == ".jsonl":
-        parsed: list[dict[str, Any]] = []
-        with path.open("r", encoding="utf-8") as f:
-            for line in f:
-                stripped = line.strip()
-                if stripped:
-                    parsed.append(json.loads(stripped))
-        return parsed
+        return _read_jsonl(path)
     raise ValueError(f"Unsupported raw slice file format '{path.suffix}' for {path}")
 
 
-def load_raw_documents_slice(
+def load_bright_long_documents_slice(
     corpus_path: Path,
     queries_path: Path,
     *,
@@ -162,10 +165,7 @@ def load_raw_documents_slice(
     chunk_size: int = 1600,
     chunk_overlap: int = 200,
 ) -> BenchmarkSlice:
-    if not corpus_path.exists():
-        raise FileNotFoundError(f"Corpus file not found: {corpus_path}")
-    if not queries_path.exists():
-        raise FileNotFoundError(f"Queries file not found: {queries_path}")
+    _require_slice_files(corpus_path, queries_path)
 
     raw_docs = _read_tabular_rows(corpus_path)
     documents: list[Document] = []
@@ -239,16 +239,15 @@ def load_benchmark_slice(
         corpus_path, queries_path = ensure_slice_files(registry, slice_id)
 
     if spec.format == "anthropic_prechunked":
-        loaded = load_direct_codebase_slice(
+        return load_direct_codebase_slice(
             corpus_path,
             queries_path,
             slice_id=slice_id,
             name=spec.name,
         )
-        return loaded.model_copy(update={"relevance_unit": spec.relevance_unit})
 
     if spec.format == "raw_documents":
-        loaded = load_raw_documents_slice(
+        return load_bright_long_documents_slice(
             corpus_path,
             queries_path,
             slice_id=slice_id,
@@ -256,6 +255,5 @@ def load_benchmark_slice(
             chunk_size=spec.chunk_size,
             chunk_overlap=spec.chunk_overlap,
         )
-        return loaded.model_copy(update={"relevance_unit": spec.relevance_unit})
 
     raise ValueError(f"Unsupported benchmark slice format '{spec.format}' for '{slice_id}'")

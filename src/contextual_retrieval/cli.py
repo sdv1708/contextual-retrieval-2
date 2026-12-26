@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Annotated
 
@@ -65,8 +66,8 @@ def _resolve_slice_ids(registry: RegistryConfig, slice_id: str | None) -> list[s
     return [requested]
 
 
-def _print_multi_slice_comparison(records: list[tuple[RunResult, Path]]) -> None:
-    stage_label = records[0][0].stage.upper()
+def _print_multi_slice_comparison(results: Sequence[RunResult]) -> None:
+    stage_label = results[0].stage.upper()
     table = Table(title=f"Stage {stage_label} — Per-Slice Summary")
     table.add_column("Slice", style="bold")
     table.add_column("Unit")
@@ -77,7 +78,7 @@ def _print_multi_slice_comparison(records: list[tuple[RunResult, Path]]) -> None
     table.add_column("p50/p95 ms", justify="right")
     table.add_column("Mem MB", justify="right")
 
-    for result, _ in records:
+    for result in results:
         table.add_row(
             result.slice_name,
             result.relevance_unit,
@@ -137,7 +138,7 @@ def run(
             "--output cannot be used with --slice all; each Benchmark Slice writes its own record."
         )
 
-    records: list[tuple[RunResult, Path]] = []
+    results: list[RunResult] = []
     for sid in slice_ids:
         result, output_path = run_stage_v0(
             registry,
@@ -147,10 +148,10 @@ def run(
             output_path=output,
         )
         _print_run_summary(result, output_path)
-        records.append((result, output_path))
+        results.append(result)
 
-    if len(records) > 1:
-        _print_multi_slice_comparison(records)
+    if len(results) > 1:
+        _print_multi_slice_comparison(results)
 
 
 if __name__ == "__main__":

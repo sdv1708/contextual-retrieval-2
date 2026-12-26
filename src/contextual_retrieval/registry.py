@@ -72,11 +72,19 @@ class SliceSpec(BaseModel):
     candidate_pool_size: int | None = Field(default=None, gt=0)
 
     @model_validator(mode="after")
-    def _validate_chunk_overlap(self) -> SliceSpec:
+    def _validate_slice_spec(self) -> SliceSpec:
         if self.chunk_overlap >= self.chunk_size:
             raise ValueError(
                 f"chunk_overlap ({self.chunk_overlap}) must be less than "
                 f"chunk_size ({self.chunk_size})"
+            )
+        expected_unit: RelevanceUnitType = (
+            "document" if self.format == "raw_documents" else "chunk"
+        )
+        if self.relevance_unit != expected_unit:
+            raise ValueError(
+                f"Slice format '{self.format}' requires relevance_unit='{expected_unit}', "
+                f"got '{self.relevance_unit}'"
             )
         return self
 
@@ -112,6 +120,19 @@ class RegistryConfig(BaseModel):
 
     def get_slice(self, slice_id: str) -> SliceSpec:
         return _lookup(self.slices, slice_id, "benchmark slice")
+
+    def initial_candidate_limit(
+        self,
+        slice_id: str,
+        relevance_unit: RelevanceUnitType,
+    ) -> int:
+        top_k = self.defaults.top_k
+        slice_spec = self.slices.get(slice_id)
+        if slice_spec is not None and slice_spec.candidate_pool_size is not None:
+            return max(top_k, slice_spec.candidate_pool_size)
+        if relevance_unit == "document":
+            return max(top_k * 5, self.defaults.candidate_pool_size)
+        return max(top_k, self.defaults.candidate_pool_size)
 
 
 def load_registry(path: Path | None = None) -> RegistryConfig:

@@ -28,20 +28,6 @@ def _sanitize_identifier(raw: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]+", "_", raw).strip("_")
 
 
-def _initial_candidate_limit(
-    registry: RegistryConfig,
-    slice_id: str,
-    relevance_unit: RelevanceUnitType,
-    top_k: int,
-) -> int:
-    slice_spec = registry.slices.get(slice_id)
-    if slice_spec is not None and slice_spec.candidate_pool_size is not None:
-        return max(top_k, slice_spec.candidate_pool_size)
-    if relevance_unit == "document":
-        return max(top_k * 5, registry.defaults.candidate_pool_size)
-    return max(top_k, registry.defaults.candidate_pool_size)
-
-
 def _search_dense_candidates(
     index: QdrantLocalIndex,
     collection_name: str,
@@ -60,11 +46,11 @@ def _search_dense_candidates(
         return index.search_dense(collection_name, query_vec, limit=limit)
 
     # Expand pre-deduplication candidate fetch until at least top_k unique parent Documents appear.
-    target_docs = min(top_k, indexed_documents)
+    required_docs = min(top_k, indexed_documents)
     while True:
         hits = index.search_dense(collection_name, query_vec, limit=limit)
         distinct_docs = {hit.doc_id for hit in hits}
-        if len(distinct_docs) >= target_docs or len(hits) < limit or limit >= total_chunks:
+        if len(distinct_docs) >= required_docs or len(hits) < limit or limit >= total_chunks:
             return hits
         limit = min(limit * 2, total_chunks)
 
@@ -94,11 +80,9 @@ def run_stage_v0(
         resolved_slice_id,
         auto_download=auto_download,
     )
-    initial_limit = _initial_candidate_limit(
-        registry,
+    initial_limit = registry.initial_candidate_limit(
         loaded_slice.slice_id,
         loaded_slice.relevance_unit,
-        top_k,
     )
 
     chunks = loaded_slice.corpus.chunks
@@ -152,11 +136,10 @@ def run_stage_v0(
                 total_chunks=len(chunks),
                 indexed_documents=indexed_documents,
             )
-            retrieved_units = project_to_relevance_units(
-                hits,
-                loaded_slice.relevance_unit,
-                top_k=top_k,
-            )
+            if loaded_slice.relevance_unit == "document":
+                retrieved_units = project_to_relevance_units(hits, "document", top_k=top_k)
+            else:
+                retrieved_units = tuple(hit.chunk_id for hit in hits[:top_k])
             latency_ms = (time.perf_counter() - t0) * 1000.0
             rankings.append(
                 QueryRanking(

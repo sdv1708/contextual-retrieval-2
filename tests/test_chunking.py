@@ -58,6 +58,16 @@ def test_empty_or_whitespace_document_produces_no_chunks() -> None:
     assert doc.chunks == ()
 
 
+def test_short_prefix_before_paragraph_break_never_emits_duplicate_subset() -> None:
+    tail_block = "".join(f"{i:04d}" for i in range(500))
+    content = ("x" * 210) + "\n\n" + tail_block
+    doc = chunk_document("Pony/edge.txt", content, chunk_size=1600, chunk_overlap=200)
+
+    assert len(doc.chunks) == 3
+    for prev_chunk, next_chunk in zip(doc.chunks, doc.chunks[1:], strict=False):
+        assert next_chunk.content not in prev_chunk.content
+
+
 def test_invalid_chunk_parameters_raise_value_error() -> None:
     with pytest.raises(ValueError, match="chunk_size"):
         chunk_document("doc", "hello", chunk_size=0, chunk_overlap=0)
