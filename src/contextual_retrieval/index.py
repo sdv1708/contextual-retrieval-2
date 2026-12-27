@@ -98,10 +98,13 @@ def measure_collection_memory_mb(storage_dir: Path, collection_name: str) -> flo
 
 
 class QdrantLocalIndex:
-    def __init__(self, storage_dir: Path) -> None:
+    def __init__(self, storage_dir: Path | None = None) -> None:
         self.storage_dir = storage_dir
-        self.storage_dir.mkdir(parents=True, exist_ok=True)
-        self._client = QdrantClient(path=str(self.storage_dir))
+        if self.storage_dir is None:
+            self._client = QdrantClient(":memory:")
+        else:
+            self.storage_dir.mkdir(parents=True, exist_ok=True)
+            self._client = QdrantClient(path=str(self.storage_dir))
         self._compressed_stores: dict[str, CompressedDenseStore] = {}
         self._pending_compression: dict[str, CompressionConfig] = {}
 
@@ -123,7 +126,9 @@ class QdrantLocalIndex:
         self._pending_compression.clear()
         self._client.close()
 
-    def _collection_dir(self, collection_name: str) -> Path:
+    def _collection_dir(self, collection_name: str) -> Path | None:
+        if self.storage_dir is None:
+            return None
         return self.storage_dir / "collection" / collection_name
 
     def _close_compressed(self, collection_name: str) -> None:
@@ -142,6 +147,8 @@ class QdrantLocalIndex:
         sparse_idf: bool = False,
         compression: CompressionConfig | None = None,
     ) -> None:
+        if compression is not None and self.storage_dir is None:
+            raise ValueError("Compressed collections require a persistent storage_dir")
         if compression is not None and distance != "cosine":
             raise ValueError(
                 f"Compressed dense collections require distance='cosine', got '{distance}'"
@@ -162,8 +169,9 @@ class QdrantLocalIndex:
             self._client.delete_collection(collection_name)
 
         collection_dir = self._collection_dir(collection_name)
-        for fname in (COMPRESSED_VECTORS_FILE, RESCORE_VECTORS_FILE, COMPRESSION_META_FILE):
-            (collection_dir / fname).unlink(missing_ok=True)
+        if collection_dir is not None:
+            for fname in (COMPRESSED_VECTORS_FILE, RESCORE_VECTORS_FILE, COMPRESSION_META_FILE):
+                (collection_dir / fname).unlink(missing_ok=True)
 
         sparse_cfg: dict[str, SparseVectorParams] | None = (
             {
@@ -184,7 +192,7 @@ class QdrantLocalIndex:
                     vectors_config={},
                     sparse_vectors_config=sparse_cfg,
                 )
-            else:
+            elif collection_dir is not None:
                 collection_dir.mkdir(parents=True, exist_ok=True)
             self._pending_compression[collection_name] = compression
             return
@@ -220,11 +228,14 @@ class QdrantLocalIndex:
             )
 
         compression = self._pending_compression.get(collection_name)
+        collection_dir = self._collection_dir(collection_name)
         if compression is not None:
             if vectors is None:
                 raise ValueError("Compressed collection requires dense vectors in index_chunks")
+            if collection_dir is None:
+                raise ValueError("Compressed collections require a persistent storage_dir")
             store = CompressedDenseStore.build(
-                self._collection_dir(collection_name),
+                collection_dir,
                 chunks,
                 vectors,
                 compression,
@@ -236,7 +247,10 @@ class QdrantLocalIndex:
             vectors = None
         elif (
             collection_name in self._compressed_stores
-            or (self._collection_dir(collection_name) / COMPRESSION_META_FILE).exists()
+            or (
+                collection_dir is not None
+                and (collection_dir / COMPRESSION_META_FILE).exists()
+            )
         ):
             raise ValueError(
                 f"Compressed collection '{collection_name}' is already indexed; "
@@ -275,7 +289,7 @@ class QdrantLocalIndex:
         if store is not None:
             return store
         collection_dir = self._collection_dir(collection_name)
-        if (collection_dir / COMPRESSION_META_FILE).exists():
+        if collection_dir is not None and (collection_dir / COMPRESSION_META_FILE).exists():
             store = CompressedDenseStore.load(collection_dir)
             self._compressed_stores[collection_name] = store
             return store

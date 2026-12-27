@@ -20,6 +20,7 @@ SliceFormat = Literal["anthropic_prechunked", "raw_documents"]
 ReasoningEffort = Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"]
 BM25Method = Literal["lucene", "robertson", "atire"]
 SparseEncoderProvider = Literal["bm25s", "fastembed"]
+RerankerProvider = Literal["voyage"]
 
 
 class PathsConfig(BaseModel):
@@ -113,6 +114,21 @@ class SparseEncoderSpec(BaseModel):
         return params
 
 
+class RerankerSpec(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    provider: RerankerProvider
+    model_id: str
+    cost_per_million_tokens_usd: float = Field(ge=0.0)
+    max_documents: int = Field(default=1000, gt=0)
+    max_tokens_per_request: int = Field(default=600_000, gt=0)
+    max_tokens_per_pair: int = Field(default=32_000, gt=0)
+    max_query_tokens: int = Field(default=8_000, gt=0)
+    truncation: bool = True
+    max_retries: int = Field(default=3, ge=0)
+    tiktoken_encoding: str = "o200k_base"
+
+
 class StageSpec(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -131,6 +147,8 @@ class StageSpec(BaseModel):
     rescore_modes: tuple[bool, ...] = ()
     oversampling: float = Field(default=3.0, ge=1.0)
     scalar_quantile: float = Field(default=0.99, gt=0.5, le=1.0)
+    reranker_model: str | None = None
+    rerank_pool_depths: tuple[int, ...] | None = None
 
     @model_validator(mode="after")
     def _validate_stage_spec(self) -> StageSpec:
@@ -138,6 +156,11 @@ class StageSpec(BaseModel):
             raise ValueError("dense_weight + sparse_weight must be positive")
         if any(dim <= 0 for dim in self.matryoshka_dimensions):
             raise ValueError("matryoshka_dimensions must contain positive integers")
+        if self.rerank_pool_depths is not None:
+            if not self.rerank_pool_depths:
+                raise ValueError("rerank_pool_depths must not be empty")
+            if any(depth <= 0 for depth in self.rerank_pool_depths):
+                raise ValueError("rerank_pool_depths entries must be positive")
         return self
 
 
@@ -191,6 +214,7 @@ class RegistryConfig(BaseModel):
     models: dict[str, ModelSpec]
     llm_models: dict[str, LLMModelSpec] = Field(default_factory=dict)
     sparse_encoders: dict[str, SparseEncoderSpec] = Field(default_factory=dict)
+    rerankers: dict[str, RerankerSpec] = Field(default_factory=dict)
     slices: dict[str, SliceSpec]
 
     @model_validator(mode="before")
@@ -225,6 +249,9 @@ class RegistryConfig(BaseModel):
 
     def get_sparse_encoder(self, name: str) -> SparseEncoderSpec:
         return _lookup(self.sparse_encoders, name, "sparse encoder")
+
+    def get_reranker(self, name: str) -> RerankerSpec:
+        return _lookup(self.rerankers, name, "reranker")
 
     def get_stage(self, stage_id: str) -> StageSpec:
         return _lookup(self.stages, stage_id, "stage")

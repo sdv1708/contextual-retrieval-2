@@ -38,6 +38,8 @@ from contextual_retrieval.domain import (
     QueryEvaluation,
     QueryRanking,
     RelevanceUnitType,
+    RerankDepthCostEstimate,
+    RerankStats,
     RetrievalMetrics,
     RetrievalMode,
     RetrievedChunk,
@@ -46,6 +48,7 @@ from contextual_retrieval.domain import (
     SparseVectorData,
     StageV1CostEstimate,
     StageV2CostEstimate,
+    StageV4aCostEstimate,
     StorageFootprint,
 )
 from contextual_retrieval.embeddings import (
@@ -60,7 +63,11 @@ from contextual_retrieval.embeddings import (
     inspect_embedding_cache,
     tokens_to_usd,
 )
-from contextual_retrieval.evaluation import evaluate_rankings, project_to_relevance_units
+from contextual_retrieval.evaluation import (
+    compute_latency_metrics,
+    evaluate_rankings,
+    project_to_relevance_units,
+)
 from contextual_retrieval.fusion import fuse_candidates
 from contextual_retrieval.index import (
     QdrantLocalIndex,
@@ -72,7 +79,18 @@ from contextual_retrieval.registry import (
     LLMModelSpec,
     ModelSpec,
     RegistryConfig,
+    RerankerSpec,
     SparseEncoderSpec,
+)
+from contextual_retrieval.reranker import (
+    RERANK_NAMESPACE,
+    CachedReranker,
+    Reranker,
+    capped_pair_tokens,
+    create_reranker,
+    estimate_rerank_tokens,
+    inspect_rerank_cache,
+    rerank_cache_payload,
 )
 from contextual_retrieval.slices import load_benchmark_slice
 from contextual_retrieval.sparse import (
@@ -908,10 +926,22 @@ class _ResolvedHybridConfig:
     bm25s_spec: SparseEncoderSpec | None = None
 
 
-def validate_hybrid_stage_options(
+@dataclass(frozen=True)
+class _CommonHybridFields:
+    dense_stage: DenseStage
+    sparse_encoder_name: str
+    sparse_spec: SparseEncoderSpec
+    rrf_config: FusionConfig
+    linear_config: FusionConfig
+    primary_fusion: FusionConfig
+    suffix_parts: list[str]
+
+
+def _resolve_common_hybrid_fields(
     registry: RegistryConfig,
-    stage_id: HybridStageId,
+    stage_id: str,
     *,
+    default_sparse_fallback: str,
     dense_stage: str | None = None,
     sparse_encoder_name: str | None = None,
     fusion_strategy: FusionStrategy | None = None,
@@ -920,27 +950,15 @@ def validate_hybrid_stage_options(
     sparse_weight: float | None = None,
     candidate_pool_size: int | None = None,
     context_model_name: str | None = None,
-) -> _ResolvedHybridConfig:
-    rule = _HYBRID_STAGE_RULES[stage_id]
+) -> _CommonHybridFields:
     stage_spec = registry.get_stage(stage_id)
-    resolved_dense_stage = _parse_dense_stage(dense_stage or stage_spec.dense_stage or "v2")
-    if context_model_name is not None and resolved_dense_stage != "v1":
+    resolved_dense = _parse_dense_stage(dense_stage or stage_spec.dense_stage or "v2")
+    if context_model_name is not None and resolved_dense != "v1":
         raise ValueError("--context-model is only supported when dense_stage is 'v1'.")
 
-    default_sparse = stage_spec.sparse_encoder or rule.default_sparse
+    default_sparse = stage_spec.sparse_encoder or default_sparse_fallback
     sparse_name = sparse_encoder_name or default_sparse
     sparse_spec = registry.get_sparse_encoder(sparse_name)
-    if sparse_spec.provider != rule.expected_provider:
-        raise ValueError(
-            f"Stage {stage_id.upper()} requires a '{rule.expected_provider}' sparse encoder, "
-            f"got '{sparse_name}' (provider='{sparse_spec.provider}')."
-        )
-
-    bm25s_spec: SparseEncoderSpec | None = None
-    if rule.requires_bm25s_baseline:
-        bm25s_spec = registry.get_sparse_encoder("bm25s")
-        if bm25s_spec.provider != "bm25s":
-            raise ValueError("Baseline sparse encoder 'bm25s' must have provider='bm25s'.")
 
     resolved_fusion = fusion_strategy or stage_spec.fusion_strategy or "rrf"
     resolved_rrf_k = rrf_k if rrf_k is not None else stage_spec.rrf_k
@@ -965,8 +983,8 @@ def validate_hybrid_stage_options(
     if sparse_name != default_sparse:
         suffix_parts.append(sparse_name)
     default_dense = stage_spec.dense_stage or "v2"
-    if resolved_dense_stage != default_dense:
-        suffix_parts.append(resolved_dense_stage)
+    if resolved_dense != default_dense:
+        suffix_parts.append(resolved_dense)
     default_fusion = stage_spec.fusion_strategy or "rrf"
     if resolved_fusion != default_fusion:
         suffix_parts.append(resolved_fusion)
@@ -978,15 +996,65 @@ def validate_hybrid_stage_options(
     ):
         suffix_parts.append(f"w{resolved_dense_w:g}_{resolved_sparse_w:g}")
 
-    return _ResolvedHybridConfig(
-        stage_id=stage_id,
-        dense_stage=resolved_dense_stage,
+    return _CommonHybridFields(
+        dense_stage=resolved_dense,
         sparse_encoder_name=sparse_name,
         sparse_spec=sparse_spec,
         rrf_config=rrf_config,
         linear_config=linear_config,
         primary_fusion=primary_fusion,
         suffix_parts=suffix_parts,
+    )
+
+
+def validate_hybrid_stage_options(
+    registry: RegistryConfig,
+    stage_id: HybridStageId,
+    *,
+    dense_stage: str | None = None,
+    sparse_encoder_name: str | None = None,
+    fusion_strategy: FusionStrategy | None = None,
+    rrf_k: int | None = None,
+    dense_weight: float | None = None,
+    sparse_weight: float | None = None,
+    candidate_pool_size: int | None = None,
+    context_model_name: str | None = None,
+) -> _ResolvedHybridConfig:
+    rule = _HYBRID_STAGE_RULES[stage_id]
+    common = _resolve_common_hybrid_fields(
+        registry,
+        stage_id,
+        default_sparse_fallback=rule.default_sparse,
+        dense_stage=dense_stage,
+        sparse_encoder_name=sparse_encoder_name,
+        fusion_strategy=fusion_strategy,
+        rrf_k=rrf_k,
+        dense_weight=dense_weight,
+        sparse_weight=sparse_weight,
+        candidate_pool_size=candidate_pool_size,
+        context_model_name=context_model_name,
+    )
+    if common.sparse_spec.provider != rule.expected_provider:
+        raise ValueError(
+            f"Stage {stage_id.upper()} requires a '{rule.expected_provider}' sparse encoder, "
+            f"got '{common.sparse_encoder_name}' (provider='{common.sparse_spec.provider}')."
+        )
+
+    bm25s_spec: SparseEncoderSpec | None = None
+    if rule.requires_bm25s_baseline:
+        bm25s_spec = registry.get_sparse_encoder("bm25s")
+        if bm25s_spec.provider != "bm25s":
+            raise ValueError("Baseline sparse encoder 'bm25s' must have provider='bm25s'.")
+
+    return _ResolvedHybridConfig(
+        stage_id=stage_id,
+        dense_stage=common.dense_stage,
+        sparse_encoder_name=common.sparse_encoder_name,
+        sparse_spec=common.sparse_spec,
+        rrf_config=common.rrf_config,
+        linear_config=common.linear_config,
+        primary_fusion=common.primary_fusion,
+        suffix_parts=common.suffix_parts,
         bm25s_spec=bm25s_spec,
     )
 
@@ -1535,6 +1603,38 @@ def _hybrid_collection_name(
     return f"{stage_id}_{slice_tag}_{dense_tag}_{sparse_tag}_hybrid"
 
 
+def _build_stage_ingestion_stats(
+    dense_artifacts: _DenseStageArtifacts,
+    *,
+    sparse_encode_s: float,
+    indexing_latency_s: float,
+) -> tuple[IngestionStats, float, float]:
+    ctx_est_cost = (
+        dense_artifacts.context_stats.estimated_cost_usd
+        if dense_artifacts.context_stats is not None
+        else 0.0
+    )
+    ctx_act_cost = (
+        dense_artifacts.context_stats.actual_run_cost_usd
+        if dense_artifacts.context_stats is not None
+        else 0.0
+    )
+    ingestion = IngestionStats(
+        context_latency_s=dense_artifacts.context_latency_s,
+        embedding_latency_s=dense_artifacts.embedding_latency_s + sparse_encode_s,
+        indexing_latency_s=indexing_latency_s,
+        total_latency_s=(
+            dense_artifacts.context_latency_s
+            + dense_artifacts.embedding_latency_s
+            + sparse_encode_s
+            + indexing_latency_s
+        ),
+        estimated_cost_usd=ctx_est_cost + dense_artifacts.chunk_embed_estimated_cost_usd,
+        actual_run_cost_usd=ctx_act_cost + dense_artifacts.chunk_embed_actual_cost_usd,
+    )
+    return ingestion, ctx_est_cost, ctx_act_cost
+
+
 def _build_hybrid_run_result(
     registry: RegistryConfig,
     loaded_slice: BenchmarkSlice,
@@ -1552,28 +1652,10 @@ def _build_hybrid_run_result(
     primary_mode = next(
         entry for entry in mode_evaluations if entry.mode == cfg.primary_fusion.strategy
     )
-    ctx_est_cost = (
-        dense_artifacts.context_stats.estimated_cost_usd
-        if dense_artifacts.context_stats is not None
-        else 0.0
-    )
-    ctx_act_cost = (
-        dense_artifacts.context_stats.actual_run_cost_usd
-        if dense_artifacts.context_stats is not None
-        else 0.0
-    )
-    ingestion = IngestionStats(
-        context_latency_s=dense_artifacts.context_latency_s,
-        embedding_latency_s=dense_artifacts.embedding_latency_s + sparse_encode_s,
+    ingestion, ctx_est_cost, ctx_act_cost = _build_stage_ingestion_stats(
+        dense_artifacts,
+        sparse_encode_s=sparse_encode_s,
         indexing_latency_s=primary_mode.indexing_latency_s,
-        total_latency_s=(
-            dense_artifacts.context_latency_s
-            + dense_artifacts.embedding_latency_s
-            + sparse_encode_s
-            + primary_mode.indexing_latency_s
-        ),
-        estimated_cost_usd=ctx_est_cost + dense_artifacts.chunk_embed_estimated_cost_usd,
-        actual_run_cost_usd=ctx_act_cost + dense_artifacts.chunk_embed_actual_cost_usd,
     )
     lift_vs_baseline = (
         _compute_baseline_lift(
@@ -2762,6 +2844,848 @@ def run_stage_v3c(
         compression_config=base.config,
         compression_sweeps=sweep_evals,
         per_query=base.per_query,
+    )
+    target_path = _write_run_result(
+        registry,
+        result,
+        output_path=output_path,
+        suffix_parts=suffix_parts,
+    )
+    return result, target_path
+
+@dataclass(frozen=True)
+class _ResolvedV4aConfig:
+    dense_stage: DenseStage
+    sparse_encoder_name: str
+    sparse_spec: SparseEncoderSpec
+    primary_fusion: FusionConfig
+    reranker_name: str
+    reranker_spec: RerankerSpec
+    pool_depths: tuple[int, ...]
+    candidate_pool_size: int | None
+    suffix_parts: list[str]
+
+
+@dataclass(frozen=True)
+class _HybridCandidatePools:
+    pools_per_query: list[list[RetrievedChunk]]
+    baseline_hits_per_query: list[list[RetrievedChunk]]
+    pool_latencies_ms: list[float]
+    baseline_latencies_ms: list[float]
+    sparse_encode_s: float
+    sparse_stats: SparseEmbeddingStats | None
+    index_memory_mb: float
+    indexing_latency_s: float
+
+
+def validate_v4a_options(
+    registry: RegistryConfig,
+    *,
+    dense_stage: str | None = None,
+    sparse_encoder_name: str | None = None,
+    fusion_strategy: FusionStrategy | None = None,
+    rrf_k: int | None = None,
+    dense_weight: float | None = None,
+    sparse_weight: float | None = None,
+    candidate_pool_size: int | None = None,
+    reranker_name: str | None = None,
+    rerank_pool_depths: Sequence[int] | None = None,
+    context_model_name: str | None = None,
+) -> _ResolvedV4aConfig:
+    stage_spec = registry.get_stage("v4a")
+    common = _resolve_common_hybrid_fields(
+        registry,
+        "v4a",
+        default_sparse_fallback="splade-pp",
+        dense_stage=dense_stage,
+        sparse_encoder_name=sparse_encoder_name,
+        fusion_strategy=fusion_strategy,
+        rrf_k=rrf_k,
+        dense_weight=dense_weight,
+        sparse_weight=sparse_weight,
+        candidate_pool_size=candidate_pool_size,
+        context_model_name=context_model_name,
+    )
+
+    default_reranker = stage_spec.reranker_model or "rerank-3"
+    resolved_reranker_name = reranker_name or default_reranker
+    reranker_spec = registry.get_reranker(resolved_reranker_name)
+
+    top_k = registry.defaults.top_k
+    default_depths = tuple(sorted(stage_spec.rerank_pool_depths or (20, 50)))
+    raw_depths = (
+        list(rerank_pool_depths) if rerank_pool_depths is not None else list(default_depths)
+    )
+    if not raw_depths:
+        raise ValueError("rerank_pool_depths must contain at least one depth")
+    if len(set(raw_depths)) != len(raw_depths):
+        raise ValueError(f"rerank_pool_depths contains duplicate values: {raw_depths}")
+    if any(depth < top_k for depth in raw_depths):
+        raise ValueError(
+            f"All rerank_pool_depths ({raw_depths}) must be at least top_k ({top_k})"
+        )
+    resolved_depths = tuple(sorted(raw_depths))
+    _validate_rerank_depths_limit(resolved_depths, reranker_spec)
+
+    if candidate_pool_size is not None and candidate_pool_size < max(resolved_depths):
+        raise ValueError(
+            f"candidate_pool_size ({candidate_pool_size}) must be at least "
+            f"max rerank pool depth ({max(resolved_depths)})"
+        )
+
+    suffix_parts: list[str] = []
+    if resolved_reranker_name != default_reranker:
+        suffix_parts.append(resolved_reranker_name)
+    suffix_parts.extend(common.suffix_parts)
+    if resolved_depths != default_depths:
+        suffix_parts.append("depths" + "_".join(str(d) for d in resolved_depths))
+
+    return _ResolvedV4aConfig(
+        dense_stage=common.dense_stage,
+        sparse_encoder_name=common.sparse_encoder_name,
+        sparse_spec=common.sparse_spec,
+        primary_fusion=common.primary_fusion,
+        reranker_name=resolved_reranker_name,
+        reranker_spec=reranker_spec,
+        pool_depths=resolved_depths,
+        candidate_pool_size=candidate_pool_size,
+        suffix_parts=suffix_parts,
+    )
+
+
+def _validate_rerank_depths_limit(depths: Sequence[int], reranker_spec: RerankerSpec) -> None:
+    if depths and max(depths) > reranker_spec.max_documents:
+        raise ValueError(
+            f"Max rerank pool depth ({max(depths)}) exceeds "
+            f"{reranker_spec.model_id} max_documents ({reranker_spec.max_documents})"
+        )
+
+
+def _encode_sparse_for_slice(
+    registry: RegistryConfig,
+    loaded_slice: BenchmarkSlice,
+    sparse_spec: SparseEncoderSpec,
+    *,
+    sparse_encoder: LearnedSparseEncoder | None = None,
+) -> tuple[list[SparseVectorData], list[SparseVectorData], float, SparseEmbeddingStats | None]:
+    chunk_texts = [chunk.content for chunk in loaded_slice.corpus.chunks]
+    query_texts = [query.text for query in loaded_slice.queries]
+
+    if sparse_spec.provider == "bm25s":
+        t0 = time.perf_counter()
+        encoder = BM25SSparseEncoder(sparse_spec)
+        chunk_sparse = encoder.fit_transform_corpus(chunk_texts)
+        encode_s = time.perf_counter() - t0
+        query_sparse = encoder.encode_queries(query_texts)
+        return chunk_sparse, query_sparse, encode_s, None
+
+    cache_dir = registry.resolve_path(registry.paths.cache_dir)
+    active_sparse = sparse_encoder or create_learned_sparse_encoder(
+        sparse_spec,
+        cache_dir=cache_dir / "fastembed",
+    )
+    with ArtifactCache(cache_dir / "artifact_cache.sqlite3") as cache:
+        cached_sparse = CachedSparseEncoder(active_sparse, cache)
+        t0 = time.perf_counter()
+        chunk_sparse, chunk_stats = cached_sparse.encode_texts(chunk_texts, "document")
+        encode_s = time.perf_counter() - t0
+        query_sparse, query_stats = cached_sparse.encode_texts(query_texts, "query")
+    return chunk_sparse, query_sparse, encode_s, chunk_stats.combine(query_stats)
+
+
+def _build_hybrid_candidate_pools(
+    registry: RegistryConfig,
+    loaded_slice: BenchmarkSlice,
+    dense_artifacts: _DenseStageArtifacts,
+    sparse_spec: SparseEncoderSpec,
+    primary_fusion: FusionConfig,
+    first_stage_pool_size: int,
+    *,
+    storage_dir: Path | None,
+    collection_name: str,
+    sparse_encoder: LearnedSparseEncoder | None = None,
+) -> _HybridCandidatePools:
+    top_k = registry.defaults.top_k
+    chunks = loaded_slice.corpus.chunks
+    total_chunks = len(chunks)
+    indexed_documents = len({chunk.doc_id for chunk in chunks})
+
+    chunk_sparse, query_sparse, sparse_encode_s, sparse_stats = _encode_sparse_for_slice(
+        registry,
+        loaded_slice,
+        sparse_spec,
+        sparse_encoder=sparse_encoder,
+    )
+
+    with QdrantLocalIndex(storage_dir) as index:
+        t_idx = time.perf_counter()
+        index.recreate_collection(
+            collection_name,
+            dense_artifacts.embed_spec.dimensions,
+            distance=registry.index.distance,
+            enable_sparse=True,
+            sparse_idf=sparse_spec.requires_idf,
+        )
+        index.index_chunks(
+            collection_name,
+            chunks,
+            dense_artifacts.chunk_vectors,
+            sparse_vectors=chunk_sparse,
+            batch_size=registry.index.upsert_batch_size,
+        )
+        indexing_latency_s = time.perf_counter() - t_idx
+
+        def _hybrid_search(q_idx: int, limit: int) -> list[RetrievedChunk]:
+            dense_hits = index.search_dense(
+                collection_name,
+                dense_artifacts.query_vectors[q_idx],
+                limit=limit,
+            )
+            sparse_hits = index.search_sparse(
+                collection_name,
+                query_sparse[q_idx],
+                limit=limit,
+            )
+            return fuse_candidates(dense_hits, sparse_hits, primary_fusion)
+
+        pools_per_query: list[list[RetrievedChunk]] = []
+        baseline_hits_per_query: list[list[RetrievedChunk]] = []
+        pool_latencies_ms: list[float] = []
+        baseline_latencies_ms: list[float] = []
+        base_limit = min(first_stage_pool_size, total_chunks)
+        required_docs = min(top_k, indexed_documents)
+
+        for q_idx in range(len(loaded_slice.queries)):
+            t0 = time.perf_counter()
+            base_hits = _hybrid_search(q_idx, base_limit) if total_chunks > 0 else []
+            pool_ms = (time.perf_counter() - t0) * 1000.0
+            pools_per_query.append(base_hits)
+            pool_latencies_ms.append(pool_ms)
+
+            # Expand baseline only if document-level MaxP dedup needs more unique parent docs.
+            if (
+                loaded_slice.relevance_unit == "document"
+                and total_chunks > 0
+                and len({h.doc_id for h in base_hits}) < required_docs
+                and base_limit < total_chunks
+            ):
+                t_exp = time.perf_counter()
+                baseline_hits = _search_candidates_with_expansion(
+                    partial(_hybrid_search, q_idx),
+                    relevance_unit="document",
+                    top_k=top_k,
+                    initial_limit=min(base_limit * 2, total_chunks),
+                    total_chunks=total_chunks,
+                    indexed_documents=indexed_documents,
+                )
+                baseline_ms = pool_ms + (time.perf_counter() - t_exp) * 1000.0
+            else:
+                baseline_hits = base_hits
+                baseline_ms = pool_ms
+
+            baseline_hits_per_query.append(baseline_hits)
+            baseline_latencies_ms.append(baseline_ms)
+
+    index_memory_mb = (
+        measure_collection_memory_mb(storage_dir, collection_name)
+        if storage_dir is not None
+        else 0.0
+    )
+    return _HybridCandidatePools(
+        pools_per_query=pools_per_query,
+        baseline_hits_per_query=baseline_hits_per_query,
+        pool_latencies_ms=pool_latencies_ms,
+        baseline_latencies_ms=baseline_latencies_ms,
+        sparse_encode_s=sparse_encode_s,
+        sparse_stats=sparse_stats,
+        index_memory_mb=index_memory_mb,
+        indexing_latency_s=indexing_latency_s,
+    )
+
+
+def _resolve_v4a_first_stage_pool(
+    registry: RegistryConfig,
+    loaded_slice: BenchmarkSlice,
+    cfg: _ResolvedV4aConfig,
+) -> tuple[int, int]:
+    default_pool = max(
+        registry.initial_candidate_limit(
+            loaded_slice.slice_id,
+            loaded_slice.relevance_unit,
+            stage_id="v4a",
+        ),
+        max(cfg.pool_depths),
+    )
+    resolved = cfg.candidate_pool_size if cfg.candidate_pool_size is not None else default_pool
+    return resolved, default_pool
+
+
+def _estimate_v0_uncached_cost(
+    registry: RegistryConfig,
+    loaded_slice: BenchmarkSlice,
+    overrides: _DenseOverrides,
+    counter: TokenCounter,
+) -> tuple[bool, float]:
+    embed_spec, _ = _resolve_embed_spec(
+        registry,
+        "v0",
+        model_name=overrides.model_name,
+        embedder=overrides.embedder,
+    )
+    cache_dir = registry.resolve_path(registry.paths.cache_dir)
+    with ArtifactCache(cache_dir / "artifact_cache.sqlite3") as cache:
+        _, doc_missing = inspect_embedding_cache(
+            cache,
+            embed_spec,
+            [chunk.content for chunk in loaded_slice.corpus.chunks],
+            "document",
+        )
+        _, query_missing = inspect_embedding_cache(
+            cache,
+            embed_spec,
+            [query.text for query in loaded_slice.queries],
+            "query",
+        )
+    if not doc_missing and not query_missing:
+        return False, 0.0
+    uncached_tokens = sum(counter(t) for t in doc_missing) + sum(counter(t) for t in query_missing)
+    return True, tokens_to_usd(uncached_tokens, embed_spec.cost_per_million_tokens_usd)
+
+
+def _estimate_resolved_v4a_cost(
+    registry: RegistryConfig,
+    loaded_slice: BenchmarkSlice,
+    cfg: _ResolvedV4aConfig,
+    *,
+    reranker_spec: RerankerSpec,
+    sparse_spec: SparseEncoderSpec,
+    overrides: _DenseOverrides,
+    sparse_encoder: LearnedSparseEncoder | None = None,
+) -> StageV4aCostEstimate:
+    _validate_rerank_depths_limit(cfg.pool_depths, reranker_spec)
+    cache_dir = registry.resolve_path(registry.paths.cache_dir)
+    raw_counter = overrides.token_counter or make_tiktoken_counter(
+        reranker_spec.tiktoken_encoding,
+        cache_dir=cache_dir,
+    )
+    tok_memo: dict[str, int] = {}
+
+    def counter(text: str) -> int:
+        cached = tok_memo.get(text)
+        if cached is None:
+            cached = raw_counter(text)
+            tok_memo[text] = cached
+        return cached
+
+    dense_est = _estimate_dense_stage_cost(registry, loaded_slice, cfg.dense_stage, overrides)
+    if cfg.dense_stage == "v0":
+        dense_has_paid, dense_cost = _estimate_v0_uncached_cost(
+            registry, loaded_slice, overrides, counter
+        )
+    else:
+        dense_cost = dense_est.projected_total_cost_usd if dense_est is not None else 0.0
+        dense_has_paid = dense_est is not None and dense_est.has_paid_work
+
+    query_count = len(loaded_slice.queries)
+    depth_estimates: list[RerankDepthCostEstimate] = []
+
+    if dense_has_paid:
+        # First-stage dense embeddings are uncached; project rerank cost from average chunk length.
+        chunks = loaded_slice.corpus.chunks
+        avg_chunk_tok = round(
+            sum(counter(chunk.content) for chunk in chunks) / len(chunks)
+        ) if chunks else 0
+        for depth in cfg.pool_depths:
+            effective_n = min(depth, len(chunks))
+            uncached_tokens = 0
+            misses = 0
+            for query in loaded_slice.queries:
+                if effective_n == 0:
+                    continue
+                misses += 1
+                pair_tok = capped_pair_tokens(counter(query.text), avg_chunk_tok, reranker_spec)
+                req_tok = effective_n * pair_tok
+                if req_tok > reranker_spec.max_tokens_per_request:
+                    raise ValueError(
+                        f"Projected rerank request ({req_tok:,} tokens) exceeds "
+                        f"{reranker_spec.model_id} max_tokens_per_request "
+                        f"({reranker_spec.max_tokens_per_request:,})"
+                    )
+                uncached_tokens += req_tok
+            depth_cost = tokens_to_usd(uncached_tokens, reranker_spec.cost_per_million_tokens_usd)
+            depth_estimates.append(
+                RerankDepthCostEstimate(
+                    candidate_pool_size=depth,
+                    cache_hits=0,
+                    cache_misses=misses,
+                    uncached_tokens=uncached_tokens,
+                    projected_cost_usd=depth_cost,
+                    projected_per_query_cost_usd=depth_cost / query_count if query_count else 0.0,
+                )
+            )
+        rerank_cost = sum(d.projected_cost_usd for d in depth_estimates)
+        return StageV4aCostEstimate(
+            slice_id=loaded_slice.slice_id,
+            slice_name=loaded_slice.name,
+            dense_stage=cfg.dense_stage,
+            sparse_encoder=cfg.sparse_encoder_name,
+            reranker_model=reranker_spec.model_id,
+            query_count=query_count,
+            depth_estimates=depth_estimates,
+            dense_cost_estimate=dense_est,
+            dense_has_paid_work=dense_has_paid,
+            projected_dense_cost_usd=dense_cost,
+            projected_rerank_cost_usd=rerank_cost,
+            projected_total_cost_usd=dense_cost + rerank_cost,
+            rerank_cache_checked=False,
+        )
+
+    # First-stage dense vectors are cached; build in-memory hybrid pools to inspect rerank cache.
+    dense_artifacts, _ = _load_dense_stage_artifacts(
+        registry,
+        loaded_slice,
+        cfg.dense_stage,
+        overrides,
+    )
+    first_stage_pool, _ = _resolve_v4a_first_stage_pool(registry, loaded_slice, cfg)
+    pools = _build_hybrid_candidate_pools(
+        registry,
+        loaded_slice,
+        dense_artifacts,
+        sparse_spec,
+        cfg.primary_fusion,
+        first_stage_pool,
+        storage_dir=None,
+        collection_name="v4a_dry_run_hybrid",
+        sparse_encoder=sparse_encoder,
+    )
+
+    chunk_by_id = {chunk.chunk_id: chunk for chunk in loaded_slice.corpus.chunks}
+    seen_miss_keys: set[str] = set()
+    with ArtifactCache(cache_dir / "artifact_cache.sqlite3") as cache:
+        for depth in cfg.pool_depths:
+            requests: list[tuple[str, list[str]]] = []
+            for q_idx, query in enumerate(loaded_slice.queries):
+                pool_hits = pools.pools_per_query[q_idx][:depth]
+                doc_texts = [chunk_by_id[h.chunk_id].content for h in pool_hits]
+                requests.append((query.text, doc_texts))
+
+            non_empty_reqs = [(q, docs) for q, docs in requests if docs]
+            non_empty_entries = inspect_rerank_cache(cache, reranker_spec, non_empty_reqs)
+            entry_iter = iter(non_empty_entries)
+
+            hits = 0
+            misses = 0
+            uncached_tokens = 0
+            full_tokens = 0
+            for q_text, doc_texts in requests:
+                if not doc_texts:
+                    continue
+                entry = next(entry_iter)
+                if entry is not None:
+                    hits += 1
+                    full_tokens += entry.total_tokens
+                    continue
+
+                est_tok = estimate_rerank_tokens(q_text, doc_texts, reranker_spec, counter)
+                if est_tok > reranker_spec.max_tokens_per_request:
+                    raise ValueError(
+                        f"Projected rerank request ({est_tok:,} tokens) exceeds "
+                        f"{reranker_spec.model_id} max_tokens_per_request "
+                        f"({reranker_spec.max_tokens_per_request:,})"
+                    )
+                full_tokens += est_tok
+                key = cache.make_key(
+                    RERANK_NAMESPACE,
+                    rerank_cache_payload(reranker_spec, q_text, doc_texts),
+                )
+                if key in seen_miss_keys:
+                    hits += 1
+                else:
+                    seen_miss_keys.add(key)
+                    misses += 1
+                    uncached_tokens += est_tok
+
+            proj_cost = tokens_to_usd(uncached_tokens, reranker_spec.cost_per_million_tokens_usd)
+            full_cost = tokens_to_usd(full_tokens, reranker_spec.cost_per_million_tokens_usd)
+            depth_estimates.append(
+                RerankDepthCostEstimate(
+                    candidate_pool_size=depth,
+                    cache_hits=hits,
+                    cache_misses=misses,
+                    uncached_tokens=uncached_tokens,
+                    projected_cost_usd=proj_cost,
+                    projected_per_query_cost_usd=full_cost / query_count if query_count else 0.0,
+                )
+            )
+
+    rerank_cost = sum(d.projected_cost_usd for d in depth_estimates)
+    return StageV4aCostEstimate(
+        slice_id=loaded_slice.slice_id,
+        slice_name=loaded_slice.name,
+        dense_stage=cfg.dense_stage,
+        sparse_encoder=cfg.sparse_encoder_name,
+        reranker_model=reranker_spec.model_id,
+        query_count=query_count,
+        depth_estimates=depth_estimates,
+        dense_cost_estimate=dense_est,
+        dense_has_paid_work=False,
+        projected_dense_cost_usd=dense_cost,
+        projected_rerank_cost_usd=rerank_cost,
+        projected_total_cost_usd=dense_cost + rerank_cost,
+        rerank_cache_checked=True,
+    )
+
+
+def estimate_stage_v4a_cost(
+    registry: RegistryConfig,
+    *,
+    slice_id: str | None = None,
+    dense_stage: str | None = None,
+    sparse_encoder_name: str | None = None,
+    fusion_strategy: FusionStrategy | None = None,
+    rrf_k: int | None = None,
+    dense_weight: float | None = None,
+    sparse_weight: float | None = None,
+    candidate_pool_size: int | None = None,
+    reranker_name: str | None = None,
+    rerank_pool_depths: Sequence[int] | None = None,
+    model_name: str | None = None,
+    context_model_name: str | None = None,
+    benchmark_slice: BenchmarkSlice | None = None,
+    embedder: DenseEmbedder | None = None,
+    contextualized_embedder: ContextualizedDenseEmbedder | None = None,
+    context_generator: ContextGenerator | None = None,
+    sparse_encoder: LearnedSparseEncoder | None = None,
+    reranker: Reranker | None = None,
+    token_counter: TokenCounter | None = None,
+    auto_download: bool = False,
+) -> StageV4aCostEstimate:
+    cfg = validate_v4a_options(
+        registry,
+        dense_stage=dense_stage,
+        sparse_encoder_name=sparse_encoder_name,
+        fusion_strategy=fusion_strategy,
+        rrf_k=rrf_k,
+        dense_weight=dense_weight,
+        sparse_weight=sparse_weight,
+        candidate_pool_size=candidate_pool_size,
+        reranker_name=reranker_name,
+        rerank_pool_depths=rerank_pool_depths,
+        context_model_name=context_model_name,
+    )
+    loaded_slice = _load_slice(
+        registry,
+        slice_id=slice_id,
+        benchmark_slice=benchmark_slice,
+        auto_download=auto_download,
+    )
+    active_reranker_spec = reranker.model_spec if reranker is not None else cfg.reranker_spec
+    _validate_rerank_depths_limit(cfg.pool_depths, active_reranker_spec)
+    active_sparse_spec = (
+        sparse_encoder.encoder_spec if sparse_encoder is not None else cfg.sparse_spec
+    )
+    return _estimate_resolved_v4a_cost(
+        registry,
+        loaded_slice,
+        cfg,
+        reranker_spec=active_reranker_spec,
+        sparse_spec=active_sparse_spec,
+        overrides=_DenseOverrides(
+            model_name=model_name,
+            context_model_name=context_model_name,
+            embedder=embedder,
+            contextualized_embedder=contextualized_embedder,
+            context_generator=context_generator,
+            token_counter=token_counter,
+        ),
+        sparse_encoder=sparse_encoder,
+    )
+
+
+def run_stage_v4a(
+    registry: RegistryConfig,
+    *,
+    slice_id: str | None = None,
+    dense_stage: str | None = None,
+    sparse_encoder_name: str | None = None,
+    fusion_strategy: FusionStrategy | None = None,
+    rrf_k: int | None = None,
+    dense_weight: float | None = None,
+    sparse_weight: float | None = None,
+    candidate_pool_size: int | None = None,
+    reranker_name: str | None = None,
+    rerank_pool_depths: Sequence[int] | None = None,
+    model_name: str | None = None,
+    context_model_name: str | None = None,
+    benchmark_slice: BenchmarkSlice | None = None,
+    embedder: DenseEmbedder | None = None,
+    contextualized_embedder: ContextualizedDenseEmbedder | None = None,
+    context_generator: ContextGenerator | None = None,
+    sparse_encoder: LearnedSparseEncoder | None = None,
+    reranker: Reranker | None = None,
+    token_counter: TokenCounter | None = None,
+    auto_download: bool = False,
+    auto_approve: bool = False,
+    confirm_fn: Callable[[StageV4aCostEstimate], bool] | None = None,
+    output_path: Path | None = None,
+) -> tuple[RunResult, Path]:
+    cfg = validate_v4a_options(
+        registry,
+        dense_stage=dense_stage,
+        sparse_encoder_name=sparse_encoder_name,
+        fusion_strategy=fusion_strategy,
+        rrf_k=rrf_k,
+        dense_weight=dense_weight,
+        sparse_weight=sparse_weight,
+        candidate_pool_size=candidate_pool_size,
+        reranker_name=reranker_name,
+        rerank_pool_depths=rerank_pool_depths,
+        context_model_name=context_model_name,
+    )
+    loaded_slice = _load_slice(
+        registry,
+        slice_id=slice_id,
+        benchmark_slice=benchmark_slice,
+        auto_download=auto_download,
+    )
+    overrides = _DenseOverrides(
+        model_name=model_name,
+        context_model_name=context_model_name,
+        embedder=embedder,
+        contextualized_embedder=contextualized_embedder,
+        context_generator=context_generator,
+        token_counter=token_counter,
+    )
+    active_reranker_spec = reranker.model_spec if reranker is not None else cfg.reranker_spec
+    _validate_rerank_depths_limit(cfg.pool_depths, active_reranker_spec)
+    active_sparse_spec = (
+        sparse_encoder.encoder_spec if sparse_encoder is not None else cfg.sparse_spec
+    )
+    active_reranker_name = cfg.reranker_name
+    suffix_parts = list(cfg.suffix_parts)
+    if (
+        reranker is not None
+        and reranker_name is None
+        and active_reranker_spec.model_id != cfg.reranker_spec.model_id
+    ):
+        active_reranker_name = active_reranker_spec.model_id
+        suffix_parts.insert(0, active_reranker_name)
+
+    if not auto_approve:
+        estimate = _estimate_resolved_v4a_cost(
+            registry,
+            loaded_slice,
+            cfg,
+            reranker_spec=active_reranker_spec,
+            sparse_spec=active_sparse_spec,
+            overrides=overrides,
+            sparse_encoder=sparse_encoder,
+        )
+        if estimate.has_paid_work and (confirm_fn is None or not confirm_fn(estimate)):
+            raise IngestionAbortedError(
+                f"Stage V4a paid run aborted for slice '{loaded_slice.slice_id}' "
+                f"(projected ${estimate.projected_total_cost_usd:.6f})."
+            )
+
+    dense_artifacts, model_suffix = _load_dense_stage_artifacts(
+        registry,
+        loaded_slice,
+        cfg.dense_stage,
+        overrides,
+    )
+    first_stage_pool, default_first_stage_pool = _resolve_v4a_first_stage_pool(
+        registry,
+        loaded_slice,
+        cfg,
+    )
+    if candidate_pool_size is not None and candidate_pool_size != default_first_stage_pool:
+        suffix_parts.append(f"pool{candidate_pool_size}")
+    suffix_parts.extend(model_suffix)
+
+    qdrant_dir = registry.resolve_path(registry.paths.qdrant_dir)
+    hybrid_col = _hybrid_collection_name(
+        "v4a",
+        loaded_slice.slice_id,
+        dense_artifacts,
+        cfg.sparse_encoder_name,
+    )
+    pools = _build_hybrid_candidate_pools(
+        registry,
+        loaded_slice,
+        dense_artifacts,
+        active_sparse_spec,
+        cfg.primary_fusion,
+        first_stage_pool,
+        storage_dir=qdrant_dir,
+        collection_name=hybrid_col,
+        sparse_encoder=sparse_encoder,
+    )
+
+    top_k = registry.defaults.top_k
+    base_rankings = [
+        QueryRanking(
+            query_id=query.query_id,
+            retrieved_relevance_units=_project_hits_for_slice(
+                pools.baseline_hits_per_query[q_idx],
+                loaded_slice.relevance_unit,
+                top_k,
+            ),
+            golden_relevance_units=query.golden_relevance_units,
+            latency_ms=pools.baseline_latencies_ms[q_idx],
+        )
+        for q_idx, query in enumerate(loaded_slice.queries)
+    ]
+    base_metrics, base_latency, base_per_query = evaluate_rankings(
+        base_rankings,
+        record_top_k=top_k,
+    )
+    baseline_eval = ModeEvaluation(
+        mode="hybrid_baseline",
+        label=f"{cfg.sparse_encoder_name} {cfg.primary_fusion.format_mode_label()}",
+        candidate_pool_size=first_stage_pool,
+        metrics=base_metrics,
+        latency=base_latency,
+        added_latency=LatencyMetrics(p50_ms=0.0, p95_ms=0.0, mean_ms=0.0),
+        index_memory_mb=pools.index_memory_mb,
+        indexing_latency_s=pools.indexing_latency_s,
+        sparse_encoder=cfg.sparse_encoder_name,
+        fusion_config=cfg.primary_fusion,
+        per_query_cost_usd=0.0,
+        per_query=base_per_query,
+    )
+
+    chunk_by_id = {chunk.chunk_id: chunk for chunk in loaded_slice.corpus.chunks}
+    cache_dir = registry.resolve_path(registry.paths.cache_dir)
+    active_reranker = reranker or create_reranker(active_reranker_spec)
+
+    depth_evals: list[ModeEvaluation] = []
+    total_rerank_stats = RerankStats(model_id=active_reranker_spec.model_id)
+    query_count = len(loaded_slice.queries)
+
+    with ArtifactCache(cache_dir / "artifact_cache.sqlite3") as cache:
+        cached_reranker = CachedReranker(active_reranker, cache)
+        for depth in cfg.pool_depths:
+            batch_requests = [
+                (
+                    query,
+                    [chunk_by_id[hit.chunk_id] for hit in pools.pools_per_query[q_idx][:depth]],
+                )
+                for q_idx, query in enumerate(loaded_slice.queries)
+            ]
+            responses, depth_stats = cached_reranker.rerank_many_with_stats(batch_requests)
+
+            depth_rankings: list[QueryRanking] = []
+            added_latencies_ms: list[float] = []
+            for q_idx, (query, response) in enumerate(
+                zip(loaded_slice.queries, responses, strict=True)
+            ):
+                added_ms = response.latency_ms
+                added_latencies_ms.append(added_ms)
+                total_ms = pools.pool_latencies_ms[q_idx] + added_ms
+                retrieved_units = _project_hits_for_slice(
+                    response.hits,
+                    loaded_slice.relevance_unit,
+                    top_k,
+                )
+                depth_rankings.append(
+                    QueryRanking(
+                        query_id=query.query_id,
+                        retrieved_relevance_units=retrieved_units,
+                        golden_relevance_units=query.golden_relevance_units,
+                        latency_ms=total_ms,
+                    )
+                )
+
+            depth_metrics, depth_latency, depth_per_query = evaluate_rankings(
+                depth_rankings,
+                record_top_k=top_k,
+            )
+            added_latency = compute_latency_metrics(added_latencies_ms)
+            per_query_cost = depth_stats.estimated_cost_usd / query_count if query_count else 0.0
+            depth_evals.append(
+                ModeEvaluation(
+                    mode="rerank",
+                    label=f"{active_reranker_name} (N={depth})",
+                    candidate_pool_size=depth,
+                    metrics=depth_metrics,
+                    latency=depth_latency,
+                    added_latency=added_latency,
+                    index_memory_mb=pools.index_memory_mb,
+                    indexing_latency_s=pools.indexing_latency_s,
+                    sparse_encoder=cfg.sparse_encoder_name,
+                    fusion_config=cfg.primary_fusion,
+                    reranker_model=active_reranker_spec.model_id,
+                    lift_vs_first_stage=_metric_lift(
+                        "hybrid_baseline",
+                        depth_metrics,
+                        base_metrics,
+                    ),
+                    rerank_stats=depth_stats,
+                    per_query_cost_usd=per_query_cost,
+                    per_query=depth_per_query,
+                )
+            )
+            total_rerank_stats = total_rerank_stats.combine(depth_stats)
+
+    primary_mode = depth_evals[-1]
+    ingestion, ctx_est_cost, ctx_act_cost = _build_stage_ingestion_stats(
+        dense_artifacts,
+        sparse_encode_s=pools.sparse_encode_s,
+        indexing_latency_s=pools.indexing_latency_s,
+    )
+    lift_vs_baseline = _compute_baseline_lift(
+        registry,
+        loaded_slice.slice_id,
+        dense_artifacts.embed_spec,
+        primary_mode.metrics,
+        require_same_embedding_model=False,
+    )
+
+    result = RunResult(
+        stage="v4a",
+        slice_id=loaded_slice.slice_id,
+        slice_name=loaded_slice.name,
+        relevance_unit=loaded_slice.relevance_unit,
+        embedding_model=dense_artifacts.embed_spec.model_id,
+        dimensions=dense_artifacts.embed_spec.dimensions,
+        corpus_documents=len(loaded_slice.corpus.documents),
+        corpus_chunks=len(loaded_slice.corpus.chunks),
+        query_count=query_count,
+        top_k=top_k,
+        metrics=primary_mode.metrics,
+        latency=primary_mode.latency,
+        index_memory_mb=pools.index_memory_mb,
+        embedding_stats=dense_artifacts.embedding_stats,
+        estimated_api_cost_usd=(
+            dense_artifacts.embedding_stats.estimated_cost_usd
+            + ctx_est_cost
+            + total_rerank_stats.estimated_cost_usd
+        ),
+        actual_run_cost_usd=(
+            dense_artifacts.embedding_stats.actual_run_cost_usd
+            + ctx_act_cost
+            + total_rerank_stats.actual_run_cost_usd
+        ),
+        timestamp_utc=datetime.now(UTC).isoformat(),
+        context_model=dense_artifacts.context_model,
+        context_stats=dense_artifacts.context_stats,
+        ingestion=ingestion,
+        lift_vs_baseline=lift_vs_baseline,
+        dense_stage=cfg.dense_stage,
+        sparse_encoder=cfg.sparse_encoder_name,
+        sparse_stats=pools.sparse_stats,
+        retrieval_mode="rerank",
+        fusion_config=cfg.primary_fusion,
+        candidate_pool_size=primary_mode.candidate_pool_size,
+        reranker_model=active_reranker_spec.model_id,
+        rerank_stats=total_rerank_stats,
+        added_latency=primary_mode.added_latency,
+        per_query_cost_usd=primary_mode.per_query_cost_usd,
+        rerank_pool_depths=list(cfg.pool_depths),
+        lift_vs_first_stage=primary_mode.lift_vs_first_stage,
+        mode_comparisons=[baseline_eval, *depth_evals],
+        per_query=primary_mode.per_query,
     )
     target_path = _write_run_result(
         registry,
