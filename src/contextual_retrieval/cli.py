@@ -13,6 +13,7 @@ from rich.table import Table
 
 from contextual_retrieval.domain import (
     FusionStrategy,
+    PrecisionMode,
     RunResult,
     StageV1CostEstimate,
     StageV2CostEstimate,
@@ -22,12 +23,15 @@ from contextual_retrieval.pipeline import (
     estimate_hybrid_stage_cost,
     estimate_stage_v1_cost,
     estimate_stage_v2_cost,
+    estimate_stage_v3c_cost,
     run_stage_v0,
     run_stage_v1,
     run_stage_v2,
     run_stage_v3a,
     run_stage_v3b,
+    run_stage_v3c,
     validate_hybrid_stage_options,
+    validate_v3c_options,
 )
 from contextual_retrieval.registry import DEFAULT_REGISTRY_PATH, RegistryConfig, load_registry
 
@@ -45,6 +49,7 @@ class _StageCapabilities:
     supports_context_model: bool = False
     supports_hybrid: bool = False
     supports_sparse_encoder: bool = False
+    supports_compression: bool = False
 
 
 _STAGE_CAPABILITIES: dict[str, _StageCapabilities] = {
@@ -61,6 +66,13 @@ _STAGE_CAPABILITIES: dict[str, _StageCapabilities] = {
         supports_context_model=True,
         supports_hybrid=True,
         supports_sparse_encoder=True,
+    ),
+    "v3c": _StageCapabilities(
+        supports_dry_run=True,
+        supports_context_model=True,
+        supports_hybrid=True,
+        supports_sparse_encoder=True,
+        supports_compression=True,
     ),
 }
 
@@ -197,9 +209,59 @@ def _print_hybrid_mode_comparison(result: RunResult) -> None:
     console.print(table)
 
 
+def _print_compression_sweep(result: RunResult) -> None:
+    if not result.compression_sweeps:
+        return
+    mode_tag = (
+        f"Hybrid ({result.sparse_encoder}, {result.fusion_config.format_summary()})"
+        if result.sparse_encoder and result.fusion_config is not None
+        else "Standalone Dense"
+    )
+    title = (
+        f"Stage {result.stage.upper()} Compression Sweep — {result.slice_name} "
+        f"({mode_tag}, Pool={result.candidate_pool_size})"
+    )
+    table = Table(title=title)
+    table.add_column("Config", style="bold")
+    table.add_column("NDCG@10", justify="right")
+    table.add_column("Ret%", justify="right")
+    table.add_column("R@1", justify="right")
+    table.add_column("Hit@1", justify="right")
+    table.add_column("R@10", justify="right")
+    table.add_column("MRR@10", justify="right")
+    table.add_column("p50/p95 ms", justify="right")
+    table.add_column("Vec MB", justify="right")
+    table.add_column("Idx MB", justify="right")
+    table.add_column("Rescore MB", justify="right")
+    table.add_column("Total MB", justify="right")
+    table.add_column("Savings", justify="right")
+
+    for entry in result.compression_sweeps:
+        r1 = f"{entry.metrics.recall_at_1:.4f}" if entry.metrics.recall_at_1 is not None else "—"
+        h1 = f"{entry.metrics.hit_at_1:.4f}" if entry.metrics.hit_at_1 is not None else "—"
+        table.add_row(
+            entry.config.format_label(),
+            f"{entry.metrics.ndcg_at_10:.4f}",
+            f"{entry.ndcg_retention_pct:.1f}%",
+            r1,
+            h1,
+            f"{entry.metrics.recall_at_10:.4f}",
+            f"{entry.metrics.mrr_at_10:.4f}",
+            f"{entry.latency.p50_ms:.2f} / {entry.latency.p95_ms:.2f}",
+            f"{entry.storage.vector_memory_mb:.3f}",
+            f"{entry.storage.index_memory_mb:.3f}",
+            f"{entry.storage.rescore_storage_mb:.3f}",
+            f"{entry.storage.total_storage_mb:.3f}",
+            f"{entry.memory_savings_ratio:.2f}x",
+        )
+    console.print(table)
+
+
 def _print_run_summary(result: RunResult, output_path: Path) -> None:
     if result.mode_comparisons:
         _print_hybrid_mode_comparison(result)
+    if result.compression_sweeps:
+        _print_compression_sweep(result)
     table = Table(title=f"Stage {result.stage.upper()} — {result.slice_name}")
     table.add_column("Metric", style="bold")
     table.add_column("Value", justify="right")
@@ -353,6 +415,84 @@ def _guard_paid_stage[T: (StageV1CostEstimate, StageV2CostEstimate)](
     return False
 
 
+def _guard_dense_stage_estimates(
+    stage_label: str,
+    estimates: Sequence[StageV1CostEstimate | StageV2CostEstimate | None],
+    *,
+    dry_run: bool,
+    yes: bool,
+) -> bool:
+    v1_ests = [e for e in estimates if isinstance(e, StageV1CostEstimate)]
+    v2_ests = [e for e in estimates if isinstance(e, StageV2CostEstimate)]
+    if v1_ests:
+        return _guard_paid_stage(
+            stage_label, v1_ests, _print_cost_estimate, dry_run=dry_run, yes=yes
+        )
+    if v2_ests:
+        return _guard_paid_stage(
+            stage_label, v2_ests, _print_v2_cost_estimate, dry_run=dry_run, yes=yes
+        )
+    if dry_run:
+        console.print(
+            f"Stage {stage_label} with dense_stage=v0 has no V1/V2 dry-run estimate."
+        )
+        return True
+    return False
+
+
+def _parse_csv_dimensions(raw: str) -> list[int]:
+    dims: list[int] = []
+    for part in raw.split(","):
+        token = part.strip()
+        if not token:
+            continue
+        try:
+            value = int(token)
+        except ValueError as exc:
+            raise typer.BadParameter(
+                f"Invalid integer '{token}' in --dimensions (expected comma-separated ints)."
+            ) from exc
+        if value <= 0:
+            raise typer.BadParameter(f"--dimensions values must be positive, got {value}.")
+        dims.append(value)
+    if not dims:
+        raise typer.BadParameter("--dimensions must specify at least one positive integer.")
+    return dims
+
+
+def _parse_csv_precisions(raw: str) -> list[PrecisionMode]:
+    precisions: list[PrecisionMode] = []
+    for part in raw.split(","):
+        token = part.strip().lower()
+        if not token:
+            continue
+        if token == "float32":
+            precisions.append("float32")
+        elif token == "int8":
+            precisions.append("int8")
+        elif token == "binary":
+            precisions.append("binary")
+        else:
+            raise typer.BadParameter(
+                f"Invalid precision '{part.strip()}' in --precision. "
+                "Choose from: float32, int8, binary."
+            )
+    if not precisions:
+        raise typer.BadParameter("--precision must specify at least one mode.")
+    return precisions
+
+
+def _parse_rescore_flag(raw: str) -> tuple[bool, ...]:
+    lowered = raw.strip().lower()
+    if lowered == "both":
+        return (False, True)
+    if lowered == "on":
+        return (True,)
+    if lowered == "off":
+        return (False,)
+    raise typer.BadParameter(f"Invalid --rescore '{raw}'. Choose 'both', 'on', or 'off'.")
+
+
 @app.command()
 def run(
     stage: Annotated[
@@ -388,7 +528,45 @@ def run(
         str | None,
         typer.Option(
             "--sparse-encoder",
-            help="Learned sparse encoder key for Stage V3b (e.g. splade-pp, minicoil-v1).",
+            help=(
+                "Sparse encoder key for Stage V3b or hybrid Stage V3c "
+                "(e.g. bm25s, splade-pp, minicoil-v1)."
+            ),
+        ),
+    ] = None,
+    dimensions: Annotated[
+        str | None,
+        typer.Option(
+            "--dimensions",
+            help="Comma-separated Matryoshka dimensions for Stage V3c (e.g. 2048,1024,512,256).",
+        ),
+    ] = None,
+    precision: Annotated[
+        str | None,
+        typer.Option(
+            "--precision",
+            help="Comma-separated precision modes for Stage V3c (float32,int8,binary).",
+        ),
+    ] = None,
+    rescore: Annotated[
+        str | None,
+        typer.Option(
+            "--rescore",
+            help="Rescoring sweep mode for Stage V3c: 'both', 'on', or 'off'.",
+        ),
+    ] = None,
+    oversampling: Annotated[
+        float | None,
+        typer.Option(
+            "--oversampling",
+            help="Oversampling factor (>= 1.0) for quantized rescoring in Stage V3c.",
+        ),
+    ] = None,
+    scalar_quantile: Annotated[
+        float | None,
+        typer.Option(
+            "--scalar-quantile",
+            help="Quantile clipping threshold in (0.5, 1.0] for int8 scalar quantization.",
         ),
     ] = None,
     fusion: Annotated[
@@ -459,13 +637,15 @@ def run(
             f"Stage '{resolved_stage}' is not implemented yet. Available: {available}"
         )
     if dry_run and not caps.supports_dry_run:
-        raise typer.BadParameter("--dry-run is only supported for Stages V1, V2, V3a, and V3b.")
+        raise typer.BadParameter(
+            "--dry-run is only supported for Stages V1, V2, V3a, V3b, and V3c."
+        )
     if context_model is not None and not caps.supports_context_model:
         raise typer.BadParameter(
-            "--context-model is only supported for Stages V1, V3a (v1), and V3b (v1)."
+            "--context-model is only supported for Stages V1, V3a (v1), V3b (v1), and V3c (v1)."
         )
     if sparse_encoder is not None and not caps.supports_sparse_encoder:
-        raise typer.BadParameter("--sparse-encoder is only supported for Stage V3b.")
+        raise typer.BadParameter("--sparse-encoder is only supported for Stages V3b and V3c.")
     hybrid_opts_set = any(
         opt is not None
         for opt in (dense_stage, fusion, rrf_k, dense_weight, sparse_weight, candidate_pool_size)
@@ -473,7 +653,17 @@ def run(
     if hybrid_opts_set and not caps.supports_hybrid:
         raise typer.BadParameter(
             "Hybrid options (--dense-stage, --fusion, --rrf-k, --dense-weight, "
-            "--sparse-weight, --candidate-pool-size) are only supported for Stages V3a and V3b."
+            "--sparse-weight, --candidate-pool-size) are only supported for "
+            "Stages V3a, V3b, and V3c."
+        )
+    compression_opts_set = any(
+        opt is not None
+        for opt in (dimensions, precision, rescore, oversampling, scalar_quantile)
+    )
+    if compression_opts_set and not caps.supports_compression:
+        raise typer.BadParameter(
+            "Compression options (--dimensions, --precision, --rescore, --oversampling, "
+            "--scalar-quantile) are only supported for Stage V3c."
         )
 
     resolved_fusion: FusionStrategy | None = None
@@ -484,6 +674,10 @@ def run(
                 f"Invalid --fusion '{fusion}'. Choose 'rrf' or 'linear'."
             )
         resolved_fusion = "rrf" if lowered_fusion == "rrf" else "linear"
+
+    parsed_dims = _parse_csv_dimensions(dimensions) if dimensions is not None else None
+    parsed_precisions = _parse_csv_precisions(precision) if precision is not None else None
+    parsed_rescores = _parse_rescore_flag(rescore) if rescore is not None else None
 
     hybrid_stage: HybridStageId | None = (
         "v3a" if resolved_stage == "v3a" else ("v3b" if resolved_stage == "v3b" else None)
@@ -501,6 +695,27 @@ def run(
                 sparse_weight=sparse_weight,
                 candidate_pool_size=candidate_pool_size,
                 context_model_name=context_model,
+            )
+        except (KeyError, ValueError, ValidationError) as exc:
+            raise typer.BadParameter(str(exc)) from exc
+    elif resolved_stage == "v3c":
+        try:
+            validate_v3c_options(
+                registry,
+                dense_stage=dense_stage,
+                model_name=model,
+                context_model_name=context_model,
+                dimensions=parsed_dims,
+                precisions=parsed_precisions,
+                rescore_modes=parsed_rescores,
+                oversampling=oversampling,
+                scalar_quantile=scalar_quantile,
+                sparse_encoder_name=sparse_encoder,
+                fusion_strategy=resolved_fusion,
+                rrf_k=rrf_k,
+                dense_weight=dense_weight,
+                sparse_weight=sparse_weight,
+                candidate_pool_size=candidate_pool_size,
             )
         except (KeyError, ValueError, ValidationError) as exc:
             raise typer.BadParameter(str(exc)) from exc
@@ -537,7 +752,6 @@ def run(
         if _guard_paid_stage("V2", v2_estimates, _print_v2_cost_estimate, dry_run=dry_run, yes=yes):
             return
     elif hybrid_stage is not None:
-        stage_label = hybrid_stage.upper()
         hybrid_estimates = [
             estimate_hybrid_stage_cost(
                 registry,
@@ -551,22 +765,23 @@ def run(
             )
             for sid in slice_ids
         ]
-        v1_ests = [e for e in hybrid_estimates if isinstance(e, StageV1CostEstimate)]
-        v2_ests = [e for e in hybrid_estimates if isinstance(e, StageV2CostEstimate)]
-        if v1_ests:
-            if _guard_paid_stage(
-                stage_label, v1_ests, _print_cost_estimate, dry_run=dry_run, yes=yes
-            ):
-                return
-        elif v2_ests:
-            if _guard_paid_stage(
-                stage_label, v2_ests, _print_v2_cost_estimate, dry_run=dry_run, yes=yes
-            ):
-                return
-        elif dry_run:
-            console.print(
-                f"Stage {stage_label} with dense_stage=v0 has no V1/V2 dry-run estimate."
+        if _guard_dense_stage_estimates(
+            hybrid_stage.upper(), hybrid_estimates, dry_run=dry_run, yes=yes
+        ):
+            return
+    elif resolved_stage == "v3c":
+        v3c_estimates = [
+            estimate_stage_v3c_cost(
+                registry,
+                slice_id=sid,
+                dense_stage=dense_stage,
+                model_name=model,
+                context_model_name=context_model,
+                auto_download=auto_download,
             )
+            for sid in slice_ids
+        ]
+        if _guard_dense_stage_estimates("V3C", v3c_estimates, dry_run=dry_run, yes=yes):
             return
 
     results: list[RunResult] = []
@@ -614,7 +829,7 @@ def run(
                 auto_approve=True,
                 output_path=output,
             )
-        else:
+        elif resolved_stage == "v3b":
             result, output_path = run_stage_v3b(
                 registry,
                 slice_id=sid,
@@ -627,6 +842,28 @@ def run(
                 candidate_pool_size=candidate_pool_size,
                 model_name=model,
                 context_model_name=context_model,
+                auto_download=auto_download,
+                auto_approve=True,
+                output_path=output,
+            )
+        else:
+            result, output_path = run_stage_v3c(
+                registry,
+                slice_id=sid,
+                dense_stage=dense_stage,
+                model_name=model,
+                context_model_name=context_model,
+                dimensions=parsed_dims,
+                precisions=parsed_precisions,
+                rescore_modes=parsed_rescores,
+                oversampling=oversampling,
+                scalar_quantile=scalar_quantile,
+                sparse_encoder_name=sparse_encoder,
+                fusion_strategy=resolved_fusion,
+                rrf_k=rrf_k,
+                dense_weight=dense_weight,
+                sparse_weight=sparse_weight,
+                candidate_pool_size=candidate_pool_size,
                 auto_download=auto_download,
                 auto_approve=True,
                 output_path=output,

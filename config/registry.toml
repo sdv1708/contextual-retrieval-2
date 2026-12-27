@@ -47,6 +47,21 @@ dense_weight = 0.7
 sparse_weight = 0.3
 candidate_pool_size = 50
 
+[stages.v3c]
+description = "Compressed Index Mechanics (Matryoshka + int8/binary Quantization w/ Rescoring)"
+dense_stage = "v2"
+embedding_model = "voyage-context-4-2048"
+fusion_strategy = "rrf"
+rrf_k = 60
+dense_weight = 0.7
+sparse_weight = 0.3
+candidate_pool_size = 50
+matryoshka_dimensions = [2048, 1024, 512, 256]
+precisions = ["float32", "int8", "binary"]
+rescore_modes = [false, true]
+oversampling = 3.0
+scalar_quantile = 0.99
+
 [sparse_encoders."bm25s"]
 provider = "bm25s"
 method = "lucene"
@@ -82,6 +97,19 @@ max_retries = 3
 provider = "voyage"
 model_id = "voyage-context-4"
 dimensions = 1024
+cost_per_million_tokens_usd = 0.12
+max_batch_size = 64
+max_retries = 3
+contextualized = true
+max_tokens_per_document = 28000
+max_tokens_per_batch = 96000
+max_chunks_per_batch = 16000
+tiktoken_encoding = "o200k_base"
+
+[models."voyage-context-4-2048"]
+provider = "voyage"
+model_id = "voyage-context-4"
+dimensions = 2048
 cost_per_million_tokens_usd = 0.12
 max_batch_size = 64
 max_retries = 3

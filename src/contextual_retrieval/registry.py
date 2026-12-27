@@ -7,7 +7,12 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from contextual_retrieval.domain import DenseStage, FusionStrategy, RelevanceUnitType
+from contextual_retrieval.domain import (
+    DenseStage,
+    FusionStrategy,
+    PrecisionMode,
+    RelevanceUnitType,
+)
 
 DEFAULT_REGISTRY_PATH = Path("config/registry.toml")
 DistanceMetric = Literal["cosine", "dot", "euclid"]
@@ -121,11 +126,18 @@ class StageSpec(BaseModel):
     dense_weight: float = Field(default=0.7, ge=0.0)
     sparse_weight: float = Field(default=0.3, ge=0.0)
     candidate_pool_size: int | None = Field(default=None, gt=0)
+    matryoshka_dimensions: tuple[int, ...] = ()
+    precisions: tuple[PrecisionMode, ...] = ()
+    rescore_modes: tuple[bool, ...] = ()
+    oversampling: float = Field(default=3.0, ge=1.0)
+    scalar_quantile: float = Field(default=0.99, gt=0.5, le=1.0)
 
     @model_validator(mode="after")
     def _validate_stage_spec(self) -> StageSpec:
         if self.dense_weight + self.sparse_weight <= 0.0:
             raise ValueError("dense_weight + sparse_weight must be positive")
+        if any(dim <= 0 for dim in self.matryoshka_dimensions):
+            raise ValueError("matryoshka_dimensions must contain positive integers")
         return self
 
 

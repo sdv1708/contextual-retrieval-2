@@ -8,6 +8,7 @@ RelevanceUnitType = Literal["chunk", "document"]
 InputType = Literal["document", "query"]
 DenseStage = Literal["v0", "v1", "v2"]
 FusionStrategy = Literal["rrf", "linear"]
+PrecisionMode = Literal["float32", "int8", "binary"]
 RetrievalMode = Literal[
     "dense",
     "bm25s",
@@ -119,6 +120,88 @@ class FusionConfig(BaseModel):
             return f"Hybrid RRF (k={self.rrf_k})"
         w_d, w_s = self.normalized_weights
         return f"Hybrid Linear ({w_d:.2f}/{w_s:.2f})"
+
+
+class CompressionConfig(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    dimensions: int = Field(gt=0)
+    precision: PrecisionMode = "float32"
+    rescore: bool = False
+    oversampling: float = Field(default=3.0, ge=1.0)
+    scalar_quantile: float = Field(default=0.99, gt=0.5, le=1.0)
+
+    @model_validator(mode="after")
+    def _validate_compression(self) -> CompressionConfig:
+        if self.precision == "float32" and self.rescore:
+            raise ValueError("rescore is only applicable to quantized modes (int8, binary)")
+        return self
+
+    def format_label(self) -> str:
+        if self.precision == "float32":
+            return f"{self.dimensions}d float32"
+        if self.rescore:
+            return f"{self.dimensions}d {self.precision} +rescore ({self.oversampling:g}x)"
+        return f"{self.dimensions}d {self.precision}"
+
+    def config_id(self) -> str:
+        if self.precision == "float32":
+            return f"{self.dimensions}d_float32"
+        suffix = "rescore" if self.rescore else "raw"
+        return f"{self.dimensions}d_{self.precision}_{suffix}"
+
+
+class StorageFootprint(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    vector_bytes: int = Field(default=0, ge=0)
+    index_bytes: int = Field(ge=0)
+    rescore_bytes: int = Field(default=0, ge=0)
+    total_bytes: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def _validate_totals(self) -> StorageFootprint:
+        if self.total_bytes != self.index_bytes + self.rescore_bytes:
+            raise ValueError(
+                f"total_bytes ({self.total_bytes}) != index_bytes + rescore_bytes "
+                f"({self.index_bytes + self.rescore_bytes})"
+            )
+        return self
+
+    @property
+    def vector_memory_mb(self) -> float:
+        return self.vector_bytes / (1024.0 * 1024.0)
+
+    @property
+    def index_memory_mb(self) -> float:
+        return self.index_bytes / (1024.0 * 1024.0)
+
+    @property
+    def rescore_storage_mb(self) -> float:
+        return self.rescore_bytes / (1024.0 * 1024.0)
+
+    @property
+    def total_storage_mb(self) -> float:
+        return self.total_bytes / (1024.0 * 1024.0)
+
+
+class CompressionEvaluation(BaseModel):
+    config: CompressionConfig
+    label: str
+    retrieval_mode: RetrievalMode = "dense"
+    candidate_pool_size: int
+    metrics: RetrievalMetrics
+    latency: LatencyMetrics
+    storage: StorageFootprint
+    index_memory_mb: float
+    memory_savings_ratio: float
+    ndcg_retention_pct: float
+    recall_10_retention_pct: float
+    indexing_latency_s: float = 0.0
+    sparse_encoder: str | None = None
+    fusion_config: FusionConfig | None = None
+    lift_vs_baseline: MetricLift | None = None
+    per_query: list[QueryEvaluation] = Field(default_factory=list)
 
 
 class SparseEmbeddingStats(BaseModel):
@@ -341,4 +424,6 @@ class RunResult(BaseModel):
     fusion_config: FusionConfig | None = None
     candidate_pool_size: int | None = None
     mode_comparisons: list[ModeEvaluation] | None = None
+    compression_config: CompressionConfig | None = None
+    compression_sweeps: list[CompressionEvaluation] | None = None
     per_query: list[QueryEvaluation] = Field(default_factory=list)
