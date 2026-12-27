@@ -367,6 +367,9 @@ def test_evaluate_rankings_matches_official_pytrec_eval() -> None:
         Path("results/v3a_reasoning.json"),
         Path("results/v3b_reasoning.json"),
         Path("results/v3b_reasoning_minicoil-v1.json"),
+        Path("results/v3c_reasoning.json"),
+        Path("results/v3c_reasoning_voyage-context-4.json"),
+        Path("results/v3c_reasoning_voyage-context-4_hybrid_minicoil-v1.json"),
         Path("results/v4a_reasoning.json"),
         Path("results/v4a_reasoning_rerank-3-lite.json"),
     ):
@@ -376,5 +379,7 @@ def test_evaluate_rankings_matches_official_pytrec_eval() -> None:
         _assert_recorded_matches_pytrec(recorded["metrics"], recorded["per_query"])
         for mode_entry in recorded.get("mode_comparisons") or []:
             _assert_recorded_matches_pytrec(mode_entry["metrics"], mode_entry["per_query"])
+        for sweep_entry in recorded.get("compression_sweeps") or []:
+            _assert_recorded_matches_pytrec(sweep_entry["metrics"], sweep_entry["per_query"])
 
 

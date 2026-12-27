@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Literal
 
 from contextual_retrieval.cache import ArtifactCache
+from contextual_retrieval.compression import CompressedDenseStore
 from contextual_retrieval.contextualize import (
     CachedContextGenerator,
     ContextGenerator,
@@ -22,6 +23,8 @@ from contextual_retrieval.contextualize import (
 )
 from contextual_retrieval.domain import (
     BenchmarkSlice,
+    CompressionConfig,
+    CompressionEvaluation,
     ContextStats,
     DenseStage,
     EmbeddingStats,
@@ -31,6 +34,7 @@ from contextual_retrieval.domain import (
     LatencyMetrics,
     MetricLift,
     ModeEvaluation,
+    PrecisionMode,
     QueryEvaluation,
     QueryRanking,
     RelevanceUnitType,
@@ -45,6 +49,7 @@ from contextual_retrieval.domain import (
     StageV1CostEstimate,
     StageV2CostEstimate,
     StageV4aCostEstimate,
+    StorageFootprint,
 )
 from contextual_retrieval.embeddings import (
     CachedContextualizedEmbedder,
@@ -64,7 +69,12 @@ from contextual_retrieval.evaluation import (
     project_to_relevance_units,
 )
 from contextual_retrieval.fusion import fuse_candidates
-from contextual_retrieval.index import QdrantLocalIndex, measure_collection_memory_mb
+from contextual_retrieval.index import (
+    QdrantLocalIndex,
+    measure_collection_memory_mb,
+    measure_collection_storage,
+    measure_directory_storage,
+)
 from contextual_retrieval.registry import (
     LLMModelSpec,
     ModelSpec,
@@ -377,9 +387,11 @@ def _compute_baseline_lift(
     *,
     model_name: str | None = None,
     require_same_embedding_model: bool = True,
+    target_dimensions: int | None = None,
 ) -> MetricLift | None:
     results_dir = registry.resolve_path(registry.paths.results_dir)
     v0_default_model = registry.stages["v0"].embedding_model if "v0" in registry.stages else None
+    expected_dims = target_dimensions if target_dimensions is not None else embed_spec.dimensions
 
     candidate_paths: list[Path] = []
     if require_same_embedding_model and model_name and model_name != v0_default_model:
@@ -392,7 +404,7 @@ def _compute_baseline_lift(
         if not path.exists():
             continue
         baseline = RunResult.model_validate_json(path.read_text(encoding="utf-8"))
-        if baseline.dimensions != embed_spec.dimensions:
+        if baseline.dimensions != expected_dims:
             continue
         if require_same_embedding_model and baseline.embedding_model != embed_spec.model_id:
             continue
@@ -1314,6 +1326,7 @@ def _measure_ephemeral_collection_mb(
     dense_vectors: Sequence[Sequence[float]] | None = None,
     sparse_vectors: Sequence[SparseVectorData] | None = None,
     sparse_idf: bool = False,
+    compression: CompressionConfig | None = None,
 ) -> tuple[float, float]:
     """Measure standalone dense or sparse Qdrant collection storage without bloating qdrant_dir."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -1326,6 +1339,7 @@ def _measure_ephemeral_collection_mb(
                 distance=registry.index.distance,
                 enable_sparse=sparse_vectors is not None,
                 sparse_idf=sparse_idf,
+                compression=compression,
             )
             index.index_chunks(
                 collection_name,
@@ -1406,20 +1420,23 @@ def _evaluate_sparse_suite(
     labels: _SparseSuiteLabels,
     evaluate_dense: bool,
     dense_baseline_metrics: RetrievalMetrics | None = None,
+    compression: CompressionConfig | None = None,
 ) -> _SparseSuiteResult:
     """Index a hybrid collection and evaluate sparse + fused modes via shared Qdrant search."""
     top_k = registry.defaults.top_k
     chunks = loaded_slice.corpus.chunks
     embed_spec = dense_artifacts.embed_spec
+    dense_dims = compression.dimensions if compression is not None else embed_spec.dimensions
 
     with QdrantLocalIndex(storage_dir) as index:
         t_hybrid_idx = time.perf_counter()
         index.recreate_collection(
             collection_name,
-            embed_spec.dimensions,
+            dense_dims,
             distance=registry.index.distance,
             enable_sparse=True,
             sparse_idf=sparse_idf,
+            compression=compression,
         )
         index.index_chunks(
             collection_name,
@@ -1443,14 +1460,29 @@ def _evaluate_sparse_suite(
                 ),
             )
             dense_baseline_metrics = dense_metrics
-            dense_mem_mb, dense_idx_s = _measure_dense_baseline_storage(
-                registry,
-                loaded_slice,
-                dense_artifacts,
+            if compression is not None:
+                dense_mem_mb, dense_idx_s = _measure_ephemeral_collection_mb(
+                    registry,
+                    loaded_slice,
+                    collection_name="standalone_compressed_dense",
+                    dimensions=compression.dimensions,
+                    dense_vectors=dense_artifacts.chunk_vectors,
+                    compression=compression,
+                )
+            else:
+                dense_mem_mb, dense_idx_s = _measure_dense_baseline_storage(
+                    registry,
+                    loaded_slice,
+                    dense_artifacts,
+                )
+            dense_label = (
+                f"Compressed Dense ({compression.format_label()})"
+                if compression is not None
+                else f"Pure Dense ({dense_artifacts.dense_stage})"
             )
             dense_eval = ModeEvaluation(
                 mode="dense",
-                label=f"Pure Dense ({dense_artifacts.dense_stage})",
+                label=dense_label,
                 candidate_pool_size=pool_size,
                 metrics=dense_metrics,
                 latency=dense_latency,
@@ -1615,6 +1647,7 @@ def _build_hybrid_run_result(
     sparse_stats: SparseEmbeddingStats | None,
     suffix_parts: Sequence[str],
     output_path: Path | None,
+    compression: CompressionConfig | None = None,
 ) -> tuple[RunResult, Path]:
     primary_mode = next(
         entry for entry in mode_evaluations if entry.mode == cfg.primary_fusion.strategy
@@ -1624,12 +1657,16 @@ def _build_hybrid_run_result(
         sparse_encode_s=sparse_encode_s,
         indexing_latency_s=primary_mode.indexing_latency_s,
     )
-    lift_vs_baseline = _compute_baseline_lift(
-        registry,
-        loaded_slice.slice_id,
-        dense_artifacts.embed_spec,
-        primary_mode.metrics,
-        require_same_embedding_model=False,
+    lift_vs_baseline = (
+        _compute_baseline_lift(
+            registry,
+            loaded_slice.slice_id,
+            dense_artifacts.embed_spec,
+            primary_mode.metrics,
+            require_same_embedding_model=False,
+        )
+        if compression is None
+        else None
     )
 
     result = RunResult(
@@ -1638,7 +1675,11 @@ def _build_hybrid_run_result(
         slice_name=loaded_slice.name,
         relevance_unit=loaded_slice.relevance_unit,
         embedding_model=dense_artifacts.embed_spec.model_id,
-        dimensions=dense_artifacts.embed_spec.dimensions,
+        dimensions=(
+            compression.dimensions
+            if compression is not None
+            else dense_artifacts.embed_spec.dimensions
+        ),
         corpus_documents=len(loaded_slice.corpus.documents),
         corpus_chunks=len(loaded_slice.corpus.chunks),
         query_count=len(loaded_slice.queries),
@@ -1661,6 +1702,7 @@ def _build_hybrid_run_result(
         fusion_config=cfg.primary_fusion,
         candidate_pool_size=pool_size,
         mode_comparisons=mode_evaluations,
+        compression_config=compression,
         per_query=primary_mode.per_query,
     )
     target_path = _write_run_result(
@@ -1672,28 +1714,29 @@ def _build_hybrid_run_result(
     return result, target_path
 
 
-def _guard_and_load_dense_for_hybrid(
+def _guard_and_load_dense_stage(
     registry: RegistryConfig,
     loaded_slice: BenchmarkSlice,
-    cfg: _ResolvedHybridConfig,
+    stage_id: str,
+    dense_stage: DenseStage,
     overrides: _DenseOverrides,
     *,
     auto_approve: bool,
     confirm_fn: Callable[[StageV1CostEstimate | StageV2CostEstimate], bool] | None,
 ) -> tuple[_DenseStageArtifacts, list[str]]:
     if not auto_approve:
-        estimate = _estimate_dense_stage_cost(registry, loaded_slice, cfg.dense_stage, overrides)
+        estimate = _estimate_dense_stage_cost(registry, loaded_slice, dense_stage, overrides)
         if (
             estimate is not None
             and estimate.has_paid_work
             and (confirm_fn is None or not confirm_fn(estimate))
         ):
             raise IngestionAbortedError(
-                f"Stage {cfg.stage_id.upper()} paid dense ingestion ({cfg.dense_stage}) aborted "
+                f"Stage {stage_id.upper()} paid dense ingestion ({dense_stage}) aborted "
                 f"for slice '{loaded_slice.slice_id}' "
                 f"(projected ${estimate.projected_total_cost_usd:.6f})."
             )
-    return _load_dense_stage_artifacts(registry, loaded_slice, cfg.dense_stage, overrides)
+    return _load_dense_stage_artifacts(registry, loaded_slice, dense_stage, overrides)
 
 
 @dataclass(frozen=True)
@@ -1717,6 +1760,7 @@ def _prepare_hybrid_run(
     dense_weight: float | None,
     sparse_weight: float | None,
     candidate_pool_size: int | None,
+    compression: CompressionConfig | None,
     benchmark_slice: BenchmarkSlice | None,
     overrides: _DenseOverrides,
     auto_download: bool,
@@ -1741,14 +1785,23 @@ def _prepare_hybrid_run(
         benchmark_slice=benchmark_slice,
         auto_download=auto_download,
     )
-    dense_artifacts, model_suffix = _guard_and_load_dense_for_hybrid(
+    dense_artifacts, model_suffix = _guard_and_load_dense_stage(
         registry,
         loaded_slice,
-        cfg,
+        cfg.stage_id,
+        cfg.dense_stage,
         overrides,
         auto_approve=auto_approve,
         confirm_fn=confirm_fn,
     )
+    if (
+        compression is not None
+        and compression.dimensions > dense_artifacts.embed_spec.dimensions
+    ):
+        raise ValueError(
+            f"compression.dimensions ({compression.dimensions}) exceeds source "
+            f"embedding dimensions ({dense_artifacts.embed_spec.dimensions})"
+        )
     default_pool_size = registry.initial_candidate_limit(
         loaded_slice.slice_id,
         loaded_slice.relevance_unit,
@@ -1799,6 +1852,7 @@ def run_stage_v3a(
     dense_weight: float | None = None,
     sparse_weight: float | None = None,
     candidate_pool_size: int | None = None,
+    compression: CompressionConfig | None = None,
     model_name: str | None = None,
     context_model_name: str | None = None,
     benchmark_slice: BenchmarkSlice | None = None,
@@ -1822,6 +1876,7 @@ def run_stage_v3a(
         dense_weight=dense_weight,
         sparse_weight=sparse_weight,
         candidate_pool_size=candidate_pool_size,
+        compression=compression,
         benchmark_slice=benchmark_slice,
         overrides=_DenseOverrides(
             model_name=model_name,
@@ -1853,6 +1908,10 @@ def run_stage_v3a(
         prep.dense_artifacts,
         cfg.sparse_encoder_name,
     )
+    suffix_parts = list(prep.suffix_parts)
+    if compression is not None:
+        hybrid_col = f"{hybrid_col}_{compression.config_id()}"
+        suffix_parts.append(compression.config_id())
     suite = _evaluate_sparse_suite(
         registry,
         loaded_slice,
@@ -1875,6 +1934,7 @@ def run_stage_v3a(
             linear_label=cfg.linear_config.format_mode_label(),
         ),
         evaluate_dense=True,
+        compression=compression,
     )
     mode_evaluations = [
         _require_dense_eval(suite),
@@ -1891,8 +1951,9 @@ def run_stage_v3a(
         pool_size=prep.pool_size,
         sparse_encode_s=sparse_fit_s,
         sparse_stats=None,
-        suffix_parts=prep.suffix_parts,
+        suffix_parts=suffix_parts,
         output_path=output_path,
+        compression=compression,
     )
 
 
@@ -1907,6 +1968,7 @@ def run_stage_v3b(
     dense_weight: float | None = None,
     sparse_weight: float | None = None,
     candidate_pool_size: int | None = None,
+    compression: CompressionConfig | None = None,
     model_name: str | None = None,
     context_model_name: str | None = None,
     benchmark_slice: BenchmarkSlice | None = None,
@@ -1931,6 +1993,7 @@ def run_stage_v3b(
         dense_weight=dense_weight,
         sparse_weight=sparse_weight,
         candidate_pool_size=candidate_pool_size,
+        compression=compression,
         benchmark_slice=benchmark_slice,
         overrides=_DenseOverrides(
             model_name=model_name,
@@ -1963,6 +2026,8 @@ def run_stage_v3b(
     ):
         active_sparse_name = active_sparse_spec.model_id
         suffix_parts.insert(0, active_sparse_name)
+    if compression is not None:
+        suffix_parts.append(compression.config_id())
     effective_cfg = _ResolvedHybridConfig(
         stage_id=cfg.stage_id,
         dense_stage=cfg.dense_stage,
@@ -2002,6 +2067,8 @@ def run_stage_v3b(
         prep.dense_artifacts,
         active_sparse_name,
     )
+    if compression is not None:
+        learned_col = f"{learned_col}_{compression.config_id()}"
     learned_suite = _evaluate_sparse_suite(
         registry,
         loaded_slice,
@@ -2024,6 +2091,7 @@ def run_stage_v3b(
             linear_label=f"{active_sparse_name} {cfg.linear_config.format_mode_label()}",
         ),
         evaluate_dense=True,
+        compression=compression,
     )
     dense_eval = _require_dense_eval(learned_suite)
 
@@ -2052,6 +2120,7 @@ def run_stage_v3b(
             ),
             evaluate_dense=False,
             dense_baseline_metrics=dense_eval.metrics,
+            compression=compression,
         )
 
     mode_evaluations = [
@@ -2074,8 +2143,715 @@ def run_stage_v3b(
         sparse_stats=sparse_stats,
         suffix_parts=suffix_parts,
         output_path=output_path,
+        compression=compression,
     )
 
+
+@dataclass(frozen=True)
+class _ResolvedV3cConfig:
+    dense_stage: DenseStage
+    model_name: str | None
+    embed_spec: ModelSpec
+    configs: tuple[CompressionConfig, ...]
+    sparse_encoder_name: str | None
+    sparse_spec: SparseEncoderSpec | None
+    fusion_config: FusionConfig | None
+    suffix_parts: list[str]
+
+
+def build_compression_sweep_configs(
+    *,
+    max_dimensions: int,
+    dimensions: Sequence[int],
+    precisions: Sequence[PrecisionMode],
+    rescore_modes: Sequence[bool],
+    oversampling: float = 3.0,
+    scalar_quantile: float = 0.99,
+) -> tuple[CompressionConfig, ...]:
+    unique_dims = sorted({int(d) for d in dimensions}, reverse=True)
+    if not unique_dims:
+        raise ValueError("Compression sweep requires at least one Matryoshka dimension")
+    for dim in unique_dims:
+        if dim <= 0 or dim > max_dimensions:
+            raise ValueError(
+                f"Requested Matryoshka dimension {dim} is outside valid range 1..{max_dimensions}"
+            )
+
+    unique_precisions = list(dict.fromkeys(precisions))
+    if not unique_precisions:
+        raise ValueError("Compression sweep requires at least one precision mode")
+
+    unique_rescores = list(dict.fromkeys(bool(r) for r in rescore_modes))
+    if not unique_rescores:
+        raise ValueError("Compression sweep requires at least one rescore mode")
+
+    configs: list[CompressionConfig] = []
+    for dim in unique_dims:
+        for precision in unique_precisions:
+            if precision == "float32":
+                configs.append(
+                    CompressionConfig(
+                        dimensions=dim,
+                        precision="float32",
+                        rescore=False,
+                        oversampling=oversampling,
+                        scalar_quantile=scalar_quantile,
+                    )
+                )
+            else:
+                for rescore in unique_rescores:
+                    configs.append(
+                        CompressionConfig(
+                            dimensions=dim,
+                            precision=precision,
+                            rescore=rescore,
+                            oversampling=oversampling,
+                            scalar_quantile=scalar_quantile,
+                        )
+                    )
+    return tuple(configs)
+
+
+@dataclass(frozen=True)
+class _RawCompressionResult:
+    config: CompressionConfig
+    metrics: RetrievalMetrics
+    latency: LatencyMetrics
+    per_query: list[QueryEvaluation]
+    storage: StorageFootprint
+    indexing_latency_s: float
+
+
+def validate_v3c_options(
+    registry: RegistryConfig,
+    *,
+    dense_stage: str | None = None,
+    model_name: str | None = None,
+    context_model_name: str | None = None,
+    dimensions: Sequence[int] | None = None,
+    precisions: Sequence[PrecisionMode] | None = None,
+    rescore_modes: Sequence[bool] | None = None,
+    oversampling: float | None = None,
+    scalar_quantile: float | None = None,
+    sparse_encoder_name: str | None = None,
+    fusion_strategy: FusionStrategy | None = None,
+    rrf_k: int | None = None,
+    dense_weight: float | None = None,
+    sparse_weight: float | None = None,
+    candidate_pool_size: int | None = None,
+    embedder: DenseEmbedder | None = None,
+    contextualized_embedder: ContextualizedDenseEmbedder | None = None,
+    context_generator: ContextGenerator | None = None,
+) -> _ResolvedV3cConfig:
+    stage_spec = registry.get_stage("v3c")
+    default_dense = stage_spec.dense_stage or "v2"
+    resolved_dense_stage = _parse_dense_stage(dense_stage or default_dense)
+    if context_model_name is not None and resolved_dense_stage != "v1":
+        raise ValueError("--context-model is only supported when dense_stage is 'v1'.")
+
+    # Use V3c's configured 2048d model by default when on its default dense_stage.
+    effective_model_name = model_name
+    if effective_model_name is None and resolved_dense_stage == default_dense:
+        effective_model_name = stage_spec.embedding_model
+
+    if resolved_dense_stage == "v2":
+        embed_spec, _ = _resolve_v2_spec(
+            registry,
+            model_name=effective_model_name,
+            embedder=contextualized_embedder,
+        )
+    elif resolved_dense_stage == "v1":
+        embed_spec, _, _ = _resolve_v1_specs(
+            registry,
+            model_name=effective_model_name,
+            context_model_name=context_model_name,
+            embedder=embedder,
+            context_generator=context_generator,
+        )
+    else:
+        embed_spec, _ = _resolve_embed_spec(
+            registry,
+            "v0",
+            model_name=effective_model_name,
+            embedder=embedder,
+        )
+
+    default_dims = [d for d in stage_spec.matryoshka_dimensions if d <= embed_spec.dimensions]
+    if not default_dims:
+        default_dims = [embed_spec.dimensions]
+    elif embed_spec.dimensions not in default_dims:
+        default_dims.insert(0, embed_spec.dimensions)
+    default_dims = sorted(set(default_dims), reverse=True)
+
+    resolved_dims = list(dimensions) if dimensions is not None else default_dims
+    default_precisions: tuple[PrecisionMode, ...] = (
+        stage_spec.precisions or ("float32", "int8", "binary")
+    )
+    resolved_precisions: Sequence[PrecisionMode] = (
+        precisions if precisions is not None else default_precisions
+    )
+    default_rescores: tuple[bool, ...] = stage_spec.rescore_modes or (False, True)
+    resolved_rescores: Sequence[bool] = (
+        rescore_modes if rescore_modes is not None else default_rescores
+    )
+    resolved_oversampling = oversampling if oversampling is not None else stage_spec.oversampling
+    resolved_quantile = (
+        scalar_quantile if scalar_quantile is not None else stage_spec.scalar_quantile
+    )
+
+    configs = build_compression_sweep_configs(
+        max_dimensions=embed_spec.dimensions,
+        dimensions=resolved_dims,
+        precisions=resolved_precisions,
+        rescore_modes=resolved_rescores,
+        oversampling=resolved_oversampling,
+        scalar_quantile=resolved_quantile,
+    )
+
+    sparse_spec: SparseEncoderSpec | None = None
+    fusion_config: FusionConfig | None = None
+    if sparse_encoder_name is not None:
+        sparse_spec = registry.get_sparse_encoder(sparse_encoder_name)
+        resolved_fusion = fusion_strategy or stage_spec.fusion_strategy or "rrf"
+        resolved_rrf_k = rrf_k if rrf_k is not None else stage_spec.rrf_k
+        resolved_dense_w = dense_weight if dense_weight is not None else stage_spec.dense_weight
+        resolved_sparse_w = sparse_weight if sparse_weight is not None else stage_spec.sparse_weight
+        fusion_config = (
+            FusionConfig(strategy="rrf", rrf_k=resolved_rrf_k)
+            if resolved_fusion == "rrf"
+            else FusionConfig(
+                strategy="linear",
+                dense_weight=resolved_dense_w,
+                sparse_weight=resolved_sparse_w,
+            )
+        )
+    elif any(opt is not None for opt in (fusion_strategy, rrf_k, dense_weight, sparse_weight)):
+        raise ValueError(
+            "Fusion options (--fusion, --rrf-k, --dense-weight, --sparse-weight) on Stage V3c "
+            "require --sparse-encoder to enable hybrid mode."
+        )
+
+    top_k = registry.defaults.top_k
+    if candidate_pool_size is not None and candidate_pool_size < top_k:
+        raise ValueError(
+            f"candidate_pool_size ({candidate_pool_size}) must be at least top_k ({top_k})"
+        )
+
+    suffix_parts: list[str] = []
+    if resolved_dense_stage != default_dense:
+        suffix_parts.append(resolved_dense_stage)
+    if effective_model_name and effective_model_name != stage_spec.embedding_model:
+        suffix_parts.append(effective_model_name)
+    if context_model_name is not None:
+        v1_default_ctx = registry.stages["v1"].context_model if "v1" in registry.stages else None
+        if context_model_name != v1_default_ctx:
+            suffix_parts.append(context_model_name)
+    if sparse_encoder_name is not None:
+        suffix_parts.append(f"hybrid_{sparse_encoder_name}")
+        assert fusion_config is not None
+        if fusion_config.strategy != (stage_spec.fusion_strategy or "rrf"):
+            suffix_parts.append(fusion_config.strategy)
+        if rrf_k is not None and rrf_k != stage_spec.rrf_k:
+            suffix_parts.append(f"k{rrf_k}")
+        if (
+            (dense_weight is not None and dense_weight != stage_spec.dense_weight)
+            or (sparse_weight is not None and sparse_weight != stage_spec.sparse_weight)
+        ):
+            suffix_parts.append(f"w{fusion_config.dense_weight:g}_{fusion_config.sparse_weight:g}")
+    sorted_dims = sorted(set(resolved_dims), reverse=True)
+    if dimensions is not None and sorted_dims != default_dims:
+        suffix_parts.append("d" + "_".join(str(d) for d in sorted_dims))
+    if precisions is not None and tuple(dict.fromkeys(resolved_precisions)) != default_precisions:
+        suffix_parts.append("_".join(dict.fromkeys(resolved_precisions)))
+    if rescore_modes is not None and tuple(dict.fromkeys(resolved_rescores)) != default_rescores:
+        res_tag = "rescore_on" if resolved_rescores == (True,) else "rescore_off"
+        suffix_parts.append(res_tag)
+    if oversampling is not None and oversampling != stage_spec.oversampling:
+        suffix_parts.append(f"ov{oversampling:g}")
+    if scalar_quantile is not None and scalar_quantile != stage_spec.scalar_quantile:
+        suffix_parts.append(f"q{scalar_quantile:g}")
+
+    return _ResolvedV3cConfig(
+        dense_stage=resolved_dense_stage,
+        model_name=effective_model_name,
+        embed_spec=embed_spec,
+        configs=configs,
+        sparse_encoder_name=sparse_encoder_name,
+        sparse_spec=sparse_spec,
+        fusion_config=fusion_config,
+        suffix_parts=suffix_parts,
+    )
+
+
+def estimate_stage_v3c_cost(
+    registry: RegistryConfig,
+    *,
+    slice_id: str | None = None,
+    dense_stage: str | None = None,
+    model_name: str | None = None,
+    context_model_name: str | None = None,
+    benchmark_slice: BenchmarkSlice | None = None,
+    embedder: DenseEmbedder | None = None,
+    contextualized_embedder: ContextualizedDenseEmbedder | None = None,
+    context_generator: ContextGenerator | None = None,
+    token_counter: TokenCounter | None = None,
+    auto_download: bool = False,
+) -> StageV1CostEstimate | StageV2CostEstimate | None:
+    cfg = validate_v3c_options(
+        registry,
+        dense_stage=dense_stage,
+        model_name=model_name,
+        context_model_name=context_model_name,
+        embedder=embedder,
+        contextualized_embedder=contextualized_embedder,
+    )
+    loaded_slice = _load_slice(
+        registry,
+        slice_id=slice_id,
+        benchmark_slice=benchmark_slice,
+        auto_download=auto_download,
+    )
+    return _estimate_dense_stage_cost(
+        registry,
+        loaded_slice,
+        cfg.dense_stage,
+        _DenseOverrides(
+            model_name=cfg.model_name,
+            context_model_name=context_model_name,
+            embedder=embedder,
+            contextualized_embedder=contextualized_embedder,
+            context_generator=context_generator,
+            token_counter=token_counter,
+        ),
+    )
+
+
+def _encode_sparse_for_v3c(
+    registry: RegistryConfig,
+    loaded_slice: BenchmarkSlice,
+    sparse_spec: SparseEncoderSpec,
+    sparse_encoder: LearnedSparseEncoder | None,
+) -> tuple[
+    list[SparseVectorData],
+    list[SparseVectorData],
+    bool,
+    SparseEmbeddingStats | None,
+    float,
+]:
+    chunk_texts = [chunk.content for chunk in loaded_slice.corpus.chunks]
+    query_texts = [query.text for query in loaded_slice.queries]
+    if sparse_spec.provider == "bm25s":
+        t0 = time.perf_counter()
+        bm25 = BM25SSparseEncoder(sparse_spec)
+        chunk_sparse = bm25.fit_transform_corpus(chunk_texts)
+        encode_s = time.perf_counter() - t0
+        query_sparse = bm25.encode_queries(query_texts)
+        return chunk_sparse, query_sparse, False, None, encode_s
+
+    cache_dir = registry.resolve_path(registry.paths.cache_dir)
+    active = sparse_encoder or create_learned_sparse_encoder(
+        sparse_spec,
+        cache_dir=cache_dir / "fastembed",
+    )
+    with ArtifactCache(cache_dir / "artifact_cache.sqlite3") as cache:
+        cached_sparse = CachedSparseEncoder(active, cache)
+        t0 = time.perf_counter()
+        chunk_sparse, chunk_stats = cached_sparse.encode_texts(chunk_texts, "document")
+        encode_s = time.perf_counter() - t0
+        query_sparse, query_stats = cached_sparse.encode_texts(query_texts, "query")
+    return (
+        chunk_sparse,
+        query_sparse,
+        active.encoder_spec.requires_idf,
+        chunk_stats.combine(query_stats),
+        encode_s,
+    )
+
+
+def _run_v3c_sweep(
+    registry: RegistryConfig,
+    loaded_slice: BenchmarkSlice,
+    dense_artifacts: _DenseStageArtifacts,
+    cfg: _ResolvedV3cConfig,
+    *,
+    baseline_idx: int,
+    pool_size: int,
+    chunk_sparse: Sequence[SparseVectorData] | None,
+    query_sparse: Sequence[SparseVectorData] | None,
+    sparse_idf: bool,
+) -> list[_RawCompressionResult]:
+    top_k = registry.defaults.top_k
+    chunks = loaded_slice.corpus.chunks
+    qdrant_dir = registry.resolve_path(registry.paths.qdrant_dir)
+    base_cfg = cfg.configs[baseline_idx]
+    baseline_col = _sanitize_identifier(
+        f"v3c_{loaded_slice.slice_id}_{cfg.dense_stage}_"
+        f"{dense_artifacts.embed_spec.model_id}_{base_cfg.config_id()}"
+        + (f"_{cfg.sparse_encoder_name}" if cfg.sparse_encoder_name else "")
+    )
+    is_hybrid = (
+        chunk_sparse is not None and query_sparse is not None and cfg.fusion_config is not None
+    )
+    raw_results: list[_RawCompressionResult] = []
+
+    if not is_hybrid:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            for idx, comp_cfg in enumerate(cfg.configs):
+                store_dir = (
+                    qdrant_dir / "collection" / baseline_col
+                    if idx == baseline_idx
+                    else tmp_dir / f"cfg_{idx}"
+                )
+                t_idx = time.perf_counter()
+                with CompressedDenseStore.build(
+                    store_dir,
+                    chunks,
+                    dense_artifacts.chunk_vectors,
+                    comp_cfg,
+                ) as store:
+                    idx_s = time.perf_counter() - t_idx
+
+                    def _dense_search(
+                        q_idx: int,
+                        limit: int,
+                        s: CompressedDenseStore = store,
+                    ) -> list[RetrievedChunk]:
+                        return s.search(dense_artifacts.query_vectors[q_idx], limit=limit)
+
+                    metrics, latency, per_query = _evaluate_query_loop(
+                        loaded_slice,
+                        top_k,
+                        pool_size,
+                        _dense_search,
+                    )
+                storage = measure_directory_storage(store_dir)
+                raw_results.append(
+                    _RawCompressionResult(comp_cfg, metrics, latency, per_query, storage, idx_s)
+                )
+        return raw_results
+
+    assert query_sparse is not None
+    assert cfg.fusion_config is not None
+    fusion_cfg = cfg.fusion_config
+
+    # Index sparse vectors into Qdrant ONCE, measure their physical SQLite size, then reuse
+    # the live sparse collection across all dense compression configs to avoid O(K^2) reloads.
+    with QdrantLocalIndex(qdrant_dir) as sparse_init:
+        t_sp = time.perf_counter()
+        sparse_init.recreate_collection(
+            baseline_col,
+            enable_sparse=True,
+            sparse_idf=sparse_idf,
+        )
+        sparse_init.index_chunks(
+            baseline_col,
+            chunks,
+            sparse_vectors=chunk_sparse,
+            batch_size=registry.index.upsert_batch_size,
+        )
+        sparse_idx_s = time.perf_counter() - t_sp
+    sparse_bytes = measure_collection_storage(qdrant_dir, baseline_col).index_bytes
+
+    with tempfile.TemporaryDirectory() as tmp, QdrantLocalIndex(qdrant_dir) as sparse_index:
+        tmp_dir = Path(tmp)
+        for idx, comp_cfg in enumerate(cfg.configs):
+            store_dir = (
+                qdrant_dir / "collection" / baseline_col
+                if idx == baseline_idx
+                else tmp_dir / f"cfg_{idx}"
+            )
+            t_idx = time.perf_counter()
+            with CompressedDenseStore.build(
+                store_dir,
+                chunks,
+                dense_artifacts.chunk_vectors,
+                comp_cfg,
+            ) as store:
+                dense_idx_s = time.perf_counter() - t_idx
+
+                def _hybrid_search(
+                    q_idx: int,
+                    limit: int,
+                    s: CompressedDenseStore = store,
+                ) -> list[RetrievedChunk]:
+                    dense_hits = s.search(dense_artifacts.query_vectors[q_idx], limit=limit)
+                    sparse_hits = sparse_index.search_sparse(
+                        baseline_col,
+                        query_sparse[q_idx],
+                        limit=limit,
+                    )
+                    return fuse_candidates(dense_hits, sparse_hits, fusion_cfg)
+
+                metrics, latency, per_query = _evaluate_query_loop(
+                    loaded_slice,
+                    top_k,
+                    pool_size,
+                    _hybrid_search,
+                )
+            if idx == baseline_idx:
+                storage = measure_collection_storage(qdrant_dir, baseline_col)
+            else:
+                dense_storage = measure_directory_storage(store_dir)
+                combined_index = dense_storage.index_bytes + sparse_bytes
+                storage = StorageFootprint(
+                    vector_bytes=dense_storage.vector_bytes,
+                    index_bytes=combined_index,
+                    rescore_bytes=dense_storage.rescore_bytes,
+                    total_bytes=combined_index + dense_storage.rescore_bytes,
+                )
+            raw_results.append(
+                _RawCompressionResult(
+                    comp_cfg,
+                    metrics,
+                    latency,
+                    per_query,
+                    storage,
+                    dense_idx_s + (sparse_idx_s if idx == baseline_idx else 0.0),
+                )
+            )
+    return raw_results
+
+
+def run_stage_v3c(
+    registry: RegistryConfig,
+    *,
+    slice_id: str | None = None,
+    dense_stage: str | None = None,
+    model_name: str | None = None,
+    context_model_name: str | None = None,
+    dimensions: Sequence[int] | None = None,
+    precisions: Sequence[PrecisionMode] | None = None,
+    rescore_modes: Sequence[bool] | None = None,
+    oversampling: float | None = None,
+    scalar_quantile: float | None = None,
+    sparse_encoder_name: str | None = None,
+    fusion_strategy: FusionStrategy | None = None,
+    rrf_k: int | None = None,
+    dense_weight: float | None = None,
+    sparse_weight: float | None = None,
+    candidate_pool_size: int | None = None,
+    benchmark_slice: BenchmarkSlice | None = None,
+    embedder: DenseEmbedder | None = None,
+    contextualized_embedder: ContextualizedDenseEmbedder | None = None,
+    context_generator: ContextGenerator | None = None,
+    sparse_encoder: LearnedSparseEncoder | None = None,
+    token_counter: TokenCounter | None = None,
+    auto_download: bool = False,
+    auto_approve: bool = False,
+    confirm_fn: Callable[[StageV1CostEstimate | StageV2CostEstimate], bool] | None = None,
+    output_path: Path | None = None,
+) -> tuple[RunResult, Path]:
+    cfg = validate_v3c_options(
+        registry,
+        dense_stage=dense_stage,
+        model_name=model_name,
+        context_model_name=context_model_name,
+        dimensions=dimensions,
+        precisions=precisions,
+        rescore_modes=rescore_modes,
+        oversampling=oversampling,
+        scalar_quantile=scalar_quantile,
+        sparse_encoder_name=sparse_encoder_name,
+        fusion_strategy=fusion_strategy,
+        rrf_k=rrf_k,
+        dense_weight=dense_weight,
+        sparse_weight=sparse_weight,
+        candidate_pool_size=candidate_pool_size,
+        embedder=embedder,
+        contextualized_embedder=contextualized_embedder,
+        context_generator=context_generator,
+    )
+    loaded_slice = _load_slice(
+        registry,
+        slice_id=slice_id,
+        benchmark_slice=benchmark_slice,
+        auto_download=auto_download,
+    )
+    overrides = _DenseOverrides(
+        model_name=cfg.model_name,
+        context_model_name=context_model_name,
+        embedder=embedder,
+        contextualized_embedder=contextualized_embedder,
+        context_generator=context_generator,
+        token_counter=token_counter,
+    )
+    dense_artifacts, _ = _guard_and_load_dense_stage(
+        registry,
+        loaded_slice,
+        "v3c",
+        cfg.dense_stage,
+        overrides,
+        auto_approve=auto_approve,
+        confirm_fn=confirm_fn,
+    )
+
+    chunk_sparse: list[SparseVectorData] | None = None
+    query_sparse: list[SparseVectorData] | None = None
+    sparse_idf = False
+    sparse_stats: SparseEmbeddingStats | None = None
+    sparse_encode_s = 0.0
+    if cfg.sparse_spec is not None:
+        (
+            chunk_sparse,
+            query_sparse,
+            sparse_idf,
+            sparse_stats,
+            sparse_encode_s,
+        ) = _encode_sparse_for_v3c(registry, loaded_slice, cfg.sparse_spec, sparse_encoder)
+
+    # Match V2 candidate limit in standalone mode and V3a/V3b pool=50 in hybrid mode.
+    default_pool = registry.initial_candidate_limit(
+        loaded_slice.slice_id,
+        loaded_slice.relevance_unit,
+        stage_id="v3c" if cfg.sparse_encoder_name is not None else None,
+    )
+    pool_size = candidate_pool_size if candidate_pool_size is not None else default_pool
+    suffix_parts = list(cfg.suffix_parts)
+    if candidate_pool_size is not None and candidate_pool_size != default_pool:
+        suffix_parts.append(f"pool{candidate_pool_size}")
+
+    retrieval_mode: RetrievalMode = (
+        cfg.fusion_config.strategy if cfg.fusion_config is not None else "dense"
+    )
+    baseline_idx = next(
+        (i for i, c in enumerate(cfg.configs) if c.precision == "float32"),
+        0,
+    )
+    raw_results = _run_v3c_sweep(
+        registry,
+        loaded_slice,
+        dense_artifacts,
+        cfg,
+        baseline_idx=baseline_idx,
+        pool_size=pool_size,
+        chunk_sparse=chunk_sparse,
+        query_sparse=query_sparse,
+        sparse_idf=sparse_idf,
+    )
+
+    base = raw_results[baseline_idx]
+    sweep_evals: list[CompressionEvaluation] = []
+    for idx, row in enumerate(raw_results):
+        savings = (
+            base.storage.index_bytes / row.storage.index_bytes
+            if row.storage.index_bytes > 0
+            else 1.0
+        )
+        ndcg_ret = (
+            (100.0 * row.metrics.ndcg_at_10 / base.metrics.ndcg_at_10)
+            if base.metrics.ndcg_at_10 > 0.0
+            else 0.0
+        )
+        r10_ret = (
+            (100.0 * row.metrics.recall_at_10 / base.metrics.recall_at_10)
+            if base.metrics.recall_at_10 > 0.0
+            else 0.0
+        )
+        label = row.config.format_label()
+        if cfg.sparse_encoder_name is not None and cfg.fusion_config is not None:
+            label = f"{label} + {cfg.sparse_encoder_name} ({cfg.fusion_config.strategy})"
+        sweep_evals.append(
+            CompressionEvaluation(
+                config=row.config,
+                label=label,
+                retrieval_mode=retrieval_mode,
+                candidate_pool_size=pool_size,
+                metrics=row.metrics,
+                latency=row.latency,
+                storage=row.storage,
+                index_memory_mb=row.storage.index_memory_mb,
+                memory_savings_ratio=savings,
+                ndcg_retention_pct=ndcg_ret,
+                recall_10_retention_pct=r10_ret,
+                indexing_latency_s=row.indexing_latency_s,
+                sparse_encoder=cfg.sparse_encoder_name,
+                fusion_config=cfg.fusion_config,
+                lift_vs_baseline=(
+                    None
+                    if idx == baseline_idx
+                    else _metric_lift(base.config.config_id(), row.metrics, base.metrics)
+                ),
+                per_query=row.per_query,
+            )
+        )
+
+    ctx_est_cost = (
+        dense_artifacts.context_stats.estimated_cost_usd
+        if dense_artifacts.context_stats is not None
+        else 0.0
+    )
+    ctx_act_cost = (
+        dense_artifacts.context_stats.actual_run_cost_usd
+        if dense_artifacts.context_stats is not None
+        else 0.0
+    )
+    total_idx_s = sum(entry.indexing_latency_s for entry in sweep_evals)
+    ingestion = IngestionStats(
+        context_latency_s=dense_artifacts.context_latency_s,
+        embedding_latency_s=dense_artifacts.embedding_latency_s + sparse_encode_s,
+        indexing_latency_s=total_idx_s,
+        total_latency_s=(
+            dense_artifacts.context_latency_s
+            + dense_artifacts.embedding_latency_s
+            + sparse_encode_s
+            + total_idx_s
+        ),
+        estimated_cost_usd=ctx_est_cost + dense_artifacts.chunk_embed_estimated_cost_usd,
+        actual_run_cost_usd=ctx_act_cost + dense_artifacts.chunk_embed_actual_cost_usd,
+    )
+    lift_vs_v0 = (
+        _compute_baseline_lift(
+            registry,
+            loaded_slice.slice_id,
+            dense_artifacts.embed_spec,
+            base.metrics,
+            require_same_embedding_model=False,
+            target_dimensions=base.config.dimensions,
+        )
+        if base.config.precision == "float32"
+        else None
+    )
+
+    result = RunResult(
+        stage="v3c",
+        slice_id=loaded_slice.slice_id,
+        slice_name=loaded_slice.name,
+        relevance_unit=loaded_slice.relevance_unit,
+        embedding_model=dense_artifacts.embed_spec.model_id,
+        dimensions=base.config.dimensions,
+        corpus_documents=len(loaded_slice.corpus.documents),
+        corpus_chunks=len(loaded_slice.corpus.chunks),
+        query_count=len(loaded_slice.queries),
+        top_k=registry.defaults.top_k,
+        metrics=base.metrics,
+        latency=base.latency,
+        index_memory_mb=base.storage.index_memory_mb,
+        embedding_stats=dense_artifacts.embedding_stats,
+        estimated_api_cost_usd=dense_artifacts.embedding_stats.estimated_cost_usd + ctx_est_cost,
+        actual_run_cost_usd=dense_artifacts.embedding_stats.actual_run_cost_usd + ctx_act_cost,
+        timestamp_utc=datetime.now(UTC).isoformat(),
+        context_model=dense_artifacts.context_model,
+        context_stats=dense_artifacts.context_stats,
+        ingestion=ingestion,
+        lift_vs_baseline=lift_vs_v0,
+        dense_stage=cfg.dense_stage,
+        sparse_encoder=cfg.sparse_encoder_name,
+        sparse_stats=sparse_stats,
+        retrieval_mode=retrieval_mode,
+        fusion_config=cfg.fusion_config,
+        candidate_pool_size=pool_size,
+        compression_config=base.config,
+        compression_sweeps=sweep_evals,
+        per_query=base.per_query,
+    )
+    target_path = _write_run_result(
+        registry,
+        result,
+        output_path=output_path,
+        suffix_parts=suffix_parts,
+    )
+    return result, target_path
 
 @dataclass(frozen=True)
 class _ResolvedV4aConfig:
