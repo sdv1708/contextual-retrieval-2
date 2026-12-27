@@ -20,7 +20,7 @@ SliceFormat = Literal["anthropic_prechunked", "raw_documents"]
 ReasoningEffort = Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"]
 BM25Method = Literal["lucene", "robertson", "atire"]
 SparseEncoderProvider = Literal["bm25s", "fastembed"]
-RerankerProvider = Literal["voyage"]
+RerankerProvider = Literal["voyage", "openai"]
 
 
 class PathsConfig(BaseModel):
@@ -119,14 +119,41 @@ class RerankerSpec(BaseModel):
 
     provider: RerankerProvider
     model_id: str
-    cost_per_million_tokens_usd: float = Field(ge=0.0)
+    cost_per_million_tokens_usd: float = Field(default=0.0, ge=0.0)
+    input_cost_per_million_tokens_usd: float = Field(default=0.0, ge=0.0)
+    cached_input_cost_per_million_tokens_usd: float = Field(default=0.0, ge=0.0)
+    output_cost_per_million_tokens_usd: float = Field(default=0.0, ge=0.0)
     max_documents: int = Field(default=1000, gt=0)
     max_tokens_per_request: int = Field(default=600_000, gt=0)
     max_tokens_per_pair: int = Field(default=32_000, gt=0)
     max_query_tokens: int = Field(default=8_000, gt=0)
     truncation: bool = True
+    max_output_tokens: int = Field(default=8192, gt=0)
+    max_ranked_candidates: int = Field(default=20, gt=0)
+    expected_output_tokens_per_candidate: int = Field(default=28, gt=0)
+    expected_reasoning_tokens: int = Field(default=0, ge=0)
+    reasoning_effort: ReasoningEffort | None = None
+    max_concurrency: int = Field(default=1, gt=0)
     max_retries: int = Field(default=3, ge=0)
     tiktoken_encoding: str = "o200k_base"
+
+    def calculate_cost_usd(
+        self,
+        *,
+        total_tokens: int = 0,
+        input_tokens: int = 0,
+        cached_input_tokens: int = 0,
+        output_tokens: int = 0,
+    ) -> float:
+        if self.provider == "openai":
+            uncached_input = max(0, input_tokens - cached_input_tokens)
+            return (
+                (uncached_input / 1_000_000.0) * self.input_cost_per_million_tokens_usd
+                + (cached_input_tokens / 1_000_000.0)
+                * self.cached_input_cost_per_million_tokens_usd
+                + (output_tokens / 1_000_000.0) * self.output_cost_per_million_tokens_usd
+            )
+        return (total_tokens / 1_000_000.0) * self.cost_per_million_tokens_usd
 
 
 class StageSpec(BaseModel):
@@ -134,6 +161,7 @@ class StageSpec(BaseModel):
 
     description: str
     embedding_model: str
+    default_slice: str | None = None
     context_model: str | None = None
     dense_stage: DenseStage | None = None
     sparse_encoder: str | None = None

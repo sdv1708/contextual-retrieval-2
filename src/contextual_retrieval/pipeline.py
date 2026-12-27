@@ -48,7 +48,7 @@ from contextual_retrieval.domain import (
     SparseVectorData,
     StageV1CostEstimate,
     StageV2CostEstimate,
-    StageV4aCostEstimate,
+    StageV4CostEstimate,
     StorageFootprint,
 )
 from contextual_retrieval.embeddings import (
@@ -79,6 +79,7 @@ from contextual_retrieval.registry import (
     LLMModelSpec,
     ModelSpec,
     RegistryConfig,
+    RerankerProvider,
     RerankerSpec,
     SparseEncoderSpec,
 )
@@ -86,9 +87,9 @@ from contextual_retrieval.reranker import (
     RERANK_NAMESPACE,
     CachedReranker,
     Reranker,
-    capped_pair_tokens,
     create_reranker,
-    estimate_rerank_tokens,
+    estimate_cold_rerank_request_tokens,
+    estimate_rerank_request_tokens,
     inspect_rerank_cache,
     rerank_cache_payload,
 )
@@ -2853,8 +2854,33 @@ def run_stage_v3c(
     )
     return result, target_path
 
+RerankStageId = Literal["v4a", "v4b"]
+
+
 @dataclass(frozen=True)
-class _ResolvedV4aConfig:
+class _RerankStageRule:
+    default_reranker: str
+    expected_provider: RerankerProvider
+    default_depths: tuple[int, ...]
+
+
+_RERANK_STAGE_RULES: dict[RerankStageId, _RerankStageRule] = {
+    "v4a": _RerankStageRule(
+        default_reranker="rerank-3",
+        expected_provider="voyage",
+        default_depths=(20, 50),
+    ),
+    "v4b": _RerankStageRule(
+        default_reranker="gpt-6-luna",
+        expected_provider="openai",
+        default_depths=(20, 50),
+    ),
+}
+
+
+@dataclass(frozen=True)
+class _ResolvedRerankConfig:
+    stage_id: RerankStageId
     dense_stage: DenseStage
     sparse_encoder_name: str
     sparse_spec: SparseEncoderSpec
@@ -2878,8 +2904,9 @@ class _HybridCandidatePools:
     indexing_latency_s: float
 
 
-def validate_v4a_options(
+def validate_rerank_stage_options(
     registry: RegistryConfig,
+    stage_id: RerankStageId,
     *,
     dense_stage: str | None = None,
     sparse_encoder_name: str | None = None,
@@ -2891,11 +2918,12 @@ def validate_v4a_options(
     reranker_name: str | None = None,
     rerank_pool_depths: Sequence[int] | None = None,
     context_model_name: str | None = None,
-) -> _ResolvedV4aConfig:
-    stage_spec = registry.get_stage("v4a")
+) -> _ResolvedRerankConfig:
+    rule = _RERANK_STAGE_RULES[stage_id]
+    stage_spec = registry.get_stage(stage_id)
     common = _resolve_common_hybrid_fields(
         registry,
-        "v4a",
+        stage_id,
         default_sparse_fallback="splade-pp",
         dense_stage=dense_stage,
         sparse_encoder_name=sparse_encoder_name,
@@ -2907,12 +2935,17 @@ def validate_v4a_options(
         context_model_name=context_model_name,
     )
 
-    default_reranker = stage_spec.reranker_model or "rerank-3"
+    default_reranker = stage_spec.reranker_model or rule.default_reranker
     resolved_reranker_name = reranker_name or default_reranker
     reranker_spec = registry.get_reranker(resolved_reranker_name)
+    if reranker_spec.provider != rule.expected_provider:
+        raise ValueError(
+            f"Stage {stage_id.upper()} requires a '{rule.expected_provider}' reranker, "
+            f"got '{resolved_reranker_name}' (provider='{reranker_spec.provider}')."
+        )
 
     top_k = registry.defaults.top_k
-    default_depths = tuple(sorted(stage_spec.rerank_pool_depths or (20, 50)))
+    default_depths = tuple(sorted(stage_spec.rerank_pool_depths or rule.default_depths))
     raw_depths = (
         list(rerank_pool_depths) if rerank_pool_depths is not None else list(default_depths)
     )
@@ -2940,7 +2973,8 @@ def validate_v4a_options(
     if resolved_depths != default_depths:
         suffix_parts.append("depths" + "_".join(str(d) for d in resolved_depths))
 
-    return _ResolvedV4aConfig(
+    return _ResolvedRerankConfig(
+        stage_id=stage_id,
         dense_stage=common.dense_stage,
         sparse_encoder_name=common.sparse_encoder_name,
         sparse_spec=common.sparse_spec,
@@ -2953,11 +2987,80 @@ def validate_v4a_options(
     )
 
 
+def validate_v4a_options(
+    registry: RegistryConfig,
+    *,
+    dense_stage: str | None = None,
+    sparse_encoder_name: str | None = None,
+    fusion_strategy: FusionStrategy | None = None,
+    rrf_k: int | None = None,
+    dense_weight: float | None = None,
+    sparse_weight: float | None = None,
+    candidate_pool_size: int | None = None,
+    reranker_name: str | None = None,
+    rerank_pool_depths: Sequence[int] | None = None,
+    context_model_name: str | None = None,
+) -> _ResolvedRerankConfig:
+    return validate_rerank_stage_options(
+        registry,
+        "v4a",
+        dense_stage=dense_stage,
+        sparse_encoder_name=sparse_encoder_name,
+        fusion_strategy=fusion_strategy,
+        rrf_k=rrf_k,
+        dense_weight=dense_weight,
+        sparse_weight=sparse_weight,
+        candidate_pool_size=candidate_pool_size,
+        reranker_name=reranker_name,
+        rerank_pool_depths=rerank_pool_depths,
+        context_model_name=context_model_name,
+    )
+
+
+def validate_v4b_options(
+    registry: RegistryConfig,
+    *,
+    dense_stage: str | None = None,
+    sparse_encoder_name: str | None = None,
+    fusion_strategy: FusionStrategy | None = None,
+    rrf_k: int | None = None,
+    dense_weight: float | None = None,
+    sparse_weight: float | None = None,
+    candidate_pool_size: int | None = None,
+    reranker_name: str | None = None,
+    rerank_pool_depths: Sequence[int] | None = None,
+    context_model_name: str | None = None,
+) -> _ResolvedRerankConfig:
+    return validate_rerank_stage_options(
+        registry,
+        "v4b",
+        dense_stage=dense_stage,
+        sparse_encoder_name=sparse_encoder_name,
+        fusion_strategy=fusion_strategy,
+        rrf_k=rrf_k,
+        dense_weight=dense_weight,
+        sparse_weight=sparse_weight,
+        candidate_pool_size=candidate_pool_size,
+        reranker_name=reranker_name,
+        rerank_pool_depths=rerank_pool_depths,
+        context_model_name=context_model_name,
+    )
+
+
 def _validate_rerank_depths_limit(depths: Sequence[int], reranker_spec: RerankerSpec) -> None:
     if depths and max(depths) > reranker_spec.max_documents:
         raise ValueError(
             f"Max rerank pool depth ({max(depths)}) exceeds "
             f"{reranker_spec.model_id} max_documents ({reranker_spec.max_documents})"
+        )
+
+
+def _validate_reranker_provider(stage_id: RerankStageId, reranker_spec: RerankerSpec) -> None:
+    expected = _RERANK_STAGE_RULES[stage_id].expected_provider
+    if reranker_spec.provider != expected:
+        raise ValueError(
+            f"Stage {stage_id.upper()} requires a '{expected}' reranker, "
+            f"got '{reranker_spec.model_id}' (provider='{reranker_spec.provider}')."
         )
 
 
@@ -3103,21 +3206,31 @@ def _build_hybrid_candidate_pools(
     )
 
 
-def _resolve_v4a_first_stage_pool(
+def _resolve_rerank_first_stage_pool(
     registry: RegistryConfig,
     loaded_slice: BenchmarkSlice,
-    cfg: _ResolvedV4aConfig,
+    cfg: _ResolvedRerankConfig,
 ) -> tuple[int, int]:
     default_pool = max(
         registry.initial_candidate_limit(
             loaded_slice.slice_id,
             loaded_slice.relevance_unit,
-            stage_id="v4a",
+            stage_id=cfg.stage_id,
         ),
         max(cfg.pool_depths),
     )
     resolved = cfg.candidate_pool_size if cfg.candidate_pool_size is not None else default_pool
     return resolved, default_pool
+
+
+def _resolve_stage_slice_id(
+    registry: RegistryConfig,
+    stage_id: str,
+    slice_id: str | None,
+) -> str:
+    if slice_id is not None:
+        return slice_id
+    return registry.get_stage(stage_id).default_slice or registry.defaults.slice
 
 
 def _estimate_v0_uncached_cost(
@@ -3152,16 +3265,16 @@ def _estimate_v0_uncached_cost(
     return True, tokens_to_usd(uncached_tokens, embed_spec.cost_per_million_tokens_usd)
 
 
-def _estimate_resolved_v4a_cost(
+def _estimate_resolved_rerank_cost(
     registry: RegistryConfig,
     loaded_slice: BenchmarkSlice,
-    cfg: _ResolvedV4aConfig,
+    cfg: _ResolvedRerankConfig,
     *,
     reranker_spec: RerankerSpec,
     sparse_spec: SparseEncoderSpec,
     overrides: _DenseOverrides,
     sparse_encoder: LearnedSparseEncoder | None = None,
-) -> StageV4aCostEstimate:
+) -> StageV4CostEstimate:
     _validate_rerank_depths_limit(cfg.pool_depths, reranker_spec)
     cache_dir = registry.resolve_path(registry.paths.cache_dir)
     raw_counter = overrides.token_counter or make_tiktoken_counter(
@@ -3192,39 +3305,53 @@ def _estimate_resolved_v4a_cost(
     if dense_has_paid:
         # First-stage dense embeddings are uncached; project rerank cost from average chunk length.
         chunks = loaded_slice.corpus.chunks
-        avg_chunk_tok = round(
-            sum(counter(chunk.content) for chunk in chunks) / len(chunks)
-        ) if chunks else 0
+        avg_chunk_tok = (
+            round(sum(counter(chunk.content) for chunk in chunks) / len(chunks)) if chunks else 0
+        )
         for depth in cfg.pool_depths:
             effective_n = min(depth, len(chunks))
-            uncached_tokens = 0
+            uncached_in = 0
+            uncached_out = 0
             misses = 0
             for query in loaded_slice.queries:
                 if effective_n == 0:
                     continue
                 misses += 1
-                pair_tok = capped_pair_tokens(counter(query.text), avg_chunk_tok, reranker_spec)
-                req_tok = effective_n * pair_tok
-                if req_tok > reranker_spec.max_tokens_per_request:
+                req_in, req_out = estimate_cold_rerank_request_tokens(
+                    query.text,
+                    effective_n,
+                    avg_chunk_tok,
+                    reranker_spec,
+                    counter,
+                )
+                if req_in > reranker_spec.max_tokens_per_request:
                     raise ValueError(
-                        f"Projected rerank request ({req_tok:,} tokens) exceeds "
+                        f"Projected rerank request ({req_in:,} tokens) exceeds "
                         f"{reranker_spec.model_id} max_tokens_per_request "
                         f"({reranker_spec.max_tokens_per_request:,})"
                     )
-                uncached_tokens += req_tok
-            depth_cost = tokens_to_usd(uncached_tokens, reranker_spec.cost_per_million_tokens_usd)
+                uncached_in += req_in
+                uncached_out += req_out
+            depth_cost = reranker_spec.calculate_cost_usd(
+                total_tokens=uncached_in + uncached_out,
+                input_tokens=uncached_in,
+                output_tokens=uncached_out,
+            )
             depth_estimates.append(
                 RerankDepthCostEstimate(
                     candidate_pool_size=depth,
                     cache_hits=0,
                     cache_misses=misses,
-                    uncached_tokens=uncached_tokens,
+                    uncached_tokens=uncached_in + uncached_out,
+                    uncached_input_tokens=uncached_in,
+                    uncached_output_tokens=uncached_out,
                     projected_cost_usd=depth_cost,
                     projected_per_query_cost_usd=depth_cost / query_count if query_count else 0.0,
                 )
             )
         rerank_cost = sum(d.projected_cost_usd for d in depth_estimates)
-        return StageV4aCostEstimate(
+        return StageV4CostEstimate(
+            stage=cfg.stage_id,
             slice_id=loaded_slice.slice_id,
             slice_name=loaded_slice.name,
             dense_stage=cfg.dense_stage,
@@ -3247,7 +3374,7 @@ def _estimate_resolved_v4a_cost(
         cfg.dense_stage,
         overrides,
     )
-    first_stage_pool, _ = _resolve_v4a_first_stage_pool(registry, loaded_slice, cfg)
+    first_stage_pool, _ = _resolve_rerank_first_stage_pool(registry, loaded_slice, cfg)
     pools = _build_hybrid_candidate_pools(
         registry,
         loaded_slice,
@@ -3256,7 +3383,7 @@ def _estimate_resolved_v4a_cost(
         cfg.primary_fusion,
         first_stage_pool,
         storage_dir=None,
-        collection_name="v4a_dry_run_hybrid",
+        collection_name=f"{cfg.stage_id}_dry_run_hybrid",
         sparse_encoder=sparse_encoder,
     )
 
@@ -3276,25 +3403,40 @@ def _estimate_resolved_v4a_cost(
 
             hits = 0
             misses = 0
-            uncached_tokens = 0
-            full_tokens = 0
+            uncached_in = 0
+            uncached_out = 0
+            full_cost = 0.0
             for q_text, doc_texts in requests:
                 if not doc_texts:
                     continue
                 entry = next(entry_iter)
                 if entry is not None:
                     hits += 1
-                    full_tokens += entry.total_tokens
+                    full_cost += reranker_spec.calculate_cost_usd(
+                        total_tokens=entry.total_tokens,
+                        input_tokens=entry.input_tokens,
+                        cached_input_tokens=entry.cached_input_tokens,
+                        output_tokens=entry.output_tokens,
+                    )
                     continue
 
-                est_tok = estimate_rerank_tokens(q_text, doc_texts, reranker_spec, counter)
-                if est_tok > reranker_spec.max_tokens_per_request:
+                est_in, est_out = estimate_rerank_request_tokens(
+                    q_text,
+                    doc_texts,
+                    reranker_spec,
+                    counter,
+                )
+                if est_in > reranker_spec.max_tokens_per_request:
                     raise ValueError(
-                        f"Projected rerank request ({est_tok:,} tokens) exceeds "
+                        f"Projected rerank request ({est_in:,} tokens) exceeds "
                         f"{reranker_spec.model_id} max_tokens_per_request "
                         f"({reranker_spec.max_tokens_per_request:,})"
                     )
-                full_tokens += est_tok
+                full_cost += reranker_spec.calculate_cost_usd(
+                    total_tokens=est_in + est_out,
+                    input_tokens=est_in,
+                    output_tokens=est_out,
+                )
                 key = cache.make_key(
                     RERANK_NAMESPACE,
                     rerank_cache_payload(reranker_spec, q_text, doc_texts),
@@ -3304,23 +3446,30 @@ def _estimate_resolved_v4a_cost(
                 else:
                     seen_miss_keys.add(key)
                     misses += 1
-                    uncached_tokens += est_tok
+                    uncached_in += est_in
+                    uncached_out += est_out
 
-            proj_cost = tokens_to_usd(uncached_tokens, reranker_spec.cost_per_million_tokens_usd)
-            full_cost = tokens_to_usd(full_tokens, reranker_spec.cost_per_million_tokens_usd)
+            proj_cost = reranker_spec.calculate_cost_usd(
+                total_tokens=uncached_in + uncached_out,
+                input_tokens=uncached_in,
+                output_tokens=uncached_out,
+            )
             depth_estimates.append(
                 RerankDepthCostEstimate(
                     candidate_pool_size=depth,
                     cache_hits=hits,
                     cache_misses=misses,
-                    uncached_tokens=uncached_tokens,
+                    uncached_tokens=uncached_in + uncached_out,
+                    uncached_input_tokens=uncached_in,
+                    uncached_output_tokens=uncached_out,
                     projected_cost_usd=proj_cost,
                     projected_per_query_cost_usd=full_cost / query_count if query_count else 0.0,
                 )
             )
 
     rerank_cost = sum(d.projected_cost_usd for d in depth_estimates)
-    return StageV4aCostEstimate(
+    return StageV4CostEstimate(
+        stage=cfg.stage_id,
         slice_id=loaded_slice.slice_id,
         slice_name=loaded_slice.name,
         dense_stage=cfg.dense_stage,
@@ -3334,6 +3483,76 @@ def _estimate_resolved_v4a_cost(
         projected_rerank_cost_usd=rerank_cost,
         projected_total_cost_usd=dense_cost + rerank_cost,
         rerank_cache_checked=True,
+    )
+
+
+def estimate_rerank_stage_cost(
+    registry: RegistryConfig,
+    stage_id: RerankStageId,
+    *,
+    slice_id: str | None = None,
+    dense_stage: str | None = None,
+    sparse_encoder_name: str | None = None,
+    fusion_strategy: FusionStrategy | None = None,
+    rrf_k: int | None = None,
+    dense_weight: float | None = None,
+    sparse_weight: float | None = None,
+    candidate_pool_size: int | None = None,
+    reranker_name: str | None = None,
+    rerank_pool_depths: Sequence[int] | None = None,
+    model_name: str | None = None,
+    context_model_name: str | None = None,
+    benchmark_slice: BenchmarkSlice | None = None,
+    embedder: DenseEmbedder | None = None,
+    contextualized_embedder: ContextualizedDenseEmbedder | None = None,
+    context_generator: ContextGenerator | None = None,
+    sparse_encoder: LearnedSparseEncoder | None = None,
+    reranker: Reranker | None = None,
+    token_counter: TokenCounter | None = None,
+    auto_download: bool = False,
+) -> StageV4CostEstimate:
+    cfg = validate_rerank_stage_options(
+        registry,
+        stage_id,
+        dense_stage=dense_stage,
+        sparse_encoder_name=sparse_encoder_name,
+        fusion_strategy=fusion_strategy,
+        rrf_k=rrf_k,
+        dense_weight=dense_weight,
+        sparse_weight=sparse_weight,
+        candidate_pool_size=candidate_pool_size,
+        reranker_name=reranker_name,
+        rerank_pool_depths=rerank_pool_depths,
+        context_model_name=context_model_name,
+    )
+    resolved_slice = _resolve_stage_slice_id(registry, stage_id, slice_id)
+    loaded_slice = _load_slice(
+        registry,
+        slice_id=resolved_slice,
+        benchmark_slice=benchmark_slice,
+        auto_download=auto_download,
+    )
+    active_reranker_spec = reranker.model_spec if reranker is not None else cfg.reranker_spec
+    _validate_reranker_provider(stage_id, active_reranker_spec)
+    _validate_rerank_depths_limit(cfg.pool_depths, active_reranker_spec)
+    active_sparse_spec = (
+        sparse_encoder.encoder_spec if sparse_encoder is not None else cfg.sparse_spec
+    )
+    return _estimate_resolved_rerank_cost(
+        registry,
+        loaded_slice,
+        cfg,
+        reranker_spec=active_reranker_spec,
+        sparse_spec=active_sparse_spec,
+        overrides=_DenseOverrides(
+            model_name=model_name,
+            context_model_name=context_model_name,
+            embedder=embedder,
+            contextualized_embedder=contextualized_embedder,
+            context_generator=context_generator,
+            token_counter=token_counter,
+        ),
+        sparse_encoder=sparse_encoder,
     )
 
 
@@ -3360,9 +3579,11 @@ def estimate_stage_v4a_cost(
     reranker: Reranker | None = None,
     token_counter: TokenCounter | None = None,
     auto_download: bool = False,
-) -> StageV4aCostEstimate:
-    cfg = validate_v4a_options(
+) -> StageV4CostEstimate:
+    return estimate_rerank_stage_cost(
         registry,
+        "v4a",
+        slice_id=slice_id,
         dense_stage=dense_stage,
         sparse_encoder_name=sparse_encoder_name,
         fusion_strategy=fusion_strategy,
@@ -3372,38 +3593,20 @@ def estimate_stage_v4a_cost(
         candidate_pool_size=candidate_pool_size,
         reranker_name=reranker_name,
         rerank_pool_depths=rerank_pool_depths,
+        model_name=model_name,
         context_model_name=context_model_name,
-    )
-    loaded_slice = _load_slice(
-        registry,
-        slice_id=slice_id,
         benchmark_slice=benchmark_slice,
+        embedder=embedder,
+        contextualized_embedder=contextualized_embedder,
+        context_generator=context_generator,
+        sparse_encoder=sparse_encoder,
+        reranker=reranker,
+        token_counter=token_counter,
         auto_download=auto_download,
     )
-    active_reranker_spec = reranker.model_spec if reranker is not None else cfg.reranker_spec
-    _validate_rerank_depths_limit(cfg.pool_depths, active_reranker_spec)
-    active_sparse_spec = (
-        sparse_encoder.encoder_spec if sparse_encoder is not None else cfg.sparse_spec
-    )
-    return _estimate_resolved_v4a_cost(
-        registry,
-        loaded_slice,
-        cfg,
-        reranker_spec=active_reranker_spec,
-        sparse_spec=active_sparse_spec,
-        overrides=_DenseOverrides(
-            model_name=model_name,
-            context_model_name=context_model_name,
-            embedder=embedder,
-            contextualized_embedder=contextualized_embedder,
-            context_generator=context_generator,
-            token_counter=token_counter,
-        ),
-        sparse_encoder=sparse_encoder,
-    )
 
 
-def run_stage_v4a(
+def estimate_stage_v4b_cost(
     registry: RegistryConfig,
     *,
     slice_id: str | None = None,
@@ -3426,12 +3629,64 @@ def run_stage_v4a(
     reranker: Reranker | None = None,
     token_counter: TokenCounter | None = None,
     auto_download: bool = False,
+) -> StageV4CostEstimate:
+    return estimate_rerank_stage_cost(
+        registry,
+        "v4b",
+        slice_id=slice_id,
+        dense_stage=dense_stage,
+        sparse_encoder_name=sparse_encoder_name,
+        fusion_strategy=fusion_strategy,
+        rrf_k=rrf_k,
+        dense_weight=dense_weight,
+        sparse_weight=sparse_weight,
+        candidate_pool_size=candidate_pool_size,
+        reranker_name=reranker_name,
+        rerank_pool_depths=rerank_pool_depths,
+        model_name=model_name,
+        context_model_name=context_model_name,
+        benchmark_slice=benchmark_slice,
+        embedder=embedder,
+        contextualized_embedder=contextualized_embedder,
+        context_generator=context_generator,
+        sparse_encoder=sparse_encoder,
+        reranker=reranker,
+        token_counter=token_counter,
+        auto_download=auto_download,
+    )
+
+
+def _run_rerank_stage(
+    registry: RegistryConfig,
+    stage_id: RerankStageId,
+    *,
+    slice_id: str | None = None,
+    dense_stage: str | None = None,
+    sparse_encoder_name: str | None = None,
+    fusion_strategy: FusionStrategy | None = None,
+    rrf_k: int | None = None,
+    dense_weight: float | None = None,
+    sparse_weight: float | None = None,
+    candidate_pool_size: int | None = None,
+    reranker_name: str | None = None,
+    rerank_pool_depths: Sequence[int] | None = None,
+    model_name: str | None = None,
+    context_model_name: str | None = None,
+    benchmark_slice: BenchmarkSlice | None = None,
+    embedder: DenseEmbedder | None = None,
+    contextualized_embedder: ContextualizedDenseEmbedder | None = None,
+    context_generator: ContextGenerator | None = None,
+    sparse_encoder: LearnedSparseEncoder | None = None,
+    reranker: Reranker | None = None,
+    token_counter: TokenCounter | None = None,
+    auto_download: bool = False,
     auto_approve: bool = False,
-    confirm_fn: Callable[[StageV4aCostEstimate], bool] | None = None,
+    confirm_fn: Callable[[StageV4CostEstimate], bool] | None = None,
     output_path: Path | None = None,
 ) -> tuple[RunResult, Path]:
-    cfg = validate_v4a_options(
+    cfg = validate_rerank_stage_options(
         registry,
+        stage_id,
         dense_stage=dense_stage,
         sparse_encoder_name=sparse_encoder_name,
         fusion_strategy=fusion_strategy,
@@ -3443,9 +3698,10 @@ def run_stage_v4a(
         rerank_pool_depths=rerank_pool_depths,
         context_model_name=context_model_name,
     )
+    resolved_slice = _resolve_stage_slice_id(registry, stage_id, slice_id)
     loaded_slice = _load_slice(
         registry,
-        slice_id=slice_id,
+        slice_id=resolved_slice,
         benchmark_slice=benchmark_slice,
         auto_download=auto_download,
     )
@@ -3458,6 +3714,7 @@ def run_stage_v4a(
         token_counter=token_counter,
     )
     active_reranker_spec = reranker.model_spec if reranker is not None else cfg.reranker_spec
+    _validate_reranker_provider(stage_id, active_reranker_spec)
     _validate_rerank_depths_limit(cfg.pool_depths, active_reranker_spec)
     active_sparse_spec = (
         sparse_encoder.encoder_spec if sparse_encoder is not None else cfg.sparse_spec
@@ -3473,7 +3730,7 @@ def run_stage_v4a(
         suffix_parts.insert(0, active_reranker_name)
 
     if not auto_approve:
-        estimate = _estimate_resolved_v4a_cost(
+        estimate = _estimate_resolved_rerank_cost(
             registry,
             loaded_slice,
             cfg,
@@ -3484,7 +3741,7 @@ def run_stage_v4a(
         )
         if estimate.has_paid_work and (confirm_fn is None or not confirm_fn(estimate)):
             raise IngestionAbortedError(
-                f"Stage V4a paid run aborted for slice '{loaded_slice.slice_id}' "
+                f"Stage {stage_id.upper()} paid run aborted for slice '{loaded_slice.slice_id}' "
                 f"(projected ${estimate.projected_total_cost_usd:.6f})."
             )
 
@@ -3494,7 +3751,7 @@ def run_stage_v4a(
         cfg.dense_stage,
         overrides,
     )
-    first_stage_pool, default_first_stage_pool = _resolve_v4a_first_stage_pool(
+    first_stage_pool, default_first_stage_pool = _resolve_rerank_first_stage_pool(
         registry,
         loaded_slice,
         cfg,
@@ -3505,7 +3762,7 @@ def run_stage_v4a(
 
     qdrant_dir = registry.resolve_path(registry.paths.qdrant_dir)
     hybrid_col = _hybrid_collection_name(
-        "v4a",
+        stage_id,
         loaded_slice.slice_id,
         dense_artifacts,
         cfg.sparse_encoder_name,
@@ -3601,6 +3858,12 @@ def run_stage_v4a(
                 depth_rankings,
                 record_top_k=top_k,
             )
+            for q_eval, response in zip(depth_per_query, responses, strict=True):
+                if response.reasoning_summary is not None:
+                    q_eval.reasoning_summary = response.reasoning_summary
+                if response.rationales:
+                    q_eval.top_rationales = list(response.rationales[:top_k])
+
             added_latency = compute_latency_metrics(added_latencies_ms)
             per_query_cost = depth_stats.estimated_cost_usd / query_count if query_count else 0.0
             depth_evals.append(
@@ -3643,7 +3906,7 @@ def run_stage_v4a(
     )
 
     result = RunResult(
-        stage="v4a",
+        stage=stage_id,
         slice_id=loaded_slice.slice_id,
         slice_name=loaded_slice.name,
         relevance_unit=loaded_slice.relevance_unit,
@@ -3694,3 +3957,115 @@ def run_stage_v4a(
         suffix_parts=suffix_parts,
     )
     return result, target_path
+
+
+def run_stage_v4a(
+    registry: RegistryConfig,
+    *,
+    slice_id: str | None = None,
+    dense_stage: str | None = None,
+    sparse_encoder_name: str | None = None,
+    fusion_strategy: FusionStrategy | None = None,
+    rrf_k: int | None = None,
+    dense_weight: float | None = None,
+    sparse_weight: float | None = None,
+    candidate_pool_size: int | None = None,
+    reranker_name: str | None = None,
+    rerank_pool_depths: Sequence[int] | None = None,
+    model_name: str | None = None,
+    context_model_name: str | None = None,
+    benchmark_slice: BenchmarkSlice | None = None,
+    embedder: DenseEmbedder | None = None,
+    contextualized_embedder: ContextualizedDenseEmbedder | None = None,
+    context_generator: ContextGenerator | None = None,
+    sparse_encoder: LearnedSparseEncoder | None = None,
+    reranker: Reranker | None = None,
+    token_counter: TokenCounter | None = None,
+    auto_download: bool = False,
+    auto_approve: bool = False,
+    confirm_fn: Callable[[StageV4CostEstimate], bool] | None = None,
+    output_path: Path | None = None,
+) -> tuple[RunResult, Path]:
+    return _run_rerank_stage(
+        registry,
+        "v4a",
+        slice_id=slice_id,
+        dense_stage=dense_stage,
+        sparse_encoder_name=sparse_encoder_name,
+        fusion_strategy=fusion_strategy,
+        rrf_k=rrf_k,
+        dense_weight=dense_weight,
+        sparse_weight=sparse_weight,
+        candidate_pool_size=candidate_pool_size,
+        reranker_name=reranker_name,
+        rerank_pool_depths=rerank_pool_depths,
+        model_name=model_name,
+        context_model_name=context_model_name,
+        benchmark_slice=benchmark_slice,
+        embedder=embedder,
+        contextualized_embedder=contextualized_embedder,
+        context_generator=context_generator,
+        sparse_encoder=sparse_encoder,
+        reranker=reranker,
+        token_counter=token_counter,
+        auto_download=auto_download,
+        auto_approve=auto_approve,
+        confirm_fn=confirm_fn,
+        output_path=output_path,
+    )
+
+
+def run_stage_v4b(
+    registry: RegistryConfig,
+    *,
+    slice_id: str | None = None,
+    dense_stage: str | None = None,
+    sparse_encoder_name: str | None = None,
+    fusion_strategy: FusionStrategy | None = None,
+    rrf_k: int | None = None,
+    dense_weight: float | None = None,
+    sparse_weight: float | None = None,
+    candidate_pool_size: int | None = None,
+    reranker_name: str | None = None,
+    rerank_pool_depths: Sequence[int] | None = None,
+    model_name: str | None = None,
+    context_model_name: str | None = None,
+    benchmark_slice: BenchmarkSlice | None = None,
+    embedder: DenseEmbedder | None = None,
+    contextualized_embedder: ContextualizedDenseEmbedder | None = None,
+    context_generator: ContextGenerator | None = None,
+    sparse_encoder: LearnedSparseEncoder | None = None,
+    reranker: Reranker | None = None,
+    token_counter: TokenCounter | None = None,
+    auto_download: bool = False,
+    auto_approve: bool = False,
+    confirm_fn: Callable[[StageV4CostEstimate], bool] | None = None,
+    output_path: Path | None = None,
+) -> tuple[RunResult, Path]:
+    return _run_rerank_stage(
+        registry,
+        "v4b",
+        slice_id=slice_id,
+        dense_stage=dense_stage,
+        sparse_encoder_name=sparse_encoder_name,
+        fusion_strategy=fusion_strategy,
+        rrf_k=rrf_k,
+        dense_weight=dense_weight,
+        sparse_weight=sparse_weight,
+        candidate_pool_size=candidate_pool_size,
+        reranker_name=reranker_name,
+        rerank_pool_depths=rerank_pool_depths,
+        model_name=model_name,
+        context_model_name=context_model_name,
+        benchmark_slice=benchmark_slice,
+        embedder=embedder,
+        contextualized_embedder=contextualized_embedder,
+        context_generator=context_generator,
+        sparse_encoder=sparse_encoder,
+        reranker=reranker,
+        token_counter=token_counter,
+        auto_download=auto_download,
+        auto_approve=auto_approve,
+        confirm_fn=confirm_fn,
+        output_path=output_path,
+    )

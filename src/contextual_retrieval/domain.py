@@ -78,6 +78,15 @@ class RetrievedChunk(BaseModel):
     score: float
 
 
+class CandidateRationale(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    chunk_id: str
+    doc_id: str
+    score: float
+    rationale: str
+
+
 class RerankResponse(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -85,6 +94,12 @@ class RerankResponse(BaseModel):
     chunks: tuple[Chunk, ...]
     total_tokens: int = Field(ge=0)
     latency_ms: float = Field(default=0.0, ge=0.0)
+    input_tokens: int = Field(default=0, ge=0)
+    cached_input_tokens: int = Field(default=0, ge=0)
+    output_tokens: int = Field(default=0, ge=0)
+    reasoning_summary: str | None = None
+    rationales: tuple[CandidateRationale, ...] = ()
+    fallback_used: bool = False
 
 
 class RerankStats(BaseModel):
@@ -94,6 +109,10 @@ class RerankStats(BaseModel):
     external_calls: int = 0
     total_tokens: int = 0
     uncached_tokens: int = 0
+    input_tokens: int = 0
+    cached_input_tokens: int = 0
+    output_tokens: int = 0
+    fallback_calls: int = 0
     estimated_cost_usd: float = 0.0
     actual_run_cost_usd: float = 0.0
 
@@ -105,6 +124,10 @@ class RerankStats(BaseModel):
             external_calls=self.external_calls + other.external_calls,
             total_tokens=self.total_tokens + other.total_tokens,
             uncached_tokens=self.uncached_tokens + other.uncached_tokens,
+            input_tokens=self.input_tokens + other.input_tokens,
+            cached_input_tokens=self.cached_input_tokens + other.cached_input_tokens,
+            output_tokens=self.output_tokens + other.output_tokens,
+            fallback_calls=self.fallback_calls + other.fallback_calls,
             estimated_cost_usd=self.estimated_cost_usd + other.estimated_cost_usd,
             actual_run_cost_usd=self.actual_run_cost_usd + other.actual_run_cost_usd,
         )
@@ -341,6 +364,8 @@ class QueryEvaluation(BaseModel):
     recall_at_10: float
     mrr_at_10: float
     latency_ms: float
+    reasoning_summary: str | None = None
+    top_rationales: list[CandidateRationale] | None = None
 
 
 class ContextGenerationResult(BaseModel):
@@ -439,11 +464,14 @@ class RerankDepthCostEstimate(BaseModel):
     cache_hits: int
     cache_misses: int
     uncached_tokens: int
+    uncached_input_tokens: int = 0
+    uncached_output_tokens: int = 0
     projected_cost_usd: float
     projected_per_query_cost_usd: float
 
 
-class StageV4aCostEstimate(BaseModel):
+class StageV4CostEstimate(BaseModel):
+    stage: str = "v4a"
     slice_id: str
     slice_name: str
     dense_stage: DenseStage
@@ -464,6 +492,10 @@ class StageV4aCostEstimate(BaseModel):
             self.dense_cost_estimate is not None and self.dense_cost_estimate.has_paid_work
         )
         return dense_paid or any(d.cache_misses > 0 for d in self.depth_estimates)
+
+
+StageV4aCostEstimate = StageV4CostEstimate
+StageV4bCostEstimate = StageV4CostEstimate
 
 
 class RunResult(BaseModel):

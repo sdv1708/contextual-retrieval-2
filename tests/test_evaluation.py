@@ -372,6 +372,7 @@ def test_evaluate_rankings_matches_official_pytrec_eval() -> None:
         Path("results/v3c_reasoning_voyage-context-4_hybrid_minicoil-v1.json"),
         Path("results/v4a_reasoning.json"),
         Path("results/v4a_reasoning_rerank-3-lite.json"),
+        Path("results/v4b_reasoning.json"),
     ):
         if not recorded_path.exists():
             continue

@@ -17,15 +17,16 @@ from contextual_retrieval.domain import (
     RunResult,
     StageV1CostEstimate,
     StageV2CostEstimate,
-    StageV4aCostEstimate,
+    StageV4CostEstimate,
 )
 from contextual_retrieval.pipeline import (
     HybridStageId,
+    RerankStageId,
     estimate_hybrid_stage_cost,
+    estimate_rerank_stage_cost,
     estimate_stage_v1_cost,
     estimate_stage_v2_cost,
     estimate_stage_v3c_cost,
-    estimate_stage_v4a_cost,
     run_stage_v0,
     run_stage_v1,
     run_stage_v2,
@@ -33,9 +34,10 @@ from contextual_retrieval.pipeline import (
     run_stage_v3b,
     run_stage_v3c,
     run_stage_v4a,
+    run_stage_v4b,
     validate_hybrid_stage_options,
+    validate_rerank_stage_options,
     validate_v3c_options,
-    validate_v4a_options,
 )
 from contextual_retrieval.registry import DEFAULT_REGISTRY_PATH, RegistryConfig, load_registry
 
@@ -80,6 +82,13 @@ _STAGE_CAPABILITIES: dict[str, _StageCapabilities] = {
         supports_compression=True,
     ),
     "v4a": _StageCapabilities(
+        supports_dry_run=True,
+        supports_context_model=True,
+        supports_hybrid=True,
+        supports_sparse_encoder=True,
+        supports_reranker=True,
+    ),
+    "v4b": _StageCapabilities(
         supports_dry_run=True,
         supports_context_model=True,
         supports_hybrid=True,
@@ -161,8 +170,8 @@ def _print_v2_cost_estimate(estimate: StageV2CostEstimate) -> None:
     console.print(table)
 
 
-def _print_v4a_cost_estimate(estimate: StageV4aCostEstimate) -> None:
-    table = Table(title=f"Stage V4A Dry-Run Estimate — {estimate.slice_name}")
+def _print_v4_cost_estimate(estimate: StageV4CostEstimate) -> None:
+    table = Table(title=f"Stage {estimate.stage.upper()} Dry-Run Estimate — {estimate.slice_name}")
     table.add_column("Item", style="bold")
     table.add_column("Projection", justify="right")
 
@@ -174,9 +183,14 @@ def _print_v4a_cost_estimate(estimate: StageV4aCostEstimate) -> None:
     if not estimate.rerank_cache_checked:
         table.add_row("Rerank Cache Status", "Estimated (dense stage uncached)")
     for d in estimate.depth_estimates:
+        tok_summary = (
+            f"{d.uncached_input_tokens:,} in / {d.uncached_output_tokens:,} out tok"
+            if d.uncached_output_tokens > 0
+            else f"{d.uncached_tokens:,} uncached tok"
+        )
         table.add_row(
             f"Pool N={d.candidate_pool_size} Cache (hits / misses)",
-            f"{d.cache_hits} / {d.cache_misses} ({d.uncached_tokens:,} uncached tok)",
+            f"{d.cache_hits} / {d.cache_misses} ({tok_summary})",
         )
         table.add_row(
             f"Pool N={d.candidate_pool_size} Spend (uncached / steady-state $/q)",
@@ -452,6 +466,13 @@ def _print_run_summary(result: RunResult, output_path: Path) -> None:
             "Rerank Cache (hits / misses)",
             f"{rs.cache_hits} / {rs.cache_misses} ({rs.external_calls} API calls)",
         )
+        if rs.input_tokens > 0 or rs.output_tokens > 0:
+            table.add_row(
+                "Rerank Tokens (in / cached / out)",
+                f"{rs.input_tokens:,} / {rs.cached_input_tokens:,} / {rs.output_tokens:,}",
+            )
+        if rs.fallback_calls > 0:
+            table.add_row("Rerank Fallbacks", str(rs.fallback_calls))
     table.add_row(
         "Embedding Cache (hits / misses)",
         f"{result.embedding_stats.cache_hits} / {result.embedding_stats.cache_misses}",
@@ -463,8 +484,18 @@ def _print_run_summary(result: RunResult, output_path: Path) -> None:
     console.print(table)
 
 
-def _resolve_slice_ids(registry: RegistryConfig, slice_id: str | None) -> list[str]:
-    requested = slice_id or registry.defaults.slice
+def _resolve_slice_ids(
+    registry: RegistryConfig,
+    slice_id: str | None,
+    *,
+    stage_id: str | None = None,
+) -> list[str]:
+    stage_default = (
+        registry.stages[stage_id].default_slice
+        if stage_id is not None and stage_id in registry.stages
+        else None
+    )
+    requested = slice_id or stage_default or registry.defaults.slice
     if requested.lower() == "all":
         return list(registry.slices.keys())
     if requested not in registry.slices:
@@ -507,7 +538,7 @@ def _print_multi_slice_comparison(results: Sequence[RunResult]) -> None:
     console.print(table)
 
 
-def _guard_paid_stage[T: (StageV1CostEstimate, StageV2CostEstimate, StageV4aCostEstimate)](
+def _guard_paid_stage[T: (StageV1CostEstimate, StageV2CostEstimate, StageV4CostEstimate)](
     stage_label: str,
     estimates: Sequence[T],
     printer: Callable[[T], None],
@@ -697,14 +728,17 @@ def run(
         str | None,
         typer.Option(
             "--reranker",
-            help="Reranker model key for Stage V4a (e.g. rerank-3, rerank-3-lite).",
+            help=(
+                "Reranker model key for Stage V4a/V4b "
+                "(e.g. rerank-3, rerank-3-lite, gpt-6-luna, gpt-6.2-sol, gpt-5.2)."
+            ),
         ),
     ] = None,
     pool_depths: Annotated[
         str | None,
         typer.Option(
             "--pool-depths",
-            help="Comma-separated Candidate Pool depths for Stage V4a sweep (e.g. '20,50').",
+            help="Comma-separated Candidate Pool depths for Stage V4a/V4b sweep (e.g. '20,50').",
         ),
     ] = None,
     fusion: Annotated[
@@ -776,18 +810,20 @@ def run(
         )
     if dry_run and not caps.supports_dry_run:
         raise typer.BadParameter(
-            "--dry-run is only supported for Stages V1, V2, V3a, V3b, V3c, and V4a."
+            "--dry-run is only supported for Stages V1, V2, V3a, V3b, V3c, V4a, and V4b."
         )
     if context_model is not None and not caps.supports_context_model:
         raise typer.BadParameter(
             "--context-model is only supported for "
-            "Stages V1, V3a (v1), V3b (v1), V3c (v1), and V4a (v1)."
+            "Stages V1, V3a (v1), V3b (v1), V3c (v1), V4a (v1), and V4b (v1)."
         )
     if sparse_encoder is not None and not caps.supports_sparse_encoder:
-        raise typer.BadParameter("--sparse-encoder is only supported for Stages V3b, V3c, and V4a.")
+        raise typer.BadParameter(
+            "--sparse-encoder is only supported for Stages V3b, V3c, V4a, and V4b."
+        )
     if (reranker is not None or pool_depths is not None) and not caps.supports_reranker:
         raise typer.BadParameter(
-            "--reranker and --pool-depths are only supported for Stage V4a."
+            "--reranker and --pool-depths are only supported for Stages V4a and V4b."
         )
     hybrid_opts_set = any(
         opt is not None
@@ -797,7 +833,7 @@ def run(
         raise typer.BadParameter(
             "Hybrid options (--dense-stage, --fusion, --rrf-k, --dense-weight, "
             "--sparse-weight, --candidate-pool-size) are only supported for "
-            "Stages V3a, V3b, V3c, and V4a."
+            "Stages V3a, V3b, V3c, V4a, and V4b."
         )
     compression_opts_set = any(
         opt is not None
@@ -838,6 +874,9 @@ def run(
     hybrid_stage: HybridStageId | None = (
         "v3a" if resolved_stage == "v3a" else ("v3b" if resolved_stage == "v3b" else None)
     )
+    rerank_stage: RerankStageId | None = (
+        "v4a" if resolved_stage == "v4a" else ("v4b" if resolved_stage == "v4b" else None)
+    )
     if hybrid_stage is not None:
         try:
             validate_hybrid_stage_options(
@@ -875,10 +914,11 @@ def run(
             )
         except (KeyError, ValueError, ValidationError) as exc:
             raise typer.BadParameter(str(exc)) from exc
-    elif resolved_stage == "v4a":
+    elif rerank_stage is not None:
         try:
-            validate_v4a_options(
+            validate_rerank_stage_options(
                 registry,
+                rerank_stage,
                 dense_stage=dense_stage,
                 sparse_encoder_name=sparse_encoder,
                 fusion_strategy=resolved_fusion,
@@ -893,7 +933,7 @@ def run(
         except (KeyError, ValueError, ValidationError) as exc:
             raise typer.BadParameter(str(exc)) from exc
 
-    slice_ids = _resolve_slice_ids(registry, slice_id)
+    slice_ids = _resolve_slice_ids(registry, slice_id, stage_id=resolved_stage)
     if len(slice_ids) > 1 and output is not None:
         raise typer.BadParameter(
             "--output cannot be used with --slice all; each Benchmark Slice writes its own record."
@@ -956,10 +996,11 @@ def run(
         ]
         if _guard_dense_stage_estimates("V3C", v3c_estimates, dry_run=dry_run, yes=yes):
             return
-    elif resolved_stage == "v4a":
-        v4a_estimates = [
-            estimate_stage_v4a_cost(
+    elif rerank_stage is not None:
+        v4_estimates = [
+            estimate_rerank_stage_cost(
                 registry,
+                rerank_stage,
                 slice_id=sid,
                 dense_stage=dense_stage,
                 sparse_encoder_name=sparse_encoder,
@@ -977,9 +1018,9 @@ def run(
             for sid in slice_ids
         ]
         if _guard_paid_stage(
-            "V4A",
-            v4a_estimates,
-            _print_v4a_cost_estimate,
+            rerank_stage.upper(),
+            v4_estimates,
+            _print_v4_cost_estimate,
             dry_run=dry_run,
             yes=yes,
             action_label="run",
@@ -1071,7 +1112,8 @@ def run(
                 output_path=output,
             )
         else:
-            result, output_path = run_stage_v4a(
+            run_v4 = run_stage_v4a if resolved_stage == "v4a" else run_stage_v4b
+            result, output_path = run_v4(
                 registry,
                 slice_id=sid,
                 dense_stage=dense_stage,
