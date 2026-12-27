@@ -362,7 +362,12 @@ def test_evaluate_rankings_matches_official_pytrec_eval() -> None:
             sum(s["recip_rank"] for s in rec_scores.values()) / k
         )
 
-    for recorded_path in (Path("results/v2_reasoning.json"), Path("results/v3a_reasoning.json")):
+    for recorded_path in (
+        Path("results/v2_reasoning.json"),
+        Path("results/v3a_reasoning.json"),
+        Path("results/v3b_reasoning.json"),
+        Path("results/v3b_reasoning_minicoil-v1.json"),
+    ):
         if not recorded_path.exists():
             continue
         recorded = json.loads(recorded_path.read_text(encoding="utf-8"))

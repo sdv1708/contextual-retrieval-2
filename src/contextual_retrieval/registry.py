@@ -14,6 +14,7 @@ DistanceMetric = Literal["cosine", "dot", "euclid"]
 SliceFormat = Literal["anthropic_prechunked", "raw_documents"]
 ReasoningEffort = Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"]
 BM25Method = Literal["lucene", "robertson", "atire"]
+SparseEncoderProvider = Literal["bm25s", "fastembed"]
 
 
 class PathsConfig(BaseModel):
@@ -78,11 +79,33 @@ class LLMModelSpec(BaseModel):
 class SparseEncoderSpec(BaseModel):
     model_config = ConfigDict(frozen=True)
 
+    provider: SparseEncoderProvider = "bm25s"
+    model_id: str | None = None
+    batch_size: int = Field(default=32, gt=0)
+    requires_idf: bool = False
+    threads: int | None = Field(default=None, gt=0)
+    avg_len: float | None = Field(default=None, gt=0.0)
     method: BM25Method = "lucene"
     k1: float = Field(default=1.5, gt=0.0)
     b: float = Field(default=0.75, ge=0.0, le=1.0)
     stopwords: str | tuple[str, ...] | None = "en"
     token_pattern: str = r"(?u)\b\w\w+\b"
+
+    @model_validator(mode="after")
+    def _validate_sparse_encoder_spec(self) -> SparseEncoderSpec:
+        if self.provider == "fastembed" and not (self.model_id and self.model_id.strip()):
+            raise ValueError("FastEmbed sparse encoder requires a non-empty model_id")
+        return self
+
+    def fastembed_bm25_params(self) -> dict[str, float]:
+        """Return BM25 hyperparameters for FastEmbed models that use them (e.g. miniCOIL)."""
+        is_minicoil = bool(self.model_id and "minicoil" in self.model_id.lower())
+        if not is_minicoil and self.avg_len is None:
+            return {}
+        params: dict[str, float] = {"k1": self.k1, "b": self.b}
+        if self.avg_len is not None:
+            params["avg_len"] = self.avg_len
+        return params
 
 
 class StageSpec(BaseModel):

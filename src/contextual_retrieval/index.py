@@ -8,6 +8,7 @@ from types import TracebackType
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
     Distance,
+    Modifier,
     PointStruct,
     ScoredPoint,
     SparseVector,
@@ -90,6 +91,7 @@ class QdrantLocalIndex:
         *,
         distance: DistanceMetric = "cosine",
         enable_sparse: bool = False,
+        sparse_idf: bool = False,
     ) -> None:
         if dimensions is None and not enable_sparse:
             raise ValueError("Collection must enable dense dimensions, sparse vectors, or both")
@@ -104,7 +106,15 @@ class QdrantLocalIndex:
                 distance=_DISTANCE_MAP[distance],
             )
         sparse_vectors_config: dict[str, SparseVectorParams] | None = (
-            {SPARSE_VECTOR_NAME: SparseVectorParams()} if enable_sparse else None
+            {
+                SPARSE_VECTOR_NAME: (
+                    SparseVectorParams(modifier=Modifier.IDF)
+                    if sparse_idf
+                    else SparseVectorParams()
+                )
+            }
+            if enable_sparse
+            else None
         )
         self._client.create_collection(
             collection_name=collection_name,

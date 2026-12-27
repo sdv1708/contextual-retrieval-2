@@ -8,7 +8,15 @@ RelevanceUnitType = Literal["chunk", "document"]
 InputType = Literal["document", "query"]
 DenseStage = Literal["v0", "v1", "v2"]
 FusionStrategy = Literal["rrf", "linear"]
-RetrievalMode = Literal["dense", "bm25s", "rrf", "linear"]
+RetrievalMode = Literal[
+    "dense",
+    "bm25s",
+    "bm25s_rrf",
+    "bm25s_linear",
+    "learned_sparse",
+    "rrf",
+    "linear",
+]
 
 
 class Chunk(BaseModel):
@@ -113,6 +121,23 @@ class FusionConfig(BaseModel):
         return f"Hybrid Linear ({w_d:.2f}/{w_s:.2f})"
 
 
+class SparseEmbeddingStats(BaseModel):
+    model_id: str
+    cache_hits: int = 0
+    cache_misses: int = 0
+    inference_batches: int = 0
+    encoding_latency_s: float = 0.0
+
+    def combine(self, other: SparseEmbeddingStats) -> SparseEmbeddingStats:
+        return SparseEmbeddingStats(
+            model_id=self.model_id,
+            cache_hits=self.cache_hits + other.cache_hits,
+            cache_misses=self.cache_misses + other.cache_misses,
+            inference_batches=self.inference_batches + other.inference_batches,
+            encoding_latency_s=self.encoding_latency_s + other.encoding_latency_s,
+        )
+
+
 class ModeEvaluation(BaseModel):
     mode: RetrievalMode
     label: str
@@ -121,8 +146,10 @@ class ModeEvaluation(BaseModel):
     latency: LatencyMetrics
     index_memory_mb: float
     indexing_latency_s: float = 0.0
+    sparse_encoder: str | None = None
     fusion_config: FusionConfig | None = None
     lift_vs_dense: MetricLift | None = None
+    lift_vs_bm25s: MetricLift | None = None
     per_query: list[QueryEvaluation] = Field(default_factory=list)
 
 
@@ -309,6 +336,7 @@ class RunResult(BaseModel):
     lift_vs_baseline: MetricLift | None = None
     dense_stage: DenseStage | None = None
     sparse_encoder: str | None = None
+    sparse_stats: SparseEmbeddingStats | None = None
     retrieval_mode: RetrievalMode | None = None
     fusion_config: FusionConfig | None = None
     candidate_pool_size: int | None = None

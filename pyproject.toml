@@ -19,6 +19,7 @@ dependencies = [
     "tiktoken>=0.14.0",
     "bm25s>=0.3.17",
     "scipy>=1.14.0",
+    "fastembed>=0.10.0",
 ]
 
 [project.scripts]
