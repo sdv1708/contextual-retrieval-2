@@ -37,12 +37,38 @@ dense_weight = 0.7
 sparse_weight = 0.3
 candidate_pool_size = 50
 
+[stages.v3b]
+description = "Learned Sparse Upgrade (SPLADE / miniCOIL via FastEmbed) & Hybrid Fusion"
+dense_stage = "v2"
+sparse_encoder = "splade-pp"
+fusion_strategy = "rrf"
+rrf_k = 60
+dense_weight = 0.7
+sparse_weight = 0.3
+candidate_pool_size = 50
+
 [sparse_encoders."bm25s"]
+provider = "bm25s"
 method = "lucene"
 k1 = 1.5
 b = 0.75
 stopwords = "en"
 token_pattern = '(?u)\b\w\w+\b'
+
+[sparse_encoders."splade-pp"]
+provider = "fastembed"
+model_id = "prithivida/Splade_PP_en_v1"
+batch_size = 32
+requires_idf = false
+
+[sparse_encoders."minicoil-v1"]
+provider = "fastembed"
+model_id = "Qdrant/minicoil-v1"
+batch_size = 32
+requires_idf = true
+k1 = 1.2
+b = 0.75
+avg_len = 150.0
 
 [models."voyage-4"]
 provider = "voyage"

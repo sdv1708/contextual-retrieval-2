@@ -18,14 +18,16 @@ from contextual_retrieval.domain import (
     StageV2CostEstimate,
 )
 from contextual_retrieval.pipeline import (
+    HybridStageId,
+    estimate_hybrid_stage_cost,
     estimate_stage_v1_cost,
     estimate_stage_v2_cost,
-    estimate_stage_v3a_cost,
     run_stage_v0,
     run_stage_v1,
     run_stage_v2,
     run_stage_v3a,
-    validate_stage_v3a_options,
+    run_stage_v3b,
+    validate_hybrid_stage_options,
 )
 from contextual_retrieval.registry import DEFAULT_REGISTRY_PATH, RegistryConfig, load_registry
 
@@ -42,6 +44,7 @@ class _StageCapabilities:
     supports_dry_run: bool = False
     supports_context_model: bool = False
     supports_hybrid: bool = False
+    supports_sparse_encoder: bool = False
 
 
 _STAGE_CAPABILITIES: dict[str, _StageCapabilities] = {
@@ -52,6 +55,12 @@ _STAGE_CAPABILITIES: dict[str, _StageCapabilities] = {
         supports_dry_run=True,
         supports_context_model=True,
         supports_hybrid=True,
+    ),
+    "v3b": _StageCapabilities(
+        supports_dry_run=True,
+        supports_context_model=True,
+        supports_hybrid=True,
+        supports_sparse_encoder=True,
     ),
 }
 
@@ -128,9 +137,10 @@ def _print_v2_cost_estimate(estimate: StageV2CostEstimate) -> None:
     console.print(table)
 
 
-def _print_v3a_mode_comparison(result: RunResult) -> None:
+def _print_hybrid_mode_comparison(result: RunResult) -> None:
     if not result.mode_comparisons:
         return
+    has_bm25s_lift = any(entry.lift_vs_bm25s is not None for entry in result.mode_comparisons)
     title = (
         f"Stage {result.stage.upper()} — {result.slice_name} "
         f"(Pool={result.candidate_pool_size}, Dense={result.dense_stage}, "
@@ -144,7 +154,9 @@ def _print_v3a_mode_comparison(result: RunResult) -> None:
     table.add_column("R@5", justify="right")
     table.add_column("R@10", justify="right")
     table.add_column("MRR@10", justify="right")
-    table.add_column("dNDCG@10", justify="right")
+    table.add_column("dDense", justify="right")
+    if has_bm25s_lift:
+        table.add_column("dBM25S", justify="right")
     table.add_column("p50/p95 ms", justify="right")
     table.add_column("Mem MB", justify="right")
 
@@ -153,12 +165,12 @@ def _print_v3a_mode_comparison(result: RunResult) -> None:
         label = f"{entry.label} *" if is_primary else entry.label
         r1 = f"{entry.metrics.recall_at_1:.4f}" if entry.metrics.recall_at_1 is not None else "—"
         h1 = f"{entry.metrics.hit_at_1:.4f}" if entry.metrics.hit_at_1 is not None else "—"
-        delta = (
+        d_dense = (
             _fmt_delta(entry.lift_vs_dense.ndcg_at_10_delta)
             if entry.lift_vs_dense is not None
             else "—"
         )
-        table.add_row(
+        row = [
             label,
             f"{entry.metrics.ndcg_at_10:.4f}",
             r1,
@@ -166,16 +178,28 @@ def _print_v3a_mode_comparison(result: RunResult) -> None:
             f"{entry.metrics.recall_at_5:.4f}",
             f"{entry.metrics.recall_at_10:.4f}",
             f"{entry.metrics.mrr_at_10:.4f}",
-            delta,
-            f"{entry.latency.p50_ms:.2f} / {entry.latency.p95_ms:.2f}",
-            f"{entry.index_memory_mb:.3f}",
+            d_dense,
+        ]
+        if has_bm25s_lift:
+            d_bm25s = (
+                _fmt_delta(entry.lift_vs_bm25s.ndcg_at_10_delta)
+                if entry.lift_vs_bm25s is not None
+                else "—"
+            )
+            row.append(d_bm25s)
+        row.extend(
+            [
+                f"{entry.latency.p50_ms:.2f} / {entry.latency.p95_ms:.2f}",
+                f"{entry.index_memory_mb:.3f}",
+            ]
         )
+        table.add_row(*row)
     console.print(table)
 
 
 def _print_run_summary(result: RunResult, output_path: Path) -> None:
     if result.mode_comparisons:
-        _print_v3a_mode_comparison(result)
+        _print_hybrid_mode_comparison(result)
     table = Table(title=f"Stage {result.stage.upper()} — {result.slice_name}")
     table.add_column("Metric", style="bold")
     table.add_column("Value", justify="right")
@@ -236,6 +260,12 @@ def _print_run_summary(result: RunResult, output_path: Path) -> None:
         table.add_row(
             "Ingestion Cost (est / actual)",
             f"${ing.estimated_cost_usd:.6f} / ${ing.actual_run_cost_usd:.6f}",
+        )
+    if result.sparse_stats is not None:
+        ss = result.sparse_stats
+        table.add_row(
+            "Sparse Cache (hits / misses)",
+            f"{ss.cache_hits} / {ss.cache_misses} ({ss.inference_batches} inference batches)",
         )
     table.add_row(
         "Embedding Cache (hits / misses)",
@@ -354,6 +384,13 @@ def run(
             help="Prior embedding Stage providing Dense Vectors for hybrid Stages (v0, v1, v2).",
         ),
     ] = None,
+    sparse_encoder: Annotated[
+        str | None,
+        typer.Option(
+            "--sparse-encoder",
+            help="Learned sparse encoder key for Stage V3b (e.g. splade-pp, minicoil-v1).",
+        ),
+    ] = None,
     fusion: Annotated[
         str | None,
         typer.Option(
@@ -422,9 +459,13 @@ def run(
             f"Stage '{resolved_stage}' is not implemented yet. Available: {available}"
         )
     if dry_run and not caps.supports_dry_run:
-        raise typer.BadParameter("--dry-run is only supported for Stages V1, V2, and V3a.")
+        raise typer.BadParameter("--dry-run is only supported for Stages V1, V2, V3a, and V3b.")
     if context_model is not None and not caps.supports_context_model:
-        raise typer.BadParameter("--context-model is only supported for Stages V1 and V3a (v1).")
+        raise typer.BadParameter(
+            "--context-model is only supported for Stages V1, V3a (v1), and V3b (v1)."
+        )
+    if sparse_encoder is not None and not caps.supports_sparse_encoder:
+        raise typer.BadParameter("--sparse-encoder is only supported for Stage V3b.")
     hybrid_opts_set = any(
         opt is not None
         for opt in (dense_stage, fusion, rrf_k, dense_weight, sparse_weight, candidate_pool_size)
@@ -432,7 +473,7 @@ def run(
     if hybrid_opts_set and not caps.supports_hybrid:
         raise typer.BadParameter(
             "Hybrid options (--dense-stage, --fusion, --rrf-k, --dense-weight, "
-            "--sparse-weight, --candidate-pool-size) are only supported for Stage V3a."
+            "--sparse-weight, --candidate-pool-size) are only supported for Stages V3a and V3b."
         )
 
     resolved_fusion: FusionStrategy | None = None
@@ -444,11 +485,16 @@ def run(
             )
         resolved_fusion = "rrf" if lowered_fusion == "rrf" else "linear"
 
-    if resolved_stage == "v3a":
+    hybrid_stage: HybridStageId | None = (
+        "v3a" if resolved_stage == "v3a" else ("v3b" if resolved_stage == "v3b" else None)
+    )
+    if hybrid_stage is not None:
         try:
-            validate_stage_v3a_options(
+            validate_hybrid_stage_options(
                 registry,
+                hybrid_stage,
                 dense_stage=dense_stage,
+                sparse_encoder_name=sparse_encoder,
                 fusion_strategy=resolved_fusion,
                 rrf_k=rrf_k,
                 dense_weight=dense_weight,
@@ -456,7 +502,7 @@ def run(
                 candidate_pool_size=candidate_pool_size,
                 context_model_name=context_model,
             )
-        except (ValueError, ValidationError) as exc:
+        except (KeyError, ValueError, ValidationError) as exc:
             raise typer.BadParameter(str(exc)) from exc
 
     slice_ids = _resolve_slice_ids(registry, slice_id)
@@ -490,30 +536,37 @@ def run(
         ]
         if _guard_paid_stage("V2", v2_estimates, _print_v2_cost_estimate, dry_run=dry_run, yes=yes):
             return
-    elif resolved_stage == "v3a":
-        v3a_estimates = [
-            estimate_stage_v3a_cost(
+    elif hybrid_stage is not None:
+        stage_label = hybrid_stage.upper()
+        hybrid_estimates = [
+            estimate_hybrid_stage_cost(
                 registry,
+                hybrid_stage,
                 slice_id=sid,
                 dense_stage=dense_stage,
+                sparse_encoder_name=sparse_encoder,
                 model_name=model,
                 context_model_name=context_model,
                 auto_download=auto_download,
             )
             for sid in slice_ids
         ]
-        v1_ests = [e for e in v3a_estimates if isinstance(e, StageV1CostEstimate)]
-        v2_ests = [e for e in v3a_estimates if isinstance(e, StageV2CostEstimate)]
+        v1_ests = [e for e in hybrid_estimates if isinstance(e, StageV1CostEstimate)]
+        v2_ests = [e for e in hybrid_estimates if isinstance(e, StageV2CostEstimate)]
         if v1_ests:
-            if _guard_paid_stage("V3a", v1_ests, _print_cost_estimate, dry_run=dry_run, yes=yes):
+            if _guard_paid_stage(
+                stage_label, v1_ests, _print_cost_estimate, dry_run=dry_run, yes=yes
+            ):
                 return
         elif v2_ests:
             if _guard_paid_stage(
-                "V3a", v2_ests, _print_v2_cost_estimate, dry_run=dry_run, yes=yes
+                stage_label, v2_ests, _print_v2_cost_estimate, dry_run=dry_run, yes=yes
             ):
                 return
         elif dry_run:
-            console.print("Stage V3a with dense_stage=v0 has no V1/V2 dry-run estimate.")
+            console.print(
+                f"Stage {stage_label} with dense_stage=v0 has no V1/V2 dry-run estimate."
+            )
             return
 
     results: list[RunResult] = []
@@ -545,11 +598,28 @@ def run(
                 auto_approve=True,
                 output_path=output,
             )
-        else:
+        elif resolved_stage == "v3a":
             result, output_path = run_stage_v3a(
                 registry,
                 slice_id=sid,
                 dense_stage=dense_stage,
+                fusion_strategy=resolved_fusion,
+                rrf_k=rrf_k,
+                dense_weight=dense_weight,
+                sparse_weight=sparse_weight,
+                candidate_pool_size=candidate_pool_size,
+                model_name=model,
+                context_model_name=context_model,
+                auto_download=auto_download,
+                auto_approve=True,
+                output_path=output,
+            )
+        else:
+            result, output_path = run_stage_v3b(
+                registry,
+                slice_id=sid,
+                dense_stage=dense_stage,
+                sparse_encoder_name=sparse_encoder,
                 fusion_strategy=resolved_fusion,
                 rrf_k=rrf_k,
                 dense_weight=dense_weight,

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
+from typing import Literal
 
 from contextual_retrieval.cache import ArtifactCache
 from contextual_retrieval.contextualize import (
@@ -34,8 +35,10 @@ from contextual_retrieval.domain import (
     QueryRanking,
     RelevanceUnitType,
     RetrievalMetrics,
+    RetrievalMode,
     RetrievedChunk,
     RunResult,
+    SparseEmbeddingStats,
     SparseVectorData,
     StageV1CostEstimate,
     StageV2CostEstimate,
@@ -62,7 +65,12 @@ from contextual_retrieval.registry import (
     SparseEncoderSpec,
 )
 from contextual_retrieval.slices import load_benchmark_slice
-from contextual_retrieval.sparse import BM25SSparseEncoder
+from contextual_retrieval.sparse import (
+    BM25SSparseEncoder,
+    CachedSparseEncoder,
+    LearnedSparseEncoder,
+    create_learned_sparse_encoder,
+)
 
 
 @dataclass(frozen=True)
@@ -855,8 +863,29 @@ def run_stage_v2(
     return result, target_path
 
 
+HybridStageId = Literal["v3a", "v3b"]
+
+
 @dataclass(frozen=True)
-class _ResolvedV3aConfig:
+class _HybridStageRule:
+    default_sparse: str
+    expected_provider: Literal["bm25s", "fastembed"]
+    requires_bm25s_baseline: bool = False
+
+
+_HYBRID_STAGE_RULES: dict[HybridStageId, _HybridStageRule] = {
+    "v3a": _HybridStageRule(default_sparse="bm25s", expected_provider="bm25s"),
+    "v3b": _HybridStageRule(
+        default_sparse="splade-pp",
+        expected_provider="fastembed",
+        requires_bm25s_baseline=True,
+    ),
+}
+
+
+@dataclass(frozen=True)
+class _ResolvedHybridConfig:
+    stage_id: HybridStageId
     dense_stage: DenseStage
     sparse_encoder_name: str
     sparse_spec: SparseEncoderSpec
@@ -864,26 +893,42 @@ class _ResolvedV3aConfig:
     linear_config: FusionConfig
     primary_fusion: FusionConfig
     suffix_parts: list[str]
+    bm25s_spec: SparseEncoderSpec | None = None
 
 
-def validate_stage_v3a_options(
+def validate_hybrid_stage_options(
     registry: RegistryConfig,
+    stage_id: HybridStageId,
     *,
     dense_stage: str | None = None,
+    sparse_encoder_name: str | None = None,
     fusion_strategy: FusionStrategy | None = None,
     rrf_k: int | None = None,
     dense_weight: float | None = None,
     sparse_weight: float | None = None,
     candidate_pool_size: int | None = None,
     context_model_name: str | None = None,
-) -> _ResolvedV3aConfig:
-    stage_spec = registry.get_stage("v3a")
+) -> _ResolvedHybridConfig:
+    rule = _HYBRID_STAGE_RULES[stage_id]
+    stage_spec = registry.get_stage(stage_id)
     resolved_dense_stage = _parse_dense_stage(dense_stage or stage_spec.dense_stage or "v2")
     if context_model_name is not None and resolved_dense_stage != "v1":
         raise ValueError("--context-model is only supported when dense_stage is 'v1'.")
 
-    sparse_name = stage_spec.sparse_encoder or "bm25s"
+    default_sparse = stage_spec.sparse_encoder or rule.default_sparse
+    sparse_name = sparse_encoder_name or default_sparse
     sparse_spec = registry.get_sparse_encoder(sparse_name)
+    if sparse_spec.provider != rule.expected_provider:
+        raise ValueError(
+            f"Stage {stage_id.upper()} requires a '{rule.expected_provider}' sparse encoder, "
+            f"got '{sparse_name}' (provider='{sparse_spec.provider}')."
+        )
+
+    bm25s_spec: SparseEncoderSpec | None = None
+    if rule.requires_bm25s_baseline:
+        bm25s_spec = registry.get_sparse_encoder("bm25s")
+        if bm25s_spec.provider != "bm25s":
+            raise ValueError("Baseline sparse encoder 'bm25s' must have provider='bm25s'.")
 
     resolved_fusion = fusion_strategy or stage_spec.fusion_strategy or "rrf"
     resolved_rrf_k = rrf_k if rrf_k is not None else stage_spec.rrf_k
@@ -905,6 +950,8 @@ def validate_stage_v3a_options(
         )
 
     suffix_parts: list[str] = []
+    if sparse_name != default_sparse:
+        suffix_parts.append(sparse_name)
     default_dense = stage_spec.dense_stage or "v2"
     if resolved_dense_stage != default_dense:
         suffix_parts.append(resolved_dense_stage)
@@ -919,7 +966,8 @@ def validate_stage_v3a_options(
     ):
         suffix_parts.append(f"w{resolved_dense_w:g}_{resolved_sparse_w:g}")
 
-    return _ResolvedV3aConfig(
+    return _ResolvedHybridConfig(
+        stage_id=stage_id,
         dense_stage=resolved_dense_stage,
         sparse_encoder_name=sparse_name,
         sparse_spec=sparse_spec,
@@ -927,6 +975,7 @@ def validate_stage_v3a_options(
         linear_config=linear_config,
         primary_fusion=primary_fusion,
         suffix_parts=suffix_parts,
+        bm25s_spec=bm25s_spec,
     )
 
 
@@ -961,11 +1010,13 @@ def _estimate_dense_stage_cost(
     return _estimate_resolved_v2_cost(registry, loaded_slice, embed_spec, overrides.token_counter)
 
 
-def estimate_stage_v3a_cost(
+def estimate_hybrid_stage_cost(
     registry: RegistryConfig,
+    stage_id: HybridStageId,
     *,
     slice_id: str | None = None,
     dense_stage: str | None = None,
+    sparse_encoder_name: str | None = None,
     model_name: str | None = None,
     context_model_name: str | None = None,
     benchmark_slice: BenchmarkSlice | None = None,
@@ -975,9 +1026,11 @@ def estimate_stage_v3a_cost(
     token_counter: TokenCounter | None = None,
     auto_download: bool = False,
 ) -> StageV1CostEstimate | StageV2CostEstimate | None:
-    cfg = validate_stage_v3a_options(
+    cfg = validate_hybrid_stage_options(
         registry,
+        stage_id,
         dense_stage=dense_stage,
+        sparse_encoder_name=sparse_encoder_name,
         context_model_name=context_model_name,
     )
     loaded_slice = _load_slice(
@@ -998,6 +1051,68 @@ def estimate_stage_v3a_cost(
             context_generator=context_generator,
             token_counter=token_counter,
         ),
+    )
+
+
+def estimate_stage_v3a_cost(
+    registry: RegistryConfig,
+    *,
+    slice_id: str | None = None,
+    dense_stage: str | None = None,
+    model_name: str | None = None,
+    context_model_name: str | None = None,
+    benchmark_slice: BenchmarkSlice | None = None,
+    embedder: DenseEmbedder | None = None,
+    contextualized_embedder: ContextualizedDenseEmbedder | None = None,
+    context_generator: ContextGenerator | None = None,
+    token_counter: TokenCounter | None = None,
+    auto_download: bool = False,
+) -> StageV1CostEstimate | StageV2CostEstimate | None:
+    return estimate_hybrid_stage_cost(
+        registry,
+        "v3a",
+        slice_id=slice_id,
+        dense_stage=dense_stage,
+        model_name=model_name,
+        context_model_name=context_model_name,
+        benchmark_slice=benchmark_slice,
+        embedder=embedder,
+        contextualized_embedder=contextualized_embedder,
+        context_generator=context_generator,
+        token_counter=token_counter,
+        auto_download=auto_download,
+    )
+
+
+def estimate_stage_v3b_cost(
+    registry: RegistryConfig,
+    *,
+    slice_id: str | None = None,
+    dense_stage: str | None = None,
+    sparse_encoder_name: str | None = None,
+    model_name: str | None = None,
+    context_model_name: str | None = None,
+    benchmark_slice: BenchmarkSlice | None = None,
+    embedder: DenseEmbedder | None = None,
+    contextualized_embedder: ContextualizedDenseEmbedder | None = None,
+    context_generator: ContextGenerator | None = None,
+    token_counter: TokenCounter | None = None,
+    auto_download: bool = False,
+) -> StageV1CostEstimate | StageV2CostEstimate | None:
+    return estimate_hybrid_stage_cost(
+        registry,
+        "v3b",
+        slice_id=slice_id,
+        dense_stage=dense_stage,
+        sparse_encoder_name=sparse_encoder_name,
+        model_name=model_name,
+        context_model_name=context_model_name,
+        benchmark_slice=benchmark_slice,
+        embedder=embedder,
+        contextualized_embedder=contextualized_embedder,
+        context_generator=context_generator,
+        token_counter=token_counter,
+        auto_download=auto_download,
     )
 
 
@@ -1130,6 +1245,7 @@ def _measure_ephemeral_collection_mb(
     dimensions: int | None = None,
     dense_vectors: Sequence[Sequence[float]] | None = None,
     sparse_vectors: Sequence[SparseVectorData] | None = None,
+    sparse_idf: bool = False,
 ) -> tuple[float, float]:
     """Measure standalone dense or sparse Qdrant collection storage without bloating qdrant_dir."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -1141,6 +1257,7 @@ def _measure_ephemeral_collection_mb(
                 dimensions,
                 distance=registry.index.distance,
                 enable_sparse=sparse_vectors is not None,
+                sparse_idf=sparse_idf,
             )
             index.index_chunks(
                 collection_name,
@@ -1168,39 +1285,76 @@ def _prior_dense_collection_name(
     )
 
 
-def _index_and_evaluate_v3a_modes(
+def _measure_dense_baseline_storage(
+    registry: RegistryConfig,
+    loaded_slice: BenchmarkSlice,
+    dense_artifacts: _DenseStageArtifacts,
+) -> tuple[float, float]:
+    qdrant_dir = registry.resolve_path(registry.paths.qdrant_dir)
+    prior_dense_col = _prior_dense_collection_name(loaded_slice.slice_id, dense_artifacts)
+    if (qdrant_dir / "collection" / prior_dense_col).exists():
+        return measure_collection_memory_mb(qdrant_dir, prior_dense_col), 0.0
+    return _measure_ephemeral_collection_mb(
+        registry,
+        loaded_slice,
+        collection_name="standalone_dense",
+        dimensions=dense_artifacts.embed_spec.dimensions,
+        dense_vectors=dense_artifacts.chunk_vectors,
+    )
+
+
+@dataclass(frozen=True)
+class _SparseSuiteLabels:
+    sparse_encoder_name: str
+    sparse_mode: RetrievalMode
+    sparse_label: str
+    rrf_mode: RetrievalMode
+    rrf_label: str
+    linear_mode: RetrievalMode
+    linear_label: str
+
+
+@dataclass(frozen=True)
+class _SparseSuiteResult:
+    dense_eval: ModeEvaluation | None
+    sparse_eval: ModeEvaluation
+    rrf_eval: ModeEvaluation
+    linear_eval: ModeEvaluation
+
+
+def _evaluate_sparse_suite(
     registry: RegistryConfig,
     loaded_slice: BenchmarkSlice,
     dense_artifacts: _DenseStageArtifacts,
     chunk_sparse: Sequence[SparseVectorData],
     query_sparse: Sequence[SparseVectorData],
-    cfg: _ResolvedV3aConfig,
+    *,
+    storage_dir: Path,
+    collection_name: str,
+    sparse_idf: bool,
+    rrf_config: FusionConfig,
+    linear_config: FusionConfig,
     pool_size: int,
-) -> list[ModeEvaluation]:
+    labels: _SparseSuiteLabels,
+    evaluate_dense: bool,
+    dense_baseline_metrics: RetrievalMetrics | None = None,
+) -> _SparseSuiteResult:
+    """Index a hybrid collection and evaluate sparse + fused modes via shared Qdrant search."""
     top_k = registry.defaults.top_k
     chunks = loaded_slice.corpus.chunks
-    qdrant_dir = registry.resolve_path(registry.paths.qdrant_dir)
     embed_spec = dense_artifacts.embed_spec
 
-    dense_tag = _sanitize_identifier(
-        f"{dense_artifacts.dense_stage}_{embed_spec.model_id}_{embed_spec.dimensions}"
-    )
-    if dense_artifacts.context_model:
-        dense_tag = _sanitize_identifier(f"{dense_tag}_{dense_artifacts.context_model}")
-    slice_tag = _sanitize_identifier(loaded_slice.slice_id)
-    sparse_tag = _sanitize_identifier(cfg.sparse_encoder_name)
-    hybrid_col = f"v3a_{slice_tag}_{dense_tag}_{sparse_tag}_hybrid"
-
-    with QdrantLocalIndex(qdrant_dir) as index:
+    with QdrantLocalIndex(storage_dir) as index:
         t_hybrid_idx = time.perf_counter()
         index.recreate_collection(
-            hybrid_col,
+            collection_name,
             embed_spec.dimensions,
             distance=registry.index.distance,
             enable_sparse=True,
+            sparse_idf=sparse_idf,
         )
         index.index_chunks(
-            hybrid_col,
+            collection_name,
             chunks,
             dense_artifacts.chunk_vectors,
             sparse_vectors=chunk_sparse,
@@ -1208,22 +1362,41 @@ def _index_and_evaluate_v3a_modes(
         )
         hybrid_idx_s = time.perf_counter() - t_hybrid_idx
 
-        dense_metrics, dense_latency, dense_per_query = _evaluate_query_loop(
-            loaded_slice,
-            top_k,
-            pool_size,
-            lambda q_idx, limit: index.search_dense(
-                hybrid_col,
-                dense_artifacts.query_vectors[q_idx],
-                limit=limit,
-            ),
-        )
+        dense_eval: ModeEvaluation | None = None
+        if evaluate_dense:
+            dense_metrics, dense_latency, dense_per_query = _evaluate_query_loop(
+                loaded_slice,
+                top_k,
+                pool_size,
+                lambda q_idx, limit: index.search_dense(
+                    collection_name,
+                    dense_artifacts.query_vectors[q_idx],
+                    limit=limit,
+                ),
+            )
+            dense_baseline_metrics = dense_metrics
+            dense_mem_mb, dense_idx_s = _measure_dense_baseline_storage(
+                registry,
+                loaded_slice,
+                dense_artifacts,
+            )
+            dense_eval = ModeEvaluation(
+                mode="dense",
+                label=f"Pure Dense ({dense_artifacts.dense_stage})",
+                candidate_pool_size=pool_size,
+                metrics=dense_metrics,
+                latency=dense_latency,
+                index_memory_mb=dense_mem_mb,
+                indexing_latency_s=dense_idx_s,
+                per_query=dense_per_query,
+            )
+
         sparse_metrics, sparse_latency, sparse_per_query = _evaluate_query_loop(
             loaded_slice,
             top_k,
             pool_size,
             lambda q_idx, limit: index.search_sparse(
-                hybrid_col,
+                collection_name,
                 query_sparse[q_idx],
                 limit=limit,
             ),
@@ -1231,12 +1404,12 @@ def _index_and_evaluate_v3a_modes(
 
         def _hybrid_search(q_idx: int, limit: int, fusion: FusionConfig) -> list[RetrievedChunk]:
             dense_hits = index.search_dense(
-                hybrid_col,
+                collection_name,
                 dense_artifacts.query_vectors[q_idx],
                 limit=limit,
             )
             sparse_hits = index.search_sparse(
-                hybrid_col,
+                collection_name,
                 query_sparse[q_idx],
                 limit=limit,
             )
@@ -1247,84 +1420,291 @@ def _index_and_evaluate_v3a_modes(
             loaded_slice,
             top_k,
             pool_size,
-            lambda q_idx, limit: _hybrid_search(q_idx, limit, cfg.rrf_config),
+            lambda q_idx, limit: _hybrid_search(q_idx, limit, rrf_config),
         )
         linear_metrics, linear_latency, linear_per_query = _evaluate_query_loop(
             loaded_slice,
             top_k,
             pool_size,
-            lambda q_idx, limit: _hybrid_search(q_idx, limit, cfg.linear_config),
+            lambda q_idx, limit: _hybrid_search(q_idx, limit, linear_config),
         )
 
-    hybrid_mem_mb = measure_collection_memory_mb(qdrant_dir, hybrid_col)
-
-    prior_dense_col = _prior_dense_collection_name(loaded_slice.slice_id, dense_artifacts)
-    if (qdrant_dir / "collection" / prior_dense_col).exists():
-        dense_mem_mb = measure_collection_memory_mb(qdrant_dir, prior_dense_col)
-        dense_idx_s = 0.0
-    else:
-        dense_mem_mb, dense_idx_s = _measure_ephemeral_collection_mb(
-            registry,
-            loaded_slice,
-            collection_name="standalone_dense",
-            dimensions=embed_spec.dimensions,
-            dense_vectors=dense_artifacts.chunk_vectors,
-        )
-
+    hybrid_mem_mb = measure_collection_memory_mb(storage_dir, collection_name)
     sparse_mem_mb, sparse_idx_s = _measure_ephemeral_collection_mb(
         registry,
         loaded_slice,
         collection_name="standalone_sparse",
         sparse_vectors=chunk_sparse,
+        sparse_idf=sparse_idf,
     )
 
-    return [
-        ModeEvaluation(
-            mode="dense",
-            label=f"Pure Dense ({dense_artifacts.dense_stage})",
-            candidate_pool_size=pool_size,
-            metrics=dense_metrics,
-            latency=dense_latency,
-            index_memory_mb=dense_mem_mb,
-            indexing_latency_s=dense_idx_s,
-            per_query=dense_per_query,
-        ),
-        ModeEvaluation(
-            mode="bm25s",
-            label="Pure BM25S",
+    def _dense_lift(metrics: RetrievalMetrics) -> MetricLift | None:
+        if dense_baseline_metrics is None:
+            return None
+        return _metric_lift("dense", metrics, dense_baseline_metrics)
+
+    return _SparseSuiteResult(
+        dense_eval=dense_eval,
+        sparse_eval=ModeEvaluation(
+            mode=labels.sparse_mode,
+            label=labels.sparse_label,
             candidate_pool_size=pool_size,
             metrics=sparse_metrics,
             latency=sparse_latency,
             index_memory_mb=sparse_mem_mb,
             indexing_latency_s=sparse_idx_s,
-            lift_vs_dense=_metric_lift("dense", sparse_metrics, dense_metrics),
+            sparse_encoder=labels.sparse_encoder_name,
+            lift_vs_dense=_dense_lift(sparse_metrics),
             per_query=sparse_per_query,
         ),
-        ModeEvaluation(
-            mode="rrf",
-            label=cfg.rrf_config.format_mode_label(),
+        rrf_eval=ModeEvaluation(
+            mode=labels.rrf_mode,
+            label=labels.rrf_label,
             candidate_pool_size=pool_size,
             metrics=rrf_metrics,
             latency=rrf_latency,
             index_memory_mb=hybrid_mem_mb,
             indexing_latency_s=hybrid_idx_s,
-            fusion_config=cfg.rrf_config,
-            lift_vs_dense=_metric_lift("dense", rrf_metrics, dense_metrics),
+            sparse_encoder=labels.sparse_encoder_name,
+            fusion_config=rrf_config,
+            lift_vs_dense=_dense_lift(rrf_metrics),
             per_query=rrf_per_query,
         ),
-        ModeEvaluation(
-            mode="linear",
-            label=cfg.linear_config.format_mode_label(),
+        linear_eval=ModeEvaluation(
+            mode=labels.linear_mode,
+            label=labels.linear_label,
             candidate_pool_size=pool_size,
             metrics=linear_metrics,
             latency=linear_latency,
             index_memory_mb=hybrid_mem_mb,
             indexing_latency_s=hybrid_idx_s,
-            fusion_config=cfg.linear_config,
-            lift_vs_dense=_metric_lift("dense", linear_metrics, dense_metrics),
+            sparse_encoder=labels.sparse_encoder_name,
+            fusion_config=linear_config,
+            lift_vs_dense=_dense_lift(linear_metrics),
             per_query=linear_per_query,
         ),
-    ]
+    )
+
+
+def _hybrid_collection_name(
+    stage_id: str,
+    slice_id: str,
+    dense_artifacts: _DenseStageArtifacts,
+    sparse_encoder_name: str,
+) -> str:
+    embed_spec = dense_artifacts.embed_spec
+    dense_tag = _sanitize_identifier(
+        f"{dense_artifacts.dense_stage}_{embed_spec.model_id}_{embed_spec.dimensions}"
+    )
+    if dense_artifacts.context_model:
+        dense_tag = _sanitize_identifier(f"{dense_tag}_{dense_artifacts.context_model}")
+    slice_tag = _sanitize_identifier(slice_id)
+    sparse_tag = _sanitize_identifier(sparse_encoder_name)
+    return f"{stage_id}_{slice_tag}_{dense_tag}_{sparse_tag}_hybrid"
+
+
+def _build_hybrid_run_result(
+    registry: RegistryConfig,
+    loaded_slice: BenchmarkSlice,
+    dense_artifacts: _DenseStageArtifacts,
+    cfg: _ResolvedHybridConfig,
+    mode_evaluations: list[ModeEvaluation],
+    *,
+    pool_size: int,
+    sparse_encode_s: float,
+    sparse_stats: SparseEmbeddingStats | None,
+    suffix_parts: Sequence[str],
+    output_path: Path | None,
+) -> tuple[RunResult, Path]:
+    primary_mode = next(
+        entry for entry in mode_evaluations if entry.mode == cfg.primary_fusion.strategy
+    )
+    ctx_est_cost = (
+        dense_artifacts.context_stats.estimated_cost_usd
+        if dense_artifacts.context_stats is not None
+        else 0.0
+    )
+    ctx_act_cost = (
+        dense_artifacts.context_stats.actual_run_cost_usd
+        if dense_artifacts.context_stats is not None
+        else 0.0
+    )
+    ingestion = IngestionStats(
+        context_latency_s=dense_artifacts.context_latency_s,
+        embedding_latency_s=dense_artifacts.embedding_latency_s + sparse_encode_s,
+        indexing_latency_s=primary_mode.indexing_latency_s,
+        total_latency_s=(
+            dense_artifacts.context_latency_s
+            + dense_artifacts.embedding_latency_s
+            + sparse_encode_s
+            + primary_mode.indexing_latency_s
+        ),
+        estimated_cost_usd=ctx_est_cost + dense_artifacts.chunk_embed_estimated_cost_usd,
+        actual_run_cost_usd=ctx_act_cost + dense_artifacts.chunk_embed_actual_cost_usd,
+    )
+    lift_vs_baseline = _compute_baseline_lift(
+        registry,
+        loaded_slice.slice_id,
+        dense_artifacts.embed_spec,
+        primary_mode.metrics,
+        require_same_embedding_model=False,
+    )
+
+    result = RunResult(
+        stage=cfg.stage_id,
+        slice_id=loaded_slice.slice_id,
+        slice_name=loaded_slice.name,
+        relevance_unit=loaded_slice.relevance_unit,
+        embedding_model=dense_artifacts.embed_spec.model_id,
+        dimensions=dense_artifacts.embed_spec.dimensions,
+        corpus_documents=len(loaded_slice.corpus.documents),
+        corpus_chunks=len(loaded_slice.corpus.chunks),
+        query_count=len(loaded_slice.queries),
+        top_k=registry.defaults.top_k,
+        metrics=primary_mode.metrics,
+        latency=primary_mode.latency,
+        index_memory_mb=primary_mode.index_memory_mb,
+        embedding_stats=dense_artifacts.embedding_stats,
+        estimated_api_cost_usd=dense_artifacts.embedding_stats.estimated_cost_usd + ctx_est_cost,
+        actual_run_cost_usd=dense_artifacts.embedding_stats.actual_run_cost_usd + ctx_act_cost,
+        timestamp_utc=datetime.now(UTC).isoformat(),
+        context_model=dense_artifacts.context_model,
+        context_stats=dense_artifacts.context_stats,
+        ingestion=ingestion,
+        lift_vs_baseline=lift_vs_baseline,
+        dense_stage=cfg.dense_stage,
+        sparse_encoder=cfg.sparse_encoder_name,
+        sparse_stats=sparse_stats,
+        retrieval_mode=primary_mode.mode,
+        fusion_config=cfg.primary_fusion,
+        candidate_pool_size=pool_size,
+        mode_comparisons=mode_evaluations,
+        per_query=primary_mode.per_query,
+    )
+    target_path = _write_run_result(
+        registry,
+        result,
+        output_path=output_path,
+        suffix_parts=suffix_parts,
+    )
+    return result, target_path
+
+
+def _guard_and_load_dense_for_hybrid(
+    registry: RegistryConfig,
+    loaded_slice: BenchmarkSlice,
+    cfg: _ResolvedHybridConfig,
+    overrides: _DenseOverrides,
+    *,
+    auto_approve: bool,
+    confirm_fn: Callable[[StageV1CostEstimate | StageV2CostEstimate], bool] | None,
+) -> tuple[_DenseStageArtifacts, list[str]]:
+    if not auto_approve:
+        estimate = _estimate_dense_stage_cost(registry, loaded_slice, cfg.dense_stage, overrides)
+        if (
+            estimate is not None
+            and estimate.has_paid_work
+            and (confirm_fn is None or not confirm_fn(estimate))
+        ):
+            raise IngestionAbortedError(
+                f"Stage {cfg.stage_id.upper()} paid dense ingestion ({cfg.dense_stage}) aborted "
+                f"for slice '{loaded_slice.slice_id}' "
+                f"(projected ${estimate.projected_total_cost_usd:.6f})."
+            )
+    return _load_dense_stage_artifacts(registry, loaded_slice, cfg.dense_stage, overrides)
+
+
+@dataclass(frozen=True)
+class _PreparedHybridRun:
+    cfg: _ResolvedHybridConfig
+    loaded_slice: BenchmarkSlice
+    dense_artifacts: _DenseStageArtifacts
+    pool_size: int
+    suffix_parts: list[str]
+
+
+def _prepare_hybrid_run(
+    registry: RegistryConfig,
+    stage_id: HybridStageId,
+    *,
+    slice_id: str | None,
+    dense_stage: str | None,
+    sparse_encoder_name: str | None,
+    fusion_strategy: FusionStrategy | None,
+    rrf_k: int | None,
+    dense_weight: float | None,
+    sparse_weight: float | None,
+    candidate_pool_size: int | None,
+    benchmark_slice: BenchmarkSlice | None,
+    overrides: _DenseOverrides,
+    auto_download: bool,
+    auto_approve: bool,
+    confirm_fn: Callable[[StageV1CostEstimate | StageV2CostEstimate], bool] | None,
+) -> _PreparedHybridRun:
+    cfg = validate_hybrid_stage_options(
+        registry,
+        stage_id,
+        dense_stage=dense_stage,
+        sparse_encoder_name=sparse_encoder_name,
+        fusion_strategy=fusion_strategy,
+        rrf_k=rrf_k,
+        dense_weight=dense_weight,
+        sparse_weight=sparse_weight,
+        candidate_pool_size=candidate_pool_size,
+        context_model_name=overrides.context_model_name,
+    )
+    loaded_slice = _load_slice(
+        registry,
+        slice_id=slice_id,
+        benchmark_slice=benchmark_slice,
+        auto_download=auto_download,
+    )
+    dense_artifacts, model_suffix = _guard_and_load_dense_for_hybrid(
+        registry,
+        loaded_slice,
+        cfg,
+        overrides,
+        auto_approve=auto_approve,
+        confirm_fn=confirm_fn,
+    )
+    default_pool_size = registry.initial_candidate_limit(
+        loaded_slice.slice_id,
+        loaded_slice.relevance_unit,
+        stage_id=stage_id,
+    )
+    pool_size = candidate_pool_size if candidate_pool_size is not None else default_pool_size
+    suffix_parts = list(cfg.suffix_parts)
+    if candidate_pool_size is not None and candidate_pool_size != default_pool_size:
+        suffix_parts.append(f"pool{candidate_pool_size}")
+    suffix_parts.extend(model_suffix)
+    return _PreparedHybridRun(
+        cfg=cfg,
+        loaded_slice=loaded_slice,
+        dense_artifacts=dense_artifacts,
+        pool_size=pool_size,
+        suffix_parts=suffix_parts,
+    )
+
+
+def _with_bm25s_lift(
+    learned_eval: ModeEvaluation,
+    baseline_eval: ModeEvaluation,
+) -> ModeEvaluation:
+    return learned_eval.model_copy(
+        update={
+            "lift_vs_bm25s": _metric_lift(
+                baseline_eval.mode,
+                learned_eval.metrics,
+                baseline_eval.metrics,
+            )
+        }
+    )
+
+
+def _require_dense_eval(suite: _SparseSuiteResult) -> ModeEvaluation:
+    if suite.dense_eval is None:
+        raise RuntimeError("Expected pure dense ModeEvaluation from hybrid suite")
+    return suite.dense_eval
 
 
 def run_stage_v3a(
@@ -1349,147 +1729,267 @@ def run_stage_v3a(
     confirm_fn: Callable[[StageV1CostEstimate | StageV2CostEstimate], bool] | None = None,
     output_path: Path | None = None,
 ) -> tuple[RunResult, Path]:
-    cfg = validate_stage_v3a_options(
+    prep = _prepare_hybrid_run(
         registry,
+        "v3a",
+        slice_id=slice_id,
         dense_stage=dense_stage,
+        sparse_encoder_name=None,
         fusion_strategy=fusion_strategy,
         rrf_k=rrf_k,
         dense_weight=dense_weight,
         sparse_weight=sparse_weight,
         candidate_pool_size=candidate_pool_size,
-        context_model_name=context_model_name,
-    )
-    loaded_slice = _load_slice(
-        registry,
-        slice_id=slice_id,
         benchmark_slice=benchmark_slice,
+        overrides=_DenseOverrides(
+            model_name=model_name,
+            context_model_name=context_model_name,
+            embedder=embedder,
+            contextualized_embedder=contextualized_embedder,
+            context_generator=context_generator,
+            token_counter=token_counter,
+        ),
         auto_download=auto_download,
+        auto_approve=auto_approve,
+        confirm_fn=confirm_fn,
     )
-    overrides = _DenseOverrides(
-        model_name=model_name,
-        context_model_name=context_model_name,
-        embedder=embedder,
-        contextualized_embedder=contextualized_embedder,
-        context_generator=context_generator,
-        token_counter=token_counter,
-    )
-
-    if not auto_approve:
-        estimate = _estimate_dense_stage_cost(registry, loaded_slice, cfg.dense_stage, overrides)
-        if (
-            estimate is not None
-            and estimate.has_paid_work
-            and (confirm_fn is None or not confirm_fn(estimate))
-        ):
-            raise IngestionAbortedError(
-                f"Stage V3a paid dense ingestion ({cfg.dense_stage}) aborted for slice "
-                f"'{loaded_slice.slice_id}' (projected ${estimate.projected_total_cost_usd:.6f})."
-            )
-
-    dense_artifacts, model_suffix = _load_dense_stage_artifacts(
-        registry,
-        loaded_slice,
-        cfg.dense_stage,
-        overrides,
-    )
-
-    chunks = loaded_slice.corpus.chunks
-    queries = loaded_slice.queries
-    top_k = registry.defaults.top_k
-    default_pool_size = registry.initial_candidate_limit(
-        loaded_slice.slice_id,
-        loaded_slice.relevance_unit,
-        stage_id="v3a",
-    )
-    pool_size = candidate_pool_size if candidate_pool_size is not None else default_pool_size
-    suffix_parts = list(cfg.suffix_parts)
-    if candidate_pool_size is not None and candidate_pool_size != default_pool_size:
-        suffix_parts.append(f"pool{candidate_pool_size}")
+    cfg = prep.cfg
+    loaded_slice = prep.loaded_slice
 
     t_sparse_fit = time.perf_counter()
     sparse_encoder = BM25SSparseEncoder(cfg.sparse_spec)
-    chunk_sparse = sparse_encoder.fit_transform_corpus([chunk.content for chunk in chunks])
+    chunk_sparse = sparse_encoder.fit_transform_corpus(
+        [chunk.content for chunk in loaded_slice.corpus.chunks]
+    )
     sparse_fit_s = time.perf_counter() - t_sparse_fit
-    query_sparse = sparse_encoder.encode_queries([query.text for query in queries])
+    query_sparse = sparse_encoder.encode_queries([query.text for query in loaded_slice.queries])
 
-    mode_evaluations = _index_and_evaluate_v3a_modes(
+    qdrant_dir = registry.resolve_path(registry.paths.qdrant_dir)
+    hybrid_col = _hybrid_collection_name(
+        "v3a",
+        loaded_slice.slice_id,
+        prep.dense_artifacts,
+        cfg.sparse_encoder_name,
+    )
+    suite = _evaluate_sparse_suite(
         registry,
         loaded_slice,
-        dense_artifacts,
+        prep.dense_artifacts,
         chunk_sparse,
         query_sparse,
-        cfg,
-        pool_size,
-    )
-    primary_mode = next(
-        entry for entry in mode_evaluations if entry.mode == cfg.primary_fusion.strategy
-    )
-
-    ctx_est_cost = (
-        dense_artifacts.context_stats.estimated_cost_usd
-        if dense_artifacts.context_stats is not None
-        else 0.0
-    )
-    ctx_act_cost = (
-        dense_artifacts.context_stats.actual_run_cost_usd
-        if dense_artifacts.context_stats is not None
-        else 0.0
-    )
-    ingestion = IngestionStats(
-        context_latency_s=dense_artifacts.context_latency_s,
-        embedding_latency_s=dense_artifacts.embedding_latency_s + sparse_fit_s,
-        indexing_latency_s=primary_mode.indexing_latency_s,
-        total_latency_s=(
-            dense_artifacts.context_latency_s
-            + dense_artifacts.embedding_latency_s
-            + sparse_fit_s
-            + primary_mode.indexing_latency_s
+        storage_dir=qdrant_dir,
+        collection_name=hybrid_col,
+        sparse_idf=False,
+        rrf_config=cfg.rrf_config,
+        linear_config=cfg.linear_config,
+        pool_size=prep.pool_size,
+        labels=_SparseSuiteLabels(
+            sparse_encoder_name=cfg.sparse_encoder_name,
+            sparse_mode="bm25s",
+            sparse_label="Pure BM25S",
+            rrf_mode="rrf",
+            rrf_label=cfg.rrf_config.format_mode_label(),
+            linear_mode="linear",
+            linear_label=cfg.linear_config.format_mode_label(),
         ),
-        estimated_cost_usd=ctx_est_cost + dense_artifacts.chunk_embed_estimated_cost_usd,
-        actual_run_cost_usd=ctx_act_cost + dense_artifacts.chunk_embed_actual_cost_usd,
+        evaluate_dense=True,
     )
-    lift_vs_baseline = _compute_baseline_lift(
+    mode_evaluations = [
+        _require_dense_eval(suite),
+        suite.sparse_eval,
+        suite.rrf_eval,
+        suite.linear_eval,
+    ]
+    return _build_hybrid_run_result(
         registry,
-        loaded_slice.slice_id,
-        dense_artifacts.embed_spec,
-        primary_mode.metrics,
-        require_same_embedding_model=False,
+        loaded_slice,
+        prep.dense_artifacts,
+        cfg,
+        mode_evaluations,
+        pool_size=prep.pool_size,
+        sparse_encode_s=sparse_fit_s,
+        sparse_stats=None,
+        suffix_parts=prep.suffix_parts,
+        output_path=output_path,
     )
 
-    result = RunResult(
-        stage="v3a",
-        slice_id=loaded_slice.slice_id,
-        slice_name=loaded_slice.name,
-        relevance_unit=loaded_slice.relevance_unit,
-        embedding_model=dense_artifacts.embed_spec.model_id,
-        dimensions=dense_artifacts.embed_spec.dimensions,
-        corpus_documents=len(loaded_slice.corpus.documents),
-        corpus_chunks=len(chunks),
-        query_count=len(queries),
-        top_k=top_k,
-        metrics=primary_mode.metrics,
-        latency=primary_mode.latency,
-        index_memory_mb=primary_mode.index_memory_mb,
-        embedding_stats=dense_artifacts.embedding_stats,
-        estimated_api_cost_usd=dense_artifacts.embedding_stats.estimated_cost_usd + ctx_est_cost,
-        actual_run_cost_usd=dense_artifacts.embedding_stats.actual_run_cost_usd + ctx_act_cost,
-        timestamp_utc=datetime.now(UTC).isoformat(),
-        context_model=dense_artifacts.context_model,
-        context_stats=dense_artifacts.context_stats,
-        ingestion=ingestion,
-        lift_vs_baseline=lift_vs_baseline,
-        dense_stage=cfg.dense_stage,
-        sparse_encoder=cfg.sparse_encoder_name,
-        retrieval_mode=primary_mode.mode,
-        fusion_config=cfg.primary_fusion,
-        candidate_pool_size=pool_size,
-        mode_comparisons=mode_evaluations,
-        per_query=primary_mode.per_query,
-    )
-    target_path = _write_run_result(
+
+def run_stage_v3b(
+    registry: RegistryConfig,
+    *,
+    slice_id: str | None = None,
+    dense_stage: str | None = None,
+    sparse_encoder_name: str | None = None,
+    fusion_strategy: FusionStrategy | None = None,
+    rrf_k: int | None = None,
+    dense_weight: float | None = None,
+    sparse_weight: float | None = None,
+    candidate_pool_size: int | None = None,
+    model_name: str | None = None,
+    context_model_name: str | None = None,
+    benchmark_slice: BenchmarkSlice | None = None,
+    embedder: DenseEmbedder | None = None,
+    contextualized_embedder: ContextualizedDenseEmbedder | None = None,
+    context_generator: ContextGenerator | None = None,
+    sparse_encoder: LearnedSparseEncoder | None = None,
+    token_counter: TokenCounter | None = None,
+    auto_download: bool = False,
+    auto_approve: bool = False,
+    confirm_fn: Callable[[StageV1CostEstimate | StageV2CostEstimate], bool] | None = None,
+    output_path: Path | None = None,
+) -> tuple[RunResult, Path]:
+    prep = _prepare_hybrid_run(
         registry,
-        result,
-        output_path=output_path,
-        suffix_parts=[*suffix_parts, *model_suffix],
+        "v3b",
+        slice_id=slice_id,
+        dense_stage=dense_stage,
+        sparse_encoder_name=sparse_encoder_name,
+        fusion_strategy=fusion_strategy,
+        rrf_k=rrf_k,
+        dense_weight=dense_weight,
+        sparse_weight=sparse_weight,
+        candidate_pool_size=candidate_pool_size,
+        benchmark_slice=benchmark_slice,
+        overrides=_DenseOverrides(
+            model_name=model_name,
+            context_model_name=context_model_name,
+            embedder=embedder,
+            contextualized_embedder=contextualized_embedder,
+            context_generator=context_generator,
+            token_counter=token_counter,
+        ),
+        auto_download=auto_download,
+        auto_approve=auto_approve,
+        confirm_fn=confirm_fn,
     )
-    return result, target_path
+    cfg = prep.cfg
+    if cfg.bm25s_spec is None:
+        raise RuntimeError("Stage V3b requires baseline bm25s sparse encoder spec")
+    loaded_slice = prep.loaded_slice
+
+    # Keep metadata, collection naming, and output filename aligned when sparse_encoder is injected.
+    active_sparse_spec = (
+        sparse_encoder.encoder_spec if sparse_encoder is not None else cfg.sparse_spec
+    )
+    active_sparse_name = cfg.sparse_encoder_name
+    suffix_parts = list(prep.suffix_parts)
+    if (
+        sparse_encoder is not None
+        and sparse_encoder_name is None
+        and active_sparse_spec.model_id
+        and active_sparse_spec.model_id != cfg.sparse_spec.model_id
+    ):
+        active_sparse_name = active_sparse_spec.model_id
+        suffix_parts.insert(0, active_sparse_name)
+    effective_cfg = _ResolvedHybridConfig(
+        stage_id=cfg.stage_id,
+        dense_stage=cfg.dense_stage,
+        sparse_encoder_name=active_sparse_name,
+        sparse_spec=active_sparse_spec,
+        rrf_config=cfg.rrf_config,
+        linear_config=cfg.linear_config,
+        primary_fusion=cfg.primary_fusion,
+        suffix_parts=suffix_parts,
+        bm25s_spec=cfg.bm25s_spec,
+    )
+
+    chunk_texts = [chunk.content for chunk in loaded_slice.corpus.chunks]
+    query_texts = [query.text for query in loaded_slice.queries]
+
+    cache_dir = registry.resolve_path(registry.paths.cache_dir)
+    active_sparse = sparse_encoder or create_learned_sparse_encoder(
+        active_sparse_spec,
+        cache_dir=cache_dir / "fastembed",
+    )
+    with ArtifactCache(cache_dir / "artifact_cache.sqlite3") as cache:
+        cached_sparse = CachedSparseEncoder(active_sparse, cache)
+        t_sparse = time.perf_counter()
+        chunk_learned, chunk_sparse_stats = cached_sparse.encode_texts(chunk_texts, "document")
+        sparse_encode_s = time.perf_counter() - t_sparse
+        query_learned, query_sparse_stats = cached_sparse.encode_texts(query_texts, "query")
+    sparse_stats = chunk_sparse_stats.combine(query_sparse_stats)
+
+    bm25s_encoder = BM25SSparseEncoder(cfg.bm25s_spec)
+    chunk_bm25s = bm25s_encoder.fit_transform_corpus(chunk_texts)
+    query_bm25s = bm25s_encoder.encode_queries(query_texts)
+
+    qdrant_dir = registry.resolve_path(registry.paths.qdrant_dir)
+    learned_col = _hybrid_collection_name(
+        "v3b",
+        loaded_slice.slice_id,
+        prep.dense_artifacts,
+        active_sparse_name,
+    )
+    learned_suite = _evaluate_sparse_suite(
+        registry,
+        loaded_slice,
+        prep.dense_artifacts,
+        chunk_learned,
+        query_learned,
+        storage_dir=qdrant_dir,
+        collection_name=learned_col,
+        sparse_idf=active_sparse_spec.requires_idf,
+        rrf_config=cfg.rrf_config,
+        linear_config=cfg.linear_config,
+        pool_size=prep.pool_size,
+        labels=_SparseSuiteLabels(
+            sparse_encoder_name=active_sparse_name,
+            sparse_mode="learned_sparse",
+            sparse_label=f"Pure {active_sparse_name}",
+            rrf_mode="rrf",
+            rrf_label=f"{active_sparse_name} {cfg.rrf_config.format_mode_label()}",
+            linear_mode="linear",
+            linear_label=f"{active_sparse_name} {cfg.linear_config.format_mode_label()}",
+        ),
+        evaluate_dense=True,
+    )
+    dense_eval = _require_dense_eval(learned_suite)
+
+    # Evaluate lexical bm25s head-to-head in an isolated collection with identical pool/fusion.
+    with tempfile.TemporaryDirectory() as tmp:
+        bm25s_suite = _evaluate_sparse_suite(
+            registry,
+            loaded_slice,
+            prep.dense_artifacts,
+            chunk_bm25s,
+            query_bm25s,
+            storage_dir=Path(tmp),
+            collection_name="bm25s_comparison_hybrid",
+            sparse_idf=False,
+            rrf_config=cfg.rrf_config,
+            linear_config=cfg.linear_config,
+            pool_size=prep.pool_size,
+            labels=_SparseSuiteLabels(
+                sparse_encoder_name="bm25s",
+                sparse_mode="bm25s",
+                sparse_label="Pure BM25S",
+                rrf_mode="bm25s_rrf",
+                rrf_label=f"BM25S {cfg.rrf_config.format_mode_label()}",
+                linear_mode="bm25s_linear",
+                linear_label=f"BM25S {cfg.linear_config.format_mode_label()}",
+            ),
+            evaluate_dense=False,
+            dense_baseline_metrics=dense_eval.metrics,
+        )
+
+    mode_evaluations = [
+        dense_eval,
+        bm25s_suite.sparse_eval,
+        bm25s_suite.rrf_eval,
+        bm25s_suite.linear_eval,
+        _with_bm25s_lift(learned_suite.sparse_eval, bm25s_suite.sparse_eval),
+        _with_bm25s_lift(learned_suite.rrf_eval, bm25s_suite.rrf_eval),
+        _with_bm25s_lift(learned_suite.linear_eval, bm25s_suite.linear_eval),
+    ]
+    return _build_hybrid_run_result(
+        registry,
+        loaded_slice,
+        prep.dense_artifacts,
+        effective_cfg,
+        mode_evaluations,
+        pool_size=prep.pool_size,
+        sparse_encode_s=sparse_encode_s,
+        sparse_stats=sparse_stats,
+        suffix_parts=suffix_parts,
+        output_path=output_path,
+    )
