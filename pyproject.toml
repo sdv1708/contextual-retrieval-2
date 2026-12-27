@@ -18,6 +18,7 @@ dependencies = [
     "openai>=3.76.1",
     "tiktoken>=0.14.0",
     "bm25s>=0.3.17",
+    "numpy>=2.0.0",
     "scipy>=1.14.0",
     "fastembed>=0.10.0",
 ]

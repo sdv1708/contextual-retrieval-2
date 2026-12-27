@@ -17,7 +17,19 @@ from qdrant_client.models import (
     VectorParams,
 )
 
-from contextual_retrieval.domain import Chunk, RetrievedChunk, SparseVectorData
+from contextual_retrieval.compression import (
+    COMPRESSED_VECTORS_FILE,
+    COMPRESSION_META_FILE,
+    RESCORE_VECTORS_FILE,
+    CompressedDenseStore,
+)
+from contextual_retrieval.domain import (
+    Chunk,
+    CompressionConfig,
+    RetrievedChunk,
+    SparseVectorData,
+    StorageFootprint,
+)
 from contextual_retrieval.registry import DistanceMetric
 
 DENSE_VECTOR_NAME = "dense"
@@ -52,16 +64,37 @@ def _points_to_retrieved_chunks(points: Sequence[ScoredPoint]) -> list[Retrieved
 _SQLITE_TRANSIENT_SUFFIXES = ("-journal", "-wal", "-shm")
 
 
-def measure_collection_memory_mb(storage_dir: Path, collection_name: str) -> float:
-    collection_dir = storage_dir / "collection" / collection_name
-    if not collection_dir.exists():
-        raise FileNotFoundError(f"Qdrant collection storage not found: {collection_dir}")
-    total_bytes = sum(
-        f.stat().st_size
-        for f in collection_dir.rglob("*")
-        if f.is_file() and not f.name.endswith(_SQLITE_TRANSIENT_SUFFIXES)
+def measure_directory_storage(directory: Path) -> StorageFootprint:
+    if not directory.exists():
+        raise FileNotFoundError(f"Qdrant collection storage not found: {directory}")
+
+    vector_bytes = 0
+    index_bytes = 0
+    rescore_bytes = 0
+    for f in directory.rglob("*"):
+        if not f.is_file() or f.name.endswith(_SQLITE_TRANSIENT_SUFFIXES):
+            continue
+        size = f.stat().st_size
+        if f.name == RESCORE_VECTORS_FILE:
+            rescore_bytes += size
+        else:
+            index_bytes += size
+            if f.name == COMPRESSED_VECTORS_FILE:
+                vector_bytes += size
+    return StorageFootprint(
+        vector_bytes=vector_bytes,
+        index_bytes=index_bytes,
+        rescore_bytes=rescore_bytes,
+        total_bytes=index_bytes + rescore_bytes,
     )
-    return total_bytes / (1024.0 * 1024.0)
+
+
+def measure_collection_storage(storage_dir: Path, collection_name: str) -> StorageFootprint:
+    return measure_directory_storage(storage_dir / "collection" / collection_name)
+
+
+def measure_collection_memory_mb(storage_dir: Path, collection_name: str) -> float:
+    return measure_collection_storage(storage_dir, collection_name).index_memory_mb
 
 
 class QdrantLocalIndex:
@@ -69,6 +102,8 @@ class QdrantLocalIndex:
         self.storage_dir = storage_dir
         self.storage_dir.mkdir(parents=True, exist_ok=True)
         self._client = QdrantClient(path=str(self.storage_dir))
+        self._compressed_stores: dict[str, CompressedDenseStore] = {}
+        self._pending_compression: dict[str, CompressionConfig] = {}
 
     def __enter__(self) -> QdrantLocalIndex:
         return self
@@ -82,7 +117,20 @@ class QdrantLocalIndex:
         self.close()
 
     def close(self) -> None:
+        for store in self._compressed_stores.values():
+            store.close()
+        self._compressed_stores.clear()
+        self._pending_compression.clear()
         self._client.close()
+
+    def _collection_dir(self, collection_name: str) -> Path:
+        return self.storage_dir / "collection" / collection_name
+
+    def _close_compressed(self, collection_name: str) -> None:
+        existing = self._compressed_stores.pop(collection_name, None)
+        if existing is not None:
+            existing.close()
+        self._pending_compression.pop(collection_name, None)
 
     def recreate_collection(
         self,
@@ -92,20 +140,32 @@ class QdrantLocalIndex:
         distance: DistanceMetric = "cosine",
         enable_sparse: bool = False,
         sparse_idf: bool = False,
+        compression: CompressionConfig | None = None,
     ) -> None:
-        if dimensions is None and not enable_sparse:
+        if compression is not None and distance != "cosine":
+            raise ValueError(
+                f"Compressed dense collections require distance='cosine', got '{distance}'"
+            )
+        if (
+            compression is not None
+            and dimensions is not None
+            and dimensions != compression.dimensions
+        ):
+            raise ValueError(
+                f"dimensions ({dimensions}) != compression.dimensions ({compression.dimensions})"
+            )
+        if dimensions is None and compression is None and not enable_sparse:
             raise ValueError("Collection must enable dense dimensions, sparse vectors, or both")
 
+        self._close_compressed(collection_name)
         if self._client.collection_exists(collection_name):
             self._client.delete_collection(collection_name)
 
-        vectors_config: dict[str, VectorParams] = {}
-        if dimensions is not None:
-            vectors_config[DENSE_VECTOR_NAME] = VectorParams(
-                size=dimensions,
-                distance=_DISTANCE_MAP[distance],
-            )
-        sparse_vectors_config: dict[str, SparseVectorParams] | None = (
+        collection_dir = self._collection_dir(collection_name)
+        for fname in (COMPRESSED_VECTORS_FILE, RESCORE_VECTORS_FILE, COMPRESSION_META_FILE):
+            (collection_dir / fname).unlink(missing_ok=True)
+
+        sparse_cfg: dict[str, SparseVectorParams] | None = (
             {
                 SPARSE_VECTOR_NAME: (
                     SparseVectorParams(modifier=Modifier.IDF)
@@ -116,10 +176,29 @@ class QdrantLocalIndex:
             if enable_sparse
             else None
         )
+
+        if compression is not None:
+            if sparse_cfg is not None:
+                self._client.create_collection(
+                    collection_name=collection_name,
+                    vectors_config={},
+                    sparse_vectors_config=sparse_cfg,
+                )
+            else:
+                collection_dir.mkdir(parents=True, exist_ok=True)
+            self._pending_compression[collection_name] = compression
+            return
+
+        vectors_config: dict[str, VectorParams] = {}
+        if dimensions is not None:
+            vectors_config[DENSE_VECTOR_NAME] = VectorParams(
+                size=dimensions,
+                distance=_DISTANCE_MAP[distance],
+            )
         self._client.create_collection(
             collection_name=collection_name,
             vectors_config=vectors_config,
-            sparse_vectors_config=sparse_vectors_config,
+            sparse_vectors_config=sparse_cfg,
         )
 
     def index_chunks(
@@ -138,6 +217,30 @@ class QdrantLocalIndex:
         if sparse_vectors is not None and len(chunks) != len(sparse_vectors):
             raise ValueError(
                 f"Chunk count ({len(chunks)}) != sparse vector count ({len(sparse_vectors)})"
+            )
+
+        compression = self._pending_compression.get(collection_name)
+        if compression is not None:
+            if vectors is None:
+                raise ValueError("Compressed collection requires dense vectors in index_chunks")
+            store = CompressedDenseStore.build(
+                self._collection_dir(collection_name),
+                chunks,
+                vectors,
+                compression,
+            )
+            self._pending_compression.pop(collection_name, None)
+            self._compressed_stores[collection_name] = store
+            if sparse_vectors is None:
+                return
+            vectors = None
+        elif (
+            collection_name in self._compressed_stores
+            or (self._collection_dir(collection_name) / COMPRESSION_META_FILE).exists()
+        ):
+            raise ValueError(
+                f"Compressed collection '{collection_name}' is already indexed; "
+                "call recreate_collection before re-indexing"
             )
 
         for start in range(0, len(chunks), batch_size):
@@ -167,12 +270,26 @@ class QdrantLocalIndex:
                 )
             self._client.upsert(collection_name=collection_name, points=points)
 
+    def _get_compressed_store(self, collection_name: str) -> CompressedDenseStore | None:
+        store = self._compressed_stores.get(collection_name)
+        if store is not None:
+            return store
+        collection_dir = self._collection_dir(collection_name)
+        if (collection_dir / COMPRESSION_META_FILE).exists():
+            store = CompressedDenseStore.load(collection_dir)
+            self._compressed_stores[collection_name] = store
+            return store
+        return None
+
     def search_dense(
         self,
         collection_name: str,
         query_vector: Sequence[float],
         limit: int,
     ) -> list[RetrievedChunk]:
+        store = self._get_compressed_store(collection_name)
+        if store is not None:
+            return store.search(query_vector, limit)
         response = self._client.query_points(
             collection_name=collection_name,
             query=list(query_vector),
