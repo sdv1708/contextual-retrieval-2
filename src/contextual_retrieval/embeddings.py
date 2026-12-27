@@ -63,13 +63,29 @@ class DenseEmbedder(Protocol):
     def embed(self, texts: Sequence[str], input_type: InputType) -> EmbeddingBatch: ...
 
 
-def _resolve_voyage_api_key(api_key: str | None) -> str:
+def resolve_voyage_api_key(api_key: str | None) -> str:
     resolved_key = api_key or os.environ.get("VOYAGE_API_KEY")
     if not resolved_key:
         raise RuntimeError(
             "VOYAGE_API_KEY is not set. Add it to your .env file or environment."
         )
     return resolved_key
+
+
+def call_with_voyage_retry[T](
+    fn: Callable[[], T],
+    *,
+    max_retries: int,
+    sleep_fn: Callable[[float], None] = time.sleep,
+) -> T:
+    for attempt in range(max_retries + 1):
+        try:
+            return fn()
+        except _TRANSIENT_VOYAGE_ERRORS:
+            if attempt >= max_retries:
+                raise
+            sleep_fn(min(16.0, float(2**attempt)))
+    raise RuntimeError("Unreachable retry loop exit")
 
 
 def _validate_vectors(
@@ -124,7 +140,7 @@ class VoyageDenseEmbedder:
     def _get_client(self) -> VoyageClient:
         if self._client is None:
             self._client = VoyageClient(
-                api_key=_resolve_voyage_api_key(self._api_key),
+                api_key=resolve_voyage_api_key(self._api_key),
                 max_retries=self._model_spec.max_retries,
             )
         return self._client
@@ -312,23 +328,19 @@ class VoyageContextualizedEmbedder:
 
     def _get_client(self) -> Any:
         if self._client is None:
-            # Disable SDK-internal retries so _call_with_retry controls backoff cleanly.
+            # Disable SDK-internal retries so call_with_voyage_retry controls backoff cleanly.
             self._client = VoyageClient(
-                api_key=_resolve_voyage_api_key(self._api_key),
+                api_key=resolve_voyage_api_key(self._api_key),
                 max_retries=1,
             )
         return self._client
 
     def _call_with_retry[T](self, fn: Callable[[], T]) -> T:
-        max_retries = self._model_spec.max_retries
-        for attempt in range(max_retries + 1):
-            try:
-                return fn()
-            except _TRANSIENT_VOYAGE_ERRORS:
-                if attempt >= max_retries:
-                    raise
-                self._sleep_fn(min(16.0, float(2**attempt)))
-        raise RuntimeError("Unreachable retry loop exit")
+        return call_with_voyage_retry(
+            fn,
+            max_retries=self._model_spec.max_retries,
+            sleep_fn=self._sleep_fn,
+        )
 
     @staticmethod
     def _ordered_results(response: Any, expected_count: int) -> list[Any]:

@@ -16,6 +16,8 @@ RetrievalMode = Literal[
     "learned_sparse",
     "rrf",
     "linear",
+    "hybrid_baseline",
+    "rerank",
 ]
 
 
@@ -73,6 +75,38 @@ class RetrievedChunk(BaseModel):
     chunk_id: str
     doc_id: str
     score: float
+
+
+class RerankResponse(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    hits: tuple[RetrievedChunk, ...]
+    chunks: tuple[Chunk, ...]
+    total_tokens: int = Field(ge=0)
+    latency_ms: float = Field(default=0.0, ge=0.0)
+
+
+class RerankStats(BaseModel):
+    model_id: str
+    cache_hits: int = 0
+    cache_misses: int = 0
+    external_calls: int = 0
+    total_tokens: int = 0
+    uncached_tokens: int = 0
+    estimated_cost_usd: float = 0.0
+    actual_run_cost_usd: float = 0.0
+
+    def combine(self, other: RerankStats) -> RerankStats:
+        return RerankStats(
+            model_id=self.model_id,
+            cache_hits=self.cache_hits + other.cache_hits,
+            cache_misses=self.cache_misses + other.cache_misses,
+            external_calls=self.external_calls + other.external_calls,
+            total_tokens=self.total_tokens + other.total_tokens,
+            uncached_tokens=self.uncached_tokens + other.uncached_tokens,
+            estimated_cost_usd=self.estimated_cost_usd + other.estimated_cost_usd,
+            actual_run_cost_usd=self.actual_run_cost_usd + other.actual_run_cost_usd,
+        )
 
 
 class SparseVectorData(BaseModel):
@@ -150,6 +184,11 @@ class ModeEvaluation(BaseModel):
     fusion_config: FusionConfig | None = None
     lift_vs_dense: MetricLift | None = None
     lift_vs_bm25s: MetricLift | None = None
+    reranker_model: str | None = None
+    added_latency: LatencyMetrics | None = None
+    lift_vs_first_stage: MetricLift | None = None
+    rerank_stats: RerankStats | None = None
+    per_query_cost_usd: float | None = None
     per_query: list[QueryEvaluation] = Field(default_factory=list)
 
 
@@ -312,6 +351,38 @@ class StageV2CostEstimate(BaseModel):
         return self.document_cache_misses > 0 or self.query_cache_misses > 0
 
 
+class RerankDepthCostEstimate(BaseModel):
+    candidate_pool_size: int
+    cache_hits: int
+    cache_misses: int
+    uncached_tokens: int
+    projected_cost_usd: float
+    projected_per_query_cost_usd: float
+
+
+class StageV4aCostEstimate(BaseModel):
+    slice_id: str
+    slice_name: str
+    dense_stage: DenseStage
+    sparse_encoder: str
+    reranker_model: str
+    query_count: int
+    depth_estimates: list[RerankDepthCostEstimate]
+    dense_cost_estimate: StageV1CostEstimate | StageV2CostEstimate | None = None
+    dense_has_paid_work: bool = False
+    projected_dense_cost_usd: float = 0.0
+    projected_rerank_cost_usd: float = 0.0
+    projected_total_cost_usd: float = 0.0
+    rerank_cache_checked: bool = True
+
+    @property
+    def has_paid_work(self) -> bool:
+        dense_paid = self.dense_has_paid_work or (
+            self.dense_cost_estimate is not None and self.dense_cost_estimate.has_paid_work
+        )
+        return dense_paid or any(d.cache_misses > 0 for d in self.depth_estimates)
+
+
 class RunResult(BaseModel):
     stage: str
     slice_id: str
@@ -340,5 +411,11 @@ class RunResult(BaseModel):
     retrieval_mode: RetrievalMode | None = None
     fusion_config: FusionConfig | None = None
     candidate_pool_size: int | None = None
+    reranker_model: str | None = None
+    rerank_stats: RerankStats | None = None
+    added_latency: LatencyMetrics | None = None
+    per_query_cost_usd: float | None = None
+    rerank_pool_depths: list[int] | None = None
+    lift_vs_first_stage: MetricLift | None = None
     mode_comparisons: list[ModeEvaluation] | None = None
     per_query: list[QueryEvaluation] = Field(default_factory=list)

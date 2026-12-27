@@ -65,10 +65,13 @@ def measure_collection_memory_mb(storage_dir: Path, collection_name: str) -> flo
 
 
 class QdrantLocalIndex:
-    def __init__(self, storage_dir: Path) -> None:
+    def __init__(self, storage_dir: Path | None = None) -> None:
         self.storage_dir = storage_dir
-        self.storage_dir.mkdir(parents=True, exist_ok=True)
-        self._client = QdrantClient(path=str(self.storage_dir))
+        if self.storage_dir is None:
+            self._client = QdrantClient(":memory:")
+        else:
+            self.storage_dir.mkdir(parents=True, exist_ok=True)
+            self._client = QdrantClient(path=str(self.storage_dir))
 
     def __enter__(self) -> QdrantLocalIndex:
         return self

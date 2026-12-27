@@ -16,18 +16,22 @@ from contextual_retrieval.domain import (
     RunResult,
     StageV1CostEstimate,
     StageV2CostEstimate,
+    StageV4aCostEstimate,
 )
 from contextual_retrieval.pipeline import (
     HybridStageId,
     estimate_hybrid_stage_cost,
     estimate_stage_v1_cost,
     estimate_stage_v2_cost,
+    estimate_stage_v4a_cost,
     run_stage_v0,
     run_stage_v1,
     run_stage_v2,
     run_stage_v3a,
     run_stage_v3b,
+    run_stage_v4a,
     validate_hybrid_stage_options,
+    validate_v4a_options,
 )
 from contextual_retrieval.registry import DEFAULT_REGISTRY_PATH, RegistryConfig, load_registry
 
@@ -45,6 +49,7 @@ class _StageCapabilities:
     supports_context_model: bool = False
     supports_hybrid: bool = False
     supports_sparse_encoder: bool = False
+    supports_reranker: bool = False
 
 
 _STAGE_CAPABILITIES: dict[str, _StageCapabilities] = {
@@ -61,6 +66,13 @@ _STAGE_CAPABILITIES: dict[str, _StageCapabilities] = {
         supports_context_model=True,
         supports_hybrid=True,
         supports_sparse_encoder=True,
+    ),
+    "v4a": _StageCapabilities(
+        supports_dry_run=True,
+        supports_context_model=True,
+        supports_hybrid=True,
+        supports_sparse_encoder=True,
+        supports_reranker=True,
     ),
 }
 
@@ -137,6 +149,91 @@ def _print_v2_cost_estimate(estimate: StageV2CostEstimate) -> None:
     console.print(table)
 
 
+def _print_v4a_cost_estimate(estimate: StageV4aCostEstimate) -> None:
+    table = Table(title=f"Stage V4A Dry-Run Estimate — {estimate.slice_name}")
+    table.add_column("Item", style="bold")
+    table.add_column("Projection", justify="right")
+
+    table.add_row(
+        "Pipeline (Dense / Sparse / Reranker)",
+        f"{estimate.dense_stage} / {estimate.sparse_encoder} / {estimate.reranker_model}",
+    )
+    table.add_row("Queries", str(estimate.query_count))
+    if not estimate.rerank_cache_checked:
+        table.add_row("Rerank Cache Status", "Estimated (dense stage uncached)")
+    for d in estimate.depth_estimates:
+        table.add_row(
+            f"Pool N={d.candidate_pool_size} Cache (hits / misses)",
+            f"{d.cache_hits} / {d.cache_misses} ({d.uncached_tokens:,} uncached tok)",
+        )
+        table.add_row(
+            f"Pool N={d.candidate_pool_size} Spend (uncached / steady-state $/q)",
+            f"${d.projected_cost_usd:.6f} / ${d.projected_per_query_cost_usd:.6f}",
+        )
+    if estimate.projected_dense_cost_usd > 0.0:
+        table.add_row("Projected Dense Spend", f"${estimate.projected_dense_cost_usd:.6f}")
+    table.add_row("Projected Rerank Spend", f"${estimate.projected_rerank_cost_usd:.6f}")
+    table.add_row("Projected Total Spend", f"${estimate.projected_total_cost_usd:.6f}")
+    console.print(table)
+
+
+def _print_rerank_comparison(result: RunResult) -> None:
+    if not result.mode_comparisons:
+        return
+    title = (
+        f"Stage {result.stage.upper()} — {result.slice_name} "
+        f"(Reranker={result.reranker_model}, Dense={result.dense_stage}, "
+        f"Sparse={result.sparse_encoder})"
+    )
+    table = Table(title=title)
+    table.add_column("Mode", style="bold")
+    table.add_column("Pool N", justify="right")
+    table.add_column("NDCG@10", justify="right")
+    table.add_column("R@1", justify="right")
+    table.add_column("Hit@1", justify="right")
+    table.add_column("R@5", justify="right")
+    table.add_column("R@10", justify="right")
+    table.add_column("MRR@10", justify="right")
+    table.add_column("d1st", justify="right")
+    table.add_column("+p50/+p95 ms", justify="right")
+    table.add_column("$/query", justify="right")
+
+    for entry in result.mode_comparisons:
+        is_primary = (
+            entry.mode == "rerank" and entry.candidate_pool_size == result.candidate_pool_size
+        )
+        label = f"{entry.label} *" if is_primary else entry.label
+        r1 = f"{entry.metrics.recall_at_1:.4f}" if entry.metrics.recall_at_1 is not None else "—"
+        h1 = f"{entry.metrics.hit_at_1:.4f}" if entry.metrics.hit_at_1 is not None else "—"
+        d_first = (
+            _fmt_delta(entry.lift_vs_first_stage.ndcg_at_10_delta)
+            if entry.lift_vs_first_stage is not None
+            else "—"
+        )
+        added = (
+            f"{entry.added_latency.p50_ms:.2f} / {entry.added_latency.p95_ms:.2f}"
+            if entry.added_latency is not None
+            else "—"
+        )
+        pq_cost = (
+            f"${entry.per_query_cost_usd:.6f}" if entry.per_query_cost_usd is not None else "—"
+        )
+        table.add_row(
+            label,
+            str(entry.candidate_pool_size),
+            f"{entry.metrics.ndcg_at_10:.4f}",
+            r1,
+            h1,
+            f"{entry.metrics.recall_at_5:.4f}",
+            f"{entry.metrics.recall_at_10:.4f}",
+            f"{entry.metrics.mrr_at_10:.4f}",
+            d_first,
+            added,
+            pq_cost,
+        )
+    console.print(table)
+
+
 def _print_hybrid_mode_comparison(result: RunResult) -> None:
     if not result.mode_comparisons:
         return
@@ -199,7 +296,10 @@ def _print_hybrid_mode_comparison(result: RunResult) -> None:
 
 def _print_run_summary(result: RunResult, output_path: Path) -> None:
     if result.mode_comparisons:
-        _print_hybrid_mode_comparison(result)
+        if result.reranker_model is not None:
+            _print_rerank_comparison(result)
+        else:
+            _print_hybrid_mode_comparison(result)
     table = Table(title=f"Stage {result.stage.upper()} — {result.slice_name}")
     table.add_column("Metric", style="bold")
     table.add_column("Value", justify="right")
@@ -210,8 +310,11 @@ def _print_run_summary(result: RunResult, output_path: Path) -> None:
         table.add_row("Sparse Encoder", result.sparse_encoder)
     if result.fusion_config is not None:
         table.add_row("Primary Fusion", result.fusion_config.format_summary())
+    if result.reranker_model:
+        table.add_row("Reranker Model", result.reranker_model)
     if result.candidate_pool_size is not None:
-        table.add_row("Candidate Pool", str(result.candidate_pool_size))
+        pool_label = "Primary Rerank Pool" if result.reranker_model else "Candidate Pool"
+        table.add_row(pool_label, str(result.candidate_pool_size))
     if result.context_model:
         table.add_row("Context LLM", result.context_model)
     table.add_row("Embedding Model", f"{result.embedding_model} ({result.dimensions}d)")
@@ -225,6 +328,13 @@ def _print_run_summary(result: RunResult, output_path: Path) -> None:
     table.add_row("Recall@5", f"{result.metrics.recall_at_5:.4f}")
     table.add_row("Recall@10", f"{result.metrics.recall_at_10:.4f}")
     table.add_row("MRR@10", f"{result.metrics.mrr_at_10:.4f}")
+    if result.lift_vs_first_stage is not None:
+        lift = result.lift_vs_first_stage
+        table.add_row(
+            "Lift vs 1st-Stage Hybrid (NDCG@10 / R@5 / R@10 / MRR@10)",
+            f"{_fmt_delta(lift.ndcg_at_10_delta)} / {_fmt_delta(lift.recall_at_5_delta)} / "
+            f"{_fmt_delta(lift.recall_at_10_delta)} / {_fmt_delta(lift.mrr_at_10_delta)}",
+        )
     if result.lift_vs_baseline is not None:
         lift = result.lift_vs_baseline
         label = lift.baseline_stage.upper()
@@ -237,6 +347,13 @@ def _print_run_summary(result: RunResult, output_path: Path) -> None:
         "Query Latency p50 / p95",
         f"{result.latency.p50_ms:.2f} ms / {result.latency.p95_ms:.2f} ms",
     )
+    if result.added_latency is not None:
+        table.add_row(
+            "Added Rerank Latency p50 / p95",
+            f"+{result.added_latency.p50_ms:.2f} ms / +{result.added_latency.p95_ms:.2f} ms",
+        )
+    if result.per_query_cost_usd is not None:
+        table.add_row("Primary Per-Query Rerank Cost", f"${result.per_query_cost_usd:.6f}")
     table.add_row("Index Memory", f"{result.index_memory_mb:.3f} MB")
     if result.context_stats is not None:
         cs = result.context_stats
@@ -266,6 +383,12 @@ def _print_run_summary(result: RunResult, output_path: Path) -> None:
         table.add_row(
             "Sparse Cache (hits / misses)",
             f"{ss.cache_hits} / {ss.cache_misses} ({ss.inference_batches} inference batches)",
+        )
+    if result.rerank_stats is not None:
+        rs = result.rerank_stats
+        table.add_row(
+            "Rerank Cache (hits / misses)",
+            f"{rs.cache_hits} / {rs.cache_misses} ({rs.external_calls} API calls)",
         )
     table.add_row(
         "Embedding Cache (hits / misses)",
@@ -322,13 +445,14 @@ def _print_multi_slice_comparison(results: Sequence[RunResult]) -> None:
     console.print(table)
 
 
-def _guard_paid_stage[T: (StageV1CostEstimate, StageV2CostEstimate)](
+def _guard_paid_stage[T: (StageV1CostEstimate, StageV2CostEstimate, StageV4aCostEstimate)](
     stage_label: str,
     estimates: Sequence[T],
     printer: Callable[[T], None],
     *,
     dry_run: bool,
     yes: bool,
+    action_label: str = "ingestion",
 ) -> bool:
     """Print cost estimates and prompt when paid work exists. Returns True if dry-run exited."""
     if dry_run:
@@ -342,11 +466,11 @@ def _guard_paid_stage[T: (StageV1CostEstimate, StageV2CostEstimate)](
         printer(est)
     total_projected = sum(est.projected_total_cost_usd for est in paid)
     if not yes and not typer.confirm(
-        f"Proceed with paid Stage {stage_label} ingestion (~${total_projected:.6f})?",
+        f"Proceed with paid Stage {stage_label} {action_label} (~${total_projected:.6f})?",
         default=False,
     ):
         console.print(
-            f"[yellow]Stage {stage_label} paid ingestion aborted "
+            f"[yellow]Stage {stage_label} paid {action_label} aborted "
             f"(~${total_projected:.6f}).[/yellow]"
         )
         raise typer.Exit(code=1)
@@ -388,7 +512,21 @@ def run(
         str | None,
         typer.Option(
             "--sparse-encoder",
-            help="Learned sparse encoder key for Stage V3b (e.g. splade-pp, minicoil-v1).",
+            help="Sparse encoder key for Stage V3b/V4a (e.g. bm25s, splade-pp, minicoil-v1).",
+        ),
+    ] = None,
+    reranker: Annotated[
+        str | None,
+        typer.Option(
+            "--reranker",
+            help="Reranker model key for Stage V4a (e.g. rerank-3, rerank-3-lite).",
+        ),
+    ] = None,
+    pool_depths: Annotated[
+        str | None,
+        typer.Option(
+            "--pool-depths",
+            help="Comma-separated Candidate Pool depths for Stage V4a sweep (e.g. '20,50').",
         ),
     ] = None,
     fusion: Annotated[
@@ -459,13 +597,19 @@ def run(
             f"Stage '{resolved_stage}' is not implemented yet. Available: {available}"
         )
     if dry_run and not caps.supports_dry_run:
-        raise typer.BadParameter("--dry-run is only supported for Stages V1, V2, V3a, and V3b.")
+        raise typer.BadParameter(
+            "--dry-run is only supported for Stages V1, V2, V3a, V3b, and V4a."
+        )
     if context_model is not None and not caps.supports_context_model:
         raise typer.BadParameter(
-            "--context-model is only supported for Stages V1, V3a (v1), and V3b (v1)."
+            "--context-model is only supported for Stages V1, V3a (v1), V3b (v1), and V4a (v1)."
         )
     if sparse_encoder is not None and not caps.supports_sparse_encoder:
-        raise typer.BadParameter("--sparse-encoder is only supported for Stage V3b.")
+        raise typer.BadParameter("--sparse-encoder is only supported for Stages V3b and V4a.")
+    if (reranker is not None or pool_depths is not None) and not caps.supports_reranker:
+        raise typer.BadParameter(
+            "--reranker and --pool-depths are only supported for Stage V4a."
+        )
     hybrid_opts_set = any(
         opt is not None
         for opt in (dense_stage, fusion, rrf_k, dense_weight, sparse_weight, candidate_pool_size)
@@ -473,8 +617,22 @@ def run(
     if hybrid_opts_set and not caps.supports_hybrid:
         raise typer.BadParameter(
             "Hybrid options (--dense-stage, --fusion, --rrf-k, --dense-weight, "
-            "--sparse-weight, --candidate-pool-size) are only supported for Stages V3a and V3b."
+            "--sparse-weight, --candidate-pool-size) are only supported for "
+            "Stages V3a, V3b, and V4a."
         )
+
+    parsed_pool_depths: list[int] | None = None
+    if pool_depths is not None:
+        parts = [part.strip() for part in pool_depths.split(",") if part.strip()]
+        if not parts:
+            raise typer.BadParameter("--pool-depths must contain at least one positive integer.")
+        try:
+            parsed_pool_depths = [int(part) for part in parts]
+        except ValueError as exc:
+            raise typer.BadParameter(
+                f"Invalid --pool-depths '{pool_depths}'. "
+                "Provide comma-separated integers, e.g. '20,50'."
+            ) from exc
 
     resolved_fusion: FusionStrategy | None = None
     if fusion is not None:
@@ -500,6 +658,23 @@ def run(
                 dense_weight=dense_weight,
                 sparse_weight=sparse_weight,
                 candidate_pool_size=candidate_pool_size,
+                context_model_name=context_model,
+            )
+        except (KeyError, ValueError, ValidationError) as exc:
+            raise typer.BadParameter(str(exc)) from exc
+    elif resolved_stage == "v4a":
+        try:
+            validate_v4a_options(
+                registry,
+                dense_stage=dense_stage,
+                sparse_encoder_name=sparse_encoder,
+                fusion_strategy=resolved_fusion,
+                rrf_k=rrf_k,
+                dense_weight=dense_weight,
+                sparse_weight=sparse_weight,
+                candidate_pool_size=candidate_pool_size,
+                reranker_name=reranker,
+                rerank_pool_depths=parsed_pool_depths,
                 context_model_name=context_model,
             )
         except (KeyError, ValueError, ValidationError) as exc:
@@ -568,6 +743,35 @@ def run(
                 f"Stage {stage_label} with dense_stage=v0 has no V1/V2 dry-run estimate."
             )
             return
+    elif resolved_stage == "v4a":
+        v4a_estimates = [
+            estimate_stage_v4a_cost(
+                registry,
+                slice_id=sid,
+                dense_stage=dense_stage,
+                sparse_encoder_name=sparse_encoder,
+                fusion_strategy=resolved_fusion,
+                rrf_k=rrf_k,
+                dense_weight=dense_weight,
+                sparse_weight=sparse_weight,
+                candidate_pool_size=candidate_pool_size,
+                reranker_name=reranker,
+                rerank_pool_depths=parsed_pool_depths,
+                model_name=model,
+                context_model_name=context_model,
+                auto_download=auto_download,
+            )
+            for sid in slice_ids
+        ]
+        if _guard_paid_stage(
+            "V4A",
+            v4a_estimates,
+            _print_v4a_cost_estimate,
+            dry_run=dry_run,
+            yes=yes,
+            action_label="run",
+        ):
+            return
 
     results: list[RunResult] = []
     for sid in slice_ids:
@@ -614,7 +818,7 @@ def run(
                 auto_approve=True,
                 output_path=output,
             )
-        else:
+        elif resolved_stage == "v3b":
             result, output_path = run_stage_v3b(
                 registry,
                 slice_id=sid,
@@ -625,6 +829,25 @@ def run(
                 dense_weight=dense_weight,
                 sparse_weight=sparse_weight,
                 candidate_pool_size=candidate_pool_size,
+                model_name=model,
+                context_model_name=context_model,
+                auto_download=auto_download,
+                auto_approve=True,
+                output_path=output,
+            )
+        else:
+            result, output_path = run_stage_v4a(
+                registry,
+                slice_id=sid,
+                dense_stage=dense_stage,
+                sparse_encoder_name=sparse_encoder,
+                fusion_strategy=resolved_fusion,
+                rrf_k=rrf_k,
+                dense_weight=dense_weight,
+                sparse_weight=sparse_weight,
+                candidate_pool_size=candidate_pool_size,
+                reranker_name=reranker,
+                rerank_pool_depths=parsed_pool_depths,
                 model_name=model,
                 context_model_name=context_model,
                 auto_download=auto_download,

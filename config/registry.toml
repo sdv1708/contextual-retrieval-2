@@ -47,6 +47,42 @@ dense_weight = 0.7
 sparse_weight = 0.3
 candidate_pool_size = 50
 
+[stages.v4a]
+description = "Hosted Second-Stage Reranker (Voyage rerank-3) over Hybrid Candidate Pool"
+dense_stage = "v2"
+sparse_encoder = "splade-pp"
+fusion_strategy = "rrf"
+rrf_k = 60
+dense_weight = 0.7
+sparse_weight = 0.3
+candidate_pool_size = 50
+reranker_model = "rerank-3"
+rerank_pool_depths = [20, 50]
+
+[rerankers."rerank-3"]
+provider = "voyage"
+model_id = "rerank-3"
+cost_per_million_tokens_usd = 0.05
+max_documents = 1000
+max_tokens_per_request = 600000
+max_tokens_per_pair = 32000
+max_query_tokens = 8000
+truncation = true
+max_retries = 3
+tiktoken_encoding = "o200k_base"
+
+[rerankers."rerank-3-lite"]
+provider = "voyage"
+model_id = "rerank-3-lite"
+cost_per_million_tokens_usd = 0.02
+max_documents = 1000
+max_tokens_per_request = 600000
+max_tokens_per_pair = 32000
+max_query_tokens = 8000
+truncation = true
+max_retries = 3
+tiktoken_encoding = "o200k_base"
+
 [sparse_encoders."bm25s"]
 provider = "bm25s"
 method = "lucene"

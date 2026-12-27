@@ -89,6 +89,17 @@ def _percentile(sorted_values: Sequence[float], pct: float) -> float:
     return sorted_values[lo] * (1.0 - weight) + sorted_values[hi] * weight
 
 
+def compute_latency_metrics(latencies_ms: Sequence[float]) -> LatencyMetrics:
+    if not latencies_ms:
+        return LatencyMetrics(p50_ms=0.0, p95_ms=0.0, mean_ms=0.0)
+    sorted_latencies = sorted(latencies_ms)
+    return LatencyMetrics(
+        p50_ms=_percentile(sorted_latencies, 50.0),
+        p95_ms=_percentile(sorted_latencies, 95.0),
+        mean_ms=sum(sorted_latencies) / len(sorted_latencies),
+    )
+
+
 def evaluate_rankings(
     rankings: Sequence[QueryRanking],
     *,
@@ -136,10 +147,5 @@ def evaluate_rankings(
         mrr_at_10=sum(q.mrr_at_10 for q in per_query) / n,
     )
 
-    sorted_latencies = sorted(latencies)
-    latency = LatencyMetrics(
-        p50_ms=_percentile(sorted_latencies, 50.0),
-        p95_ms=_percentile(sorted_latencies, 95.0),
-        mean_ms=sum(sorted_latencies) / n,
-    )
+    latency = compute_latency_metrics(latencies)
     return metrics, latency, per_query

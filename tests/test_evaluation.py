@@ -367,6 +367,8 @@ def test_evaluate_rankings_matches_official_pytrec_eval() -> None:
         Path("results/v3a_reasoning.json"),
         Path("results/v3b_reasoning.json"),
         Path("results/v3b_reasoning_minicoil-v1.json"),
+        Path("results/v4a_reasoning.json"),
+        Path("results/v4a_reasoning_rerank-3-lite.json"),
     ):
         if not recorded_path.exists():
             continue
