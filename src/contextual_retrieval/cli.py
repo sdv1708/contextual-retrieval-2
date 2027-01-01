@@ -19,6 +19,7 @@ from contextual_retrieval.domain import (
     StageV2CostEstimate,
     StageV4CostEstimate,
 )
+from contextual_retrieval.offload_cli import register_offload_commands, require_imported_scores
 from contextual_retrieval.pipeline import (
     HybridStageId,
     RerankStageId,
@@ -35,6 +36,7 @@ from contextual_retrieval.pipeline import (
     run_stage_v3c,
     run_stage_v4a,
     run_stage_v4b,
+    run_stage_v4c,
     validate_hybrid_stage_options,
     validate_rerank_stage_options,
     validate_v3c_options,
@@ -89,6 +91,13 @@ _STAGE_CAPABILITIES: dict[str, _StageCapabilities] = {
         supports_reranker=True,
     ),
     "v4b": _StageCapabilities(
+        supports_dry_run=True,
+        supports_context_model=True,
+        supports_hybrid=True,
+        supports_sparse_encoder=True,
+        supports_reranker=True,
+    ),
+    "v4c": _StageCapabilities(
         supports_dry_run=True,
         supports_context_model=True,
         supports_hybrid=True,
@@ -877,6 +886,8 @@ def run(
     rerank_stage: RerankStageId | None = (
         "v4a" if resolved_stage == "v4a" else ("v4b" if resolved_stage == "v4b" else None)
     )
+    if resolved_stage == "v4c":
+        rerank_stage = "v4c"
     if hybrid_stage is not None:
         try:
             validate_hybrid_stage_options(
@@ -1017,6 +1028,8 @@ def run(
             )
             for sid in slice_ids
         ]
+        if rerank_stage == "v4c" and not dry_run:
+            require_imported_scores(v4_estimates)
         if _guard_paid_stage(
             rerank_stage.upper(),
             v4_estimates,
@@ -1113,6 +1126,8 @@ def run(
             )
         else:
             run_v4 = run_stage_v4a if resolved_stage == "v4a" else run_stage_v4b
+            if resolved_stage == "v4c":
+                run_v4 = run_stage_v4c
             result, output_path = run_v4(
                 registry,
                 slice_id=sid,
@@ -1136,6 +1151,9 @@ def run(
 
     if len(results) > 1:
         _print_multi_slice_comparison(results)
+
+
+register_offload_commands(app)
 
 
 if __name__ == "__main__":
