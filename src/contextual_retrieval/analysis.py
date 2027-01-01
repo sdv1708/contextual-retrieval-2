@@ -43,7 +43,7 @@ FloatArray = npt.NDArray[np.float64]
 
 METRICS: tuple[str, ...] = ("ndcg_at_10", "recall_at_10", "mrr_at_10", "recall_at_1")
 PRIMARY_METRIC = "ndcg_at_10"
-EXPECTED_STAGES: tuple[str, ...] = ("v0", "v1", "v2", "v3a", "v3b", "v3c", "v4a")
+EXPECTED_STAGES: tuple[str, ...] = ("v0", "v1", "v2", "v3a", "v3b", "v3c", "v4a", "v4b")
 DEFAULT_RESAMPLES = 10_000
 DEFAULT_SEED = 42
 DEFAULT_SPLIT_SEED = 0
@@ -797,7 +797,32 @@ def default_pairs(loaded: LoadedSlice) -> list[PairSpec]:
             specs.append(
                 PairSpec(system.label, best_first_stage.label, "rerank vs best non-reranked")
             )
+    specs.extend(_matched_hosted_pairs(systems, by_file))
     return specs
+
+
+def _matched_hosted_pairs(
+    systems: Sequence[System], by_file: dict[str, list[System]]
+) -> list[PairSpec]:
+    """LLM (v4b) vs hosted (v4a) rerankers at the same depth over an identical first stage."""
+
+    def first_stage(system: System) -> dict[str, dict[str, float]] | None:
+        own = (s for s in by_file[system.source_file] if not s.is_reranked)
+        first = next(own, None)
+        return first.per_query if first is not None else None
+
+    reranked = [s for s in systems if s.is_reranked]
+    return [
+        PairSpec(llm.label, hosted.label, "LLM vs hosted reranker, same pool and depth")
+        for llm in reranked
+        if llm.stage == "v4b"
+        for hosted in reranked
+        if hosted.stage == "v4a"
+        and hosted.candidate_pool_size == llm.candidate_pool_size
+        and hosted.sparse_encoder == llm.sparse_encoder
+        and first_stage(hosted) is not None
+        and first_stage(hosted) == first_stage(llm)
+    ]
 
 
 def run_pairs(
