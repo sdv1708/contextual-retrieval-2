@@ -127,7 +127,7 @@ gensim `LuceneBM25Model` + pyserini analyzer), so 12.1 vs 7.9 is an implementati
 | # | Ticket | State |
 |---|---|---|
 | 9 | V4b LLM reasoning reranker | **Merged, verified.** Not done: position-bias shuffle run, exact-count prompt run, `gpt-6.2-sol` (configs exist; they hit the credit outage). Issue still open on GitHub. |
-| 10 | V4c open-weight reranker offload | **Code merged, NOT verified, no results committed** (see section 7). Needs the owner's Colab GPU run. |
+| 10 | V4c open-weight reranker offload | **Merged, verified on CPU** (negative result; see section 7). Waiting on the owner's Colab GPU run. Issue still open on GitHub. |
 | 11 | V5 confidence-gated escalation | **Merged, verified.** Null result vs deeper reranking. Issue still open on GitHub. |
 | 12 | Answer quality V0 vs V5 | **Merged, verified.** Null result on correctness. Not done: compiling the Pony answers, human review of verdicts, second judge pass on the control sample. Issue still open on GitHub. |
 | 13 | Plotly dashboard | Not started, by the owner's instruction: wait until results are judged publishable. |
@@ -139,28 +139,33 @@ gensim `LuceneBM25Model` + pyserini analyzer), so 12.1 vs 7.9 is an implementati
 
 GitHub issues #9–#12 have not been closed or commented on; do that when the owner agrees.
 
-## 7. Ticket #10 is merged but NOT verified
+## 7. Ticket #10: merged and verified on CPU; GPU run is the owner's
 
-At the owner's request the committed part of #10 (commit `ba22938`: `offload.py`, `offload_cli.py`,
-`offload_scorer.py`, Stage `v4c`, reranker `qwen3-reranker-0.6b`, the notebook and bundle) was merged
-into this branch before the agent finished and before any verification. The merge needed manual
-conflict resolution in `config/registry.toml`, `cli.py`, `domain.py`, `registry.py` and
-`reranker.py` (both sides kept). Tests, lint and type checks pass on the result. Treat it as
-unreviewed code:
+Qwen3-Reranker-0.6B (model card recipe and default instruction, fixed before any metric) makes
+Pony worse, and more so with depth: 0.129 / 0.093 / 0.060 at depth 20 / 50 / 100 against a 0.139
+first stage (`results/v4c_reasoning-official.json`; comparisons in
+`results/analysis_rerank_reasoning-official_n{20,50,100}.*`). At depth 50 it is −0.046
+[−0.072, −0.022] vs the first stage and −0.187 vs rerank-3.
 
-- No V4c result record is committed. The agent's CPU scoring run was still going (depth 100) when
-  this was written; its later commits (records, guide `09-…`, Colab checklist) live only on the
-  local branch `worktree-agent-a89af1a208ac3c2fc` until merged.
-- Interim, unverified CPU numbers on Pony: Qwen3-Reranker-0.6B scored 0.129 (depth 20) and 0.093
-  (depth 50) against a 0.139 first stage, i.e. it made results worse. Not yet known whether that is
-  real (the BRIGHT paper also reports small cross-encoders hurting) or a prompt-format / bfloat16
-  bug. Check this before trusting or publishing anything from V4c; the owner's Colab GPU run at
-  full precision is the natural cross-check.
-- Verification steps in section 10 have not been applied to #10.
+Verified by the coordinator: metrics recomputed with `pytrec_eval`; first stage identical to the
+V4a record; and an independent run of the scorer in a fresh torch environment, which scores obvious
+relevant/irrelevant pairs correctly (0.999 vs 0.000) and, on Pony query 0 ("write a prime check"),
+ranks `is_prime` source code first and gives the hub tutorial passage 0.046. So the result is real:
+the model rewards topical match, while Pony's gold passages are syntax tutorial pages.
+
+Owner's Colab steps: checklist at the end of `docs/guides/09-v4c-open-weight-reranker-offload.md`
+(upload `offload/bundles/reasoning-official.pools.json.gz` to `notebooks/v4c_colab_reranker.ipynb`,
+Run all, bring back `reasoning-official.scores.cuda.json.gz`, then `cr2 rerank-import … --reference`
+and `cr2 run --stage v4c`). GPU latency is null / "not measured" until then. The notebook was
+executed top to bottom only on CPU with 8 pairs; its Colab upload/download cells are untested.
+Import and evaluate need a `cache/` holding the V2 and SPLADE vectors (see section 3).
+
+Not done: `direct-codebase` with the open-weight model (bundle is committed); jina-reranker-v3.
+`download.pytorch.org` is blocked in this environment (PyPI torch wheel was used).
 
 ## 8. Spend so far (USD, approximate)
 
-Official-slice reruns V0–V4a 2.30; #9 3.85; #11 3.50; #12 5.31; #10 not yet reported (cap 2).
+Official-slice reruns V0–V4a 2.30; #9 3.85; #11 3.50; #12 5.31; #10 0.27.
 Total about 15.
 
 ## 9. Starting notes for the open tickets

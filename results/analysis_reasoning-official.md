@@ -1,7 +1,7 @@
 # Offline analysis: slice `reasoning-official`
 
-- Records found (22): `v0_reasoning-official.json`, `v1_reasoning-official.json`, `v2_reasoning-official.json`, `v3a_reasoning-official.json`, `v3a_reasoning-official_bm25-bright-params.json`, `v3a_reasoning-official_dense-v0.json`, `v3b_reasoning-official.json`, `v3b_reasoning-official_minicoil-v1.json`, `v3c_reasoning-official.json`, `v3c_reasoning-official_hybrid_minicoil-v1.json`, `v3c_reasoning-official_voyage-context-4.json`, `v3c_reasoning-official_voyage-context-4_hybrid_minicoil-v1.json`, `v4a_reasoning-official.json`, `v4a_reasoning-official_depths200_400.json`, `v4a_reasoning-official_rerank-3-lite.json`, `v4a_reasoning-official_rerank-3_bm25s.json`, `v4a_reasoning-official_rerank-3_minicoil-v1.json`, `v4a_reasoning-official_rerank-3_splade-pp_dense-v0.json`, `v4b_reasoning-official_gpt-5_2_pool100.json`, `v4b_reasoning-official_pool100.json`, `v5_reasoning-official.json`, `v5_reasoning-official_gpt-6-luna-escalation.json`
-- Stages found: v0, v1, v2, v3a, v3b, v3c, v4a, v4b, v5; not yet present: none
+- Records found (23): `v0_reasoning-official.json`, `v1_reasoning-official.json`, `v2_reasoning-official.json`, `v3a_reasoning-official.json`, `v3a_reasoning-official_bm25-bright-params.json`, `v3a_reasoning-official_dense-v0.json`, `v3b_reasoning-official.json`, `v3b_reasoning-official_minicoil-v1.json`, `v3c_reasoning-official.json`, `v3c_reasoning-official_hybrid_minicoil-v1.json`, `v3c_reasoning-official_voyage-context-4.json`, `v3c_reasoning-official_voyage-context-4_hybrid_minicoil-v1.json`, `v4a_reasoning-official.json`, `v4a_reasoning-official_depths200_400.json`, `v4a_reasoning-official_rerank-3-lite.json`, `v4a_reasoning-official_rerank-3_bm25s.json`, `v4a_reasoning-official_rerank-3_minicoil-v1.json`, `v4a_reasoning-official_rerank-3_splade-pp_dense-v0.json`, `v4b_reasoning-official_gpt-5_2_pool100.json`, `v4b_reasoning-official_pool100.json`, `v4c_reasoning-official.json`, `v5_reasoning-official.json`, `v5_reasoning-official_gpt-6-luna-escalation.json`
+- Stages found: v0, v1, v2, v3a, v3b, v3c, v4a, v4b, v4c, v5; not yet present: none
 - Queries: 112 (dev 56 / test 56, split = SHA-256 rank of query_id, split seed 0); relevance unit: chunk
 - Uncertainty: 10,000 bootstrap resamples over queries, 95% percentile intervals, seed 42; p-values from a two-sided paired sign-flip test (10,000 draws); `p (Holm)` adjusts across every pair listed below.
 - Skipped: answer_quality_v0-vs-v5_posthoc.json: schema mismatch (16 errors)
@@ -153,6 +153,10 @@ Best pipeline chosen on dev (`v5/gated~gpt-6-luna-escalation`) vs the dev-fitted
 | `v4b[gpt-6-luna over splade-pp]/hybrid_baseline` | 112 | 0.1390 | [0.1126, 0.1668] | 0.0742 | 0.3138 | 0.0076 | v4b_reasoning-official_pool100.json |
 | `v4b[gpt-6-luna over splade-pp]/rerank@20` | 112 | 0.1862 | [0.1571, 0.2164] | 0.0917 | 0.4374 | 0.0146 | v4b_reasoning-official_pool100.json |
 | `v4b[gpt-6-luna over splade-pp]/rerank@50` (headline) | 112 | 0.2168 | [0.1840, 0.2507] | 0.1162 | 0.4443 | 0.0161 | v4b_reasoning-official_pool100.json |
+| `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/hybrid_baseline` | 112 | 0.1390 | [0.1126, 0.1668] | 0.0742 | 0.3138 | 0.0076 | v4c_reasoning-official.json |
+| `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/rerank@20` | 112 | 0.1287 | [0.1086, 0.1494] | 0.0729 | 0.2917 | 0.0085 | v4c_reasoning-official.json |
+| `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/rerank@50` | 112 | 0.0928 | [0.0734, 0.1136] | 0.0587 | 0.1839 | 0.0057 | v4c_reasoning-official.json |
+| `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/rerank@100` (headline) | 112 | 0.0604 | [0.0434, 0.0790] | 0.0384 | 0.1320 | 0.0057 | v4c_reasoning-official.json |
 | `v5/hybrid_baseline~v5_reasoning-official` | 112 | 0.1390 | [0.1126, 0.1668] | 0.0742 | 0.3138 | 0.0076 | v5_reasoning-official.json |
 | `v5/rerank@50~v5_reasoning-official` | 112 | 0.2795 | [0.2486, 0.3103] | 0.1218 | 0.7521 | 0.0423 | v5_reasoning-official.json |
 | `v5/rerank@100~v5_reasoning-official` | 112 | 0.2970 | [0.2706, 0.3235] | 0.1344 | 0.8108 | 0.0456 | v5_reasoning-official.json |
@@ -171,43 +175,43 @@ Best pipeline chosen on dev (`v5/gated~gpt-6-luna-escalation`) vs the dev-fitted
 | A | B | why | n | A | B | diff | 95% CI | p | p (Holm) | CI excl. 0 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `v1` | `v0` | vs V0 | 112 | 0.0139 | 0.0086 | +0.0053 | [-0.0014, +0.0131] | 0.162 | 1.000 | no |
-| `v2` | `v0` | vs V0 | 112 | 0.0313 | 0.0086 | +0.0227 | [+0.0108, +0.0368] | <0.001 | 0.037 | yes |
-| `v3a/dense~v3a_reasoning-official` | `v0` | vs V0 | 112 | 0.0313 | 0.0086 | +0.0227 | [+0.0108, +0.0368] | <0.001 | 0.037 | yes |
+| `v2` | `v0` | vs V0 | 112 | 0.0313 | 0.0086 | +0.0227 | [+0.0108, +0.0368] | <0.001 | 0.040 | yes |
+| `v3a/dense~v3a_reasoning-official` | `v0` | vs V0 | 112 | 0.0313 | 0.0086 | +0.0227 | [+0.0108, +0.0368] | <0.001 | 0.040 | yes |
 | `v3a/bm25s~v3a_reasoning-official` | `v0` | vs V0 | 112 | 0.0209 | 0.0086 | +0.0123 | [+0.0010, +0.0238] | 0.038 | 1.000 | yes |
-| `v3a/rrf~v3a_reasoning-official` | `v0` | vs V0 | 112 | 0.0344 | 0.0086 | +0.0257 | [+0.0139, +0.0392] | <0.001 | 0.026 | yes |
-| `v3a/linear~v3a_reasoning-official` | `v0` | vs V0 | 112 | 0.0338 | 0.0086 | +0.0252 | [+0.0127, +0.0401] | <0.001 | 0.026 | yes |
-| `v3a/dense~bm25-bright-params` | `v0` | vs V0 | 112 | 0.0313 | 0.0086 | +0.0227 | [+0.0108, +0.0368] | <0.001 | 0.037 | yes |
-| `v3a/bm25s~bm25-bright-params` | `v0` | vs V0 | 112 | 0.1212 | 0.0086 | +0.1126 | [+0.0880, +0.1384] | <0.001 | 0.026 | yes |
-| `v3a/rrf~bm25-bright-params` | `v0` | vs V0 | 112 | 0.1083 | 0.0086 | +0.0997 | [+0.0767, +0.1244] | <0.001 | 0.026 | yes |
-| `v3a/linear~bm25-bright-params` | `v0` | vs V0 | 112 | 0.0398 | 0.0086 | +0.0311 | [+0.0170, +0.0483] | <0.001 | 0.026 | yes |
+| `v3a/rrf~v3a_reasoning-official` | `v0` | vs V0 | 112 | 0.0344 | 0.0086 | +0.0257 | [+0.0139, +0.0392] | <0.001 | 0.027 | yes |
+| `v3a/linear~v3a_reasoning-official` | `v0` | vs V0 | 112 | 0.0338 | 0.0086 | +0.0252 | [+0.0127, +0.0401] | <0.001 | 0.027 | yes |
+| `v3a/dense~bm25-bright-params` | `v0` | vs V0 | 112 | 0.0313 | 0.0086 | +0.0227 | [+0.0108, +0.0368] | <0.001 | 0.040 | yes |
+| `v3a/bm25s~bm25-bright-params` | `v0` | vs V0 | 112 | 0.1212 | 0.0086 | +0.1126 | [+0.0880, +0.1384] | <0.001 | 0.027 | yes |
+| `v3a/rrf~bm25-bright-params` | `v0` | vs V0 | 112 | 0.1083 | 0.0086 | +0.0997 | [+0.0767, +0.1244] | <0.001 | 0.027 | yes |
+| `v3a/linear~bm25-bright-params` | `v0` | vs V0 | 112 | 0.0398 | 0.0086 | +0.0311 | [+0.0170, +0.0483] | <0.001 | 0.027 | yes |
 | `v3a[dense-v0]/dense` | `v0` | vs V0 | 112 | 0.0086 | 0.0086 | +0.0000 | [+0.0000, +0.0000] | 1.000 | 1.000 | no |
 | `v3a[dense-v0]/bm25s` | `v0` | vs V0 | 112 | 0.0209 | 0.0086 | +0.0123 | [+0.0010, +0.0238] | 0.038 | 1.000 | yes |
-| `v3a[dense-v0]/rrf` | `v0` | vs V0 | 112 | 0.0198 | 0.0086 | +0.0112 | [+0.0020, +0.0204] | 0.016 | 0.668 | yes |
+| `v3a[dense-v0]/rrf` | `v0` | vs V0 | 112 | 0.0198 | 0.0086 | +0.0112 | [+0.0020, +0.0204] | 0.016 | 0.701 | yes |
 | `v3a[dense-v0]/linear` | `v0` | vs V0 | 112 | 0.0089 | 0.0086 | +0.0002 | [-0.0030, +0.0033] | 0.929 | 1.000 | no |
-| `v3b[splade-pp]/dense` | `v0` | vs V0 | 112 | 0.0313 | 0.0086 | +0.0227 | [+0.0108, +0.0368] | <0.001 | 0.037 | yes |
+| `v3b[splade-pp]/dense` | `v0` | vs V0 | 112 | 0.0313 | 0.0086 | +0.0227 | [+0.0108, +0.0368] | <0.001 | 0.040 | yes |
 | `v3b[splade-pp]/bm25s` | `v0` | vs V0 | 112 | 0.0209 | 0.0086 | +0.0123 | [+0.0010, +0.0238] | 0.038 | 1.000 | yes |
-| `v3b[splade-pp]/bm25s_rrf` | `v0` | vs V0 | 112 | 0.0344 | 0.0086 | +0.0257 | [+0.0139, +0.0392] | <0.001 | 0.026 | yes |
-| `v3b[splade-pp]/bm25s_linear` | `v0` | vs V0 | 112 | 0.0338 | 0.0086 | +0.0252 | [+0.0127, +0.0401] | <0.001 | 0.026 | yes |
-| `v3b[splade-pp]/learned_sparse` | `v0` | vs V0 | 112 | 0.1392 | 0.0086 | +0.1306 | [+0.1057, +0.1579] | <0.001 | 0.026 | yes |
-| `v3b[splade-pp]/rrf` | `v0` | vs V0 | 112 | 0.1276 | 0.0086 | +0.1190 | [+0.0949, +0.1459] | <0.001 | 0.026 | yes |
-| `v3b[splade-pp]/linear` | `v0` | vs V0 | 112 | 0.0495 | 0.0086 | +0.0409 | [+0.0260, +0.0577] | <0.001 | 0.026 | yes |
-| `v3b[minicoil-v1]/dense` | `v0` | vs V0 | 112 | 0.0313 | 0.0086 | +0.0227 | [+0.0108, +0.0368] | <0.001 | 0.037 | yes |
+| `v3b[splade-pp]/bm25s_rrf` | `v0` | vs V0 | 112 | 0.0344 | 0.0086 | +0.0257 | [+0.0139, +0.0392] | <0.001 | 0.027 | yes |
+| `v3b[splade-pp]/bm25s_linear` | `v0` | vs V0 | 112 | 0.0338 | 0.0086 | +0.0252 | [+0.0127, +0.0401] | <0.001 | 0.027 | yes |
+| `v3b[splade-pp]/learned_sparse` | `v0` | vs V0 | 112 | 0.1392 | 0.0086 | +0.1306 | [+0.1057, +0.1579] | <0.001 | 0.027 | yes |
+| `v3b[splade-pp]/rrf` | `v0` | vs V0 | 112 | 0.1276 | 0.0086 | +0.1190 | [+0.0949, +0.1459] | <0.001 | 0.027 | yes |
+| `v3b[splade-pp]/linear` | `v0` | vs V0 | 112 | 0.0495 | 0.0086 | +0.0409 | [+0.0260, +0.0577] | <0.001 | 0.027 | yes |
+| `v3b[minicoil-v1]/dense` | `v0` | vs V0 | 112 | 0.0313 | 0.0086 | +0.0227 | [+0.0108, +0.0368] | <0.001 | 0.040 | yes |
 | `v3b[minicoil-v1]/bm25s` | `v0` | vs V0 | 112 | 0.0209 | 0.0086 | +0.0123 | [+0.0010, +0.0238] | 0.038 | 1.000 | yes |
-| `v3b[minicoil-v1]/bm25s_rrf` | `v0` | vs V0 | 112 | 0.0344 | 0.0086 | +0.0257 | [+0.0139, +0.0392] | <0.001 | 0.026 | yes |
-| `v3b[minicoil-v1]/bm25s_linear` | `v0` | vs V0 | 112 | 0.0338 | 0.0086 | +0.0252 | [+0.0127, +0.0401] | <0.001 | 0.026 | yes |
-| `v3b[minicoil-v1]/learned_sparse` | `v0` | vs V0 | 112 | 0.1399 | 0.0086 | +0.1312 | [+0.1046, +0.1576] | <0.001 | 0.026 | yes |
-| `v3b[minicoil-v1]/rrf` | `v0` | vs V0 | 112 | 0.1112 | 0.0086 | +0.1026 | [+0.0812, +0.1256] | <0.001 | 0.026 | yes |
-| `v3b[minicoil-v1]/linear` | `v0` | vs V0 | 112 | 0.0480 | 0.0086 | +0.0394 | [+0.0254, +0.0555] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4]/2048d_float32` | `v0` | vs V0 | 112 | 0.0292 | 0.0086 | +0.0205 | [+0.0079, +0.0362] | 0.002 | 0.083 | yes |
-| `v3c[voyage-context-4]/2048d_int8_raw` | `v0` | vs V0 | 112 | 0.0301 | 0.0086 | +0.0215 | [+0.0084, +0.0375] | 0.001 | 0.074 | yes |
-| `v3c[voyage-context-4]/2048d_int8_rescore` | `v0` | vs V0 | 112 | 0.0292 | 0.0086 | +0.0205 | [+0.0079, +0.0362] | 0.002 | 0.083 | yes |
-| `v3c[voyage-context-4]/2048d_binary_raw` | `v0` | vs V0 | 112 | 0.0242 | 0.0086 | +0.0155 | [+0.0040, +0.0294] | 0.012 | 0.496 | yes |
-| `v3c[voyage-context-4]/2048d_binary_rescore` | `v0` | vs V0 | 112 | 0.0297 | 0.0086 | +0.0211 | [+0.0081, +0.0372] | 0.002 | 0.090 | yes |
-| `v3c[voyage-context-4]/1024d_float32~v3c_reasoning-official` | `v0` | vs V0 | 112 | 0.0299 | 0.0086 | +0.0213 | [+0.0104, +0.0337] | <0.001 | 0.032 | yes |
-| `v3c[voyage-context-4]/1024d_int8_raw~v3c_reasoning-official` | `v0` | vs V0 | 112 | 0.0332 | 0.0086 | +0.0245 | [+0.0118, +0.0395] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4]/1024d_int8_rescore~v3c_reasoning-official` | `v0` | vs V0 | 112 | 0.0299 | 0.0086 | +0.0213 | [+0.0104, +0.0337] | <0.001 | 0.032 | yes |
-| `v3c[voyage-context-4]/1024d_binary_raw~v3c_reasoning-official` | `v0` | vs V0 | 112 | 0.0259 | 0.0086 | +0.0172 | [+0.0059, +0.0304] | 0.003 | 0.144 | yes |
-| `v3c[voyage-context-4]/1024d_binary_rescore~v3c_reasoning-official` | `v0` | vs V0 | 112 | 0.0306 | 0.0086 | +0.0220 | [+0.0107, +0.0347] | <0.001 | 0.026 | yes |
+| `v3b[minicoil-v1]/bm25s_rrf` | `v0` | vs V0 | 112 | 0.0344 | 0.0086 | +0.0257 | [+0.0139, +0.0392] | <0.001 | 0.027 | yes |
+| `v3b[minicoil-v1]/bm25s_linear` | `v0` | vs V0 | 112 | 0.0338 | 0.0086 | +0.0252 | [+0.0127, +0.0401] | <0.001 | 0.027 | yes |
+| `v3b[minicoil-v1]/learned_sparse` | `v0` | vs V0 | 112 | 0.1399 | 0.0086 | +0.1312 | [+0.1046, +0.1576] | <0.001 | 0.027 | yes |
+| `v3b[minicoil-v1]/rrf` | `v0` | vs V0 | 112 | 0.1112 | 0.0086 | +0.1026 | [+0.0812, +0.1256] | <0.001 | 0.027 | yes |
+| `v3b[minicoil-v1]/linear` | `v0` | vs V0 | 112 | 0.0480 | 0.0086 | +0.0394 | [+0.0254, +0.0555] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4]/2048d_float32` | `v0` | vs V0 | 112 | 0.0292 | 0.0086 | +0.0205 | [+0.0079, +0.0362] | 0.002 | 0.088 | yes |
+| `v3c[voyage-context-4]/2048d_int8_raw` | `v0` | vs V0 | 112 | 0.0301 | 0.0086 | +0.0215 | [+0.0084, +0.0375] | 0.001 | 0.078 | yes |
+| `v3c[voyage-context-4]/2048d_int8_rescore` | `v0` | vs V0 | 112 | 0.0292 | 0.0086 | +0.0205 | [+0.0079, +0.0362] | 0.002 | 0.088 | yes |
+| `v3c[voyage-context-4]/2048d_binary_raw` | `v0` | vs V0 | 112 | 0.0242 | 0.0086 | +0.0155 | [+0.0040, +0.0294] | 0.012 | 0.519 | yes |
+| `v3c[voyage-context-4]/2048d_binary_rescore` | `v0` | vs V0 | 112 | 0.0297 | 0.0086 | +0.0211 | [+0.0081, +0.0372] | 0.002 | 0.095 | yes |
+| `v3c[voyage-context-4]/1024d_float32~v3c_reasoning-official` | `v0` | vs V0 | 112 | 0.0299 | 0.0086 | +0.0213 | [+0.0104, +0.0337] | <0.001 | 0.034 | yes |
+| `v3c[voyage-context-4]/1024d_int8_raw~v3c_reasoning-official` | `v0` | vs V0 | 112 | 0.0332 | 0.0086 | +0.0245 | [+0.0118, +0.0395] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4]/1024d_int8_rescore~v3c_reasoning-official` | `v0` | vs V0 | 112 | 0.0299 | 0.0086 | +0.0213 | [+0.0104, +0.0337] | <0.001 | 0.034 | yes |
+| `v3c[voyage-context-4]/1024d_binary_raw~v3c_reasoning-official` | `v0` | vs V0 | 112 | 0.0259 | 0.0086 | +0.0172 | [+0.0059, +0.0304] | 0.003 | 0.150 | yes |
+| `v3c[voyage-context-4]/1024d_binary_rescore~v3c_reasoning-official` | `v0` | vs V0 | 112 | 0.0306 | 0.0086 | +0.0220 | [+0.0107, +0.0347] | <0.001 | 0.027 | yes |
 | `v3c[voyage-context-4]/512d_float32~v3c_reasoning-official` | `v0` | vs V0 | 112 | 0.0130 | 0.0086 | +0.0043 | [-0.0020, +0.0115] | 0.207 | 1.000 | no |
 | `v3c[voyage-context-4]/512d_int8_raw~v3c_reasoning-official` | `v0` | vs V0 | 112 | 0.0126 | 0.0086 | +0.0039 | [-0.0026, +0.0115] | 0.278 | 1.000 | no |
 | `v3c[voyage-context-4]/512d_int8_rescore~v3c_reasoning-official` | `v0` | vs V0 | 112 | 0.0130 | 0.0086 | +0.0043 | [-0.0020, +0.0115] | 0.207 | 1.000 | no |
@@ -218,31 +222,31 @@ Best pipeline chosen on dev (`v5/gated~gpt-6-luna-escalation`) vs the dev-fitted
 | `v3c[voyage-context-4]/256d_int8_rescore~v3c_reasoning-official` | `v0` | vs V0 | 112 | 0.0118 | 0.0086 | +0.0032 | [-0.0042, +0.0116] | 0.463 | 1.000 | no |
 | `v3c[voyage-context-4]/256d_binary_raw~v3c_reasoning-official` | `v0` | vs V0 | 112 | 0.0064 | 0.0086 | -0.0022 | [-0.0113, +0.0067] | 0.655 | 1.000 | no |
 | `v3c[voyage-context-4]/256d_binary_rescore~v3c_reasoning-official` | `v0` | vs V0 | 112 | 0.0101 | 0.0086 | +0.0015 | [-0.0037, +0.0070] | 0.595 | 1.000 | no |
-| `v3c[voyage-context-4+minicoil-v1]/2048d_float32` | `v0` | vs V0 | 112 | 0.1021 | 0.0086 | +0.0935 | [+0.0724, +0.1160] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/2048d_int8_raw` | `v0` | vs V0 | 112 | 0.1028 | 0.0086 | +0.0942 | [+0.0727, +0.1169] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/2048d_int8_rescore` | `v0` | vs V0 | 112 | 0.1021 | 0.0086 | +0.0935 | [+0.0724, +0.1160] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/2048d_binary_raw` | `v0` | vs V0 | 112 | 0.0993 | 0.0086 | +0.0906 | [+0.0702, +0.1122] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/2048d_binary_rescore` | `v0` | vs V0 | 112 | 0.1037 | 0.0086 | +0.0951 | [+0.0729, +0.1187] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_float32~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.1094 | 0.0086 | +0.1008 | [+0.0796, +0.1236] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_int8_raw~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.1087 | 0.0086 | +0.1000 | [+0.0786, +0.1234] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_int8_rescore~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.1094 | 0.0086 | +0.1008 | [+0.0796, +0.1236] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_binary_raw~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0996 | 0.0086 | +0.0910 | [+0.0704, +0.1131] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_binary_rescore~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.1099 | 0.0086 | +0.1013 | [+0.0804, +0.1235] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_float32~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0922 | 0.0086 | +0.0836 | [+0.0642, +0.1037] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_int8_raw~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0913 | 0.0086 | +0.0827 | [+0.0636, +0.1027] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_int8_rescore~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0922 | 0.0086 | +0.0836 | [+0.0642, +0.1037] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_binary_raw~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0939 | 0.0086 | +0.0853 | [+0.0657, +0.1054] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_binary_rescore~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0906 | 0.0086 | +0.0820 | [+0.0637, +0.1006] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_float32~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0949 | 0.0086 | +0.0863 | [+0.0665, +0.1072] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_int8_raw~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0937 | 0.0086 | +0.0851 | [+0.0654, +0.1057] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_int8_rescore~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0949 | 0.0086 | +0.0863 | [+0.0665, +0.1072] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_binary_raw~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0976 | 0.0086 | +0.0890 | [+0.0668, +0.1112] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_binary_rescore~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0935 | 0.0086 | +0.0849 | [+0.0638, +0.1065] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4]/1024d_float32~voyage-context-4` | `v0` | vs V0 | 112 | 0.0313 | 0.0086 | +0.0227 | [+0.0108, +0.0368] | <0.001 | 0.037 | yes |
-| `v3c[voyage-context-4]/1024d_int8_raw~voyage-context-4` | `v0` | vs V0 | 112 | 0.0332 | 0.0086 | +0.0246 | [+0.0123, +0.0389] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4]/1024d_int8_rescore~voyage-context-4` | `v0` | vs V0 | 112 | 0.0313 | 0.0086 | +0.0227 | [+0.0108, +0.0368] | <0.001 | 0.037 | yes |
-| `v3c[voyage-context-4]/1024d_binary_raw~voyage-context-4` | `v0` | vs V0 | 112 | 0.0291 | 0.0086 | +0.0205 | [+0.0082, +0.0344] | <0.001 | 0.038 | yes |
-| `v3c[voyage-context-4]/1024d_binary_rescore~voyage-context-4` | `v0` | vs V0 | 112 | 0.0302 | 0.0086 | +0.0216 | [+0.0104, +0.0345] | <0.001 | 0.026 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/2048d_float32` | `v0` | vs V0 | 112 | 0.1021 | 0.0086 | +0.0935 | [+0.0724, +0.1160] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/2048d_int8_raw` | `v0` | vs V0 | 112 | 0.1028 | 0.0086 | +0.0942 | [+0.0727, +0.1169] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/2048d_int8_rescore` | `v0` | vs V0 | 112 | 0.1021 | 0.0086 | +0.0935 | [+0.0724, +0.1160] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/2048d_binary_raw` | `v0` | vs V0 | 112 | 0.0993 | 0.0086 | +0.0906 | [+0.0702, +0.1122] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/2048d_binary_rescore` | `v0` | vs V0 | 112 | 0.1037 | 0.0086 | +0.0951 | [+0.0729, +0.1187] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_float32~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.1094 | 0.0086 | +0.1008 | [+0.0796, +0.1236] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_int8_raw~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.1087 | 0.0086 | +0.1000 | [+0.0786, +0.1234] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_int8_rescore~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.1094 | 0.0086 | +0.1008 | [+0.0796, +0.1236] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_binary_raw~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0996 | 0.0086 | +0.0910 | [+0.0704, +0.1131] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_binary_rescore~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.1099 | 0.0086 | +0.1013 | [+0.0804, +0.1235] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_float32~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0922 | 0.0086 | +0.0836 | [+0.0642, +0.1037] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_int8_raw~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0913 | 0.0086 | +0.0827 | [+0.0636, +0.1027] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_int8_rescore~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0922 | 0.0086 | +0.0836 | [+0.0642, +0.1037] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_binary_raw~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0939 | 0.0086 | +0.0853 | [+0.0657, +0.1054] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_binary_rescore~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0906 | 0.0086 | +0.0820 | [+0.0637, +0.1006] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_float32~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0949 | 0.0086 | +0.0863 | [+0.0665, +0.1072] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_int8_raw~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0937 | 0.0086 | +0.0851 | [+0.0654, +0.1057] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_int8_rescore~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0949 | 0.0086 | +0.0863 | [+0.0665, +0.1072] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_binary_raw~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0976 | 0.0086 | +0.0890 | [+0.0668, +0.1112] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_binary_rescore~hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0935 | 0.0086 | +0.0849 | [+0.0638, +0.1065] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4]/1024d_float32~voyage-context-4` | `v0` | vs V0 | 112 | 0.0313 | 0.0086 | +0.0227 | [+0.0108, +0.0368] | <0.001 | 0.040 | yes |
+| `v3c[voyage-context-4]/1024d_int8_raw~voyage-context-4` | `v0` | vs V0 | 112 | 0.0332 | 0.0086 | +0.0246 | [+0.0123, +0.0389] | <0.001 | 0.028 | yes |
+| `v3c[voyage-context-4]/1024d_int8_rescore~voyage-context-4` | `v0` | vs V0 | 112 | 0.0313 | 0.0086 | +0.0227 | [+0.0108, +0.0368] | <0.001 | 0.040 | yes |
+| `v3c[voyage-context-4]/1024d_binary_raw~voyage-context-4` | `v0` | vs V0 | 112 | 0.0291 | 0.0086 | +0.0205 | [+0.0082, +0.0344] | <0.001 | 0.041 | yes |
+| `v3c[voyage-context-4]/1024d_binary_rescore~voyage-context-4` | `v0` | vs V0 | 112 | 0.0302 | 0.0086 | +0.0216 | [+0.0104, +0.0345] | <0.001 | 0.027 | yes |
 | `v3c[voyage-context-4]/512d_float32~voyage-context-4` | `v0` | vs V0 | 112 | 0.0120 | 0.0086 | +0.0033 | [-0.0029, +0.0101] | 0.314 | 1.000 | no |
 | `v3c[voyage-context-4]/512d_int8_raw~voyage-context-4` | `v0` | vs V0 | 112 | 0.0118 | 0.0086 | +0.0032 | [-0.0031, +0.0102] | 0.342 | 1.000 | no |
 | `v3c[voyage-context-4]/512d_int8_rescore~voyage-context-4` | `v0` | vs V0 | 112 | 0.0120 | 0.0086 | +0.0033 | [-0.0029, +0.0101] | 0.314 | 1.000 | no |
@@ -253,182 +257,192 @@ Best pipeline chosen on dev (`v5/gated~gpt-6-luna-escalation`) vs the dev-fitted
 | `v3c[voyage-context-4]/256d_int8_rescore~voyage-context-4` | `v0` | vs V0 | 112 | 0.0137 | 0.0086 | +0.0051 | [-0.0029, +0.0143] | 0.263 | 1.000 | no |
 | `v3c[voyage-context-4]/256d_binary_raw~voyage-context-4` | `v0` | vs V0 | 112 | 0.0047 | 0.0086 | -0.0039 | [-0.0123, +0.0036] | 0.364 | 1.000 | no |
 | `v3c[voyage-context-4]/256d_binary_rescore~voyage-context-4` | `v0` | vs V0 | 112 | 0.0086 | 0.0086 | -0.0001 | [-0.0060, +0.0060] | 0.983 | 1.000 | no |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_float32~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.1112 | 0.0086 | +0.1026 | [+0.0812, +0.1256] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_int8_raw~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.1126 | 0.0086 | +0.1040 | [+0.0822, +0.1274] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_int8_rescore~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.1112 | 0.0086 | +0.1026 | [+0.0812, +0.1256] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_binary_raw~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0989 | 0.0086 | +0.0903 | [+0.0699, +0.1124] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_binary_rescore~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.1143 | 0.0086 | +0.1057 | [+0.0843, +0.1287] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_float32~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0926 | 0.0086 | +0.0840 | [+0.0640, +0.1048] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_int8_raw~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0911 | 0.0086 | +0.0824 | [+0.0635, +0.1020] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_int8_rescore~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0926 | 0.0086 | +0.0840 | [+0.0640, +0.1048] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_binary_raw~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0912 | 0.0086 | +0.0825 | [+0.0634, +0.1020] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_binary_rescore~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0927 | 0.0086 | +0.0841 | [+0.0636, +0.1054] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_float32~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0965 | 0.0086 | +0.0879 | [+0.0673, +0.1094] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_int8_raw~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0961 | 0.0086 | +0.0875 | [+0.0672, +0.1085] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_int8_rescore~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0965 | 0.0086 | +0.0879 | [+0.0673, +0.1094] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_binary_raw~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0995 | 0.0086 | +0.0909 | [+0.0685, +0.1138] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_binary_rescore~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0960 | 0.0086 | +0.0873 | [+0.0669, +0.1087] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp]/hybrid_baseline~v4a_reasoning-official` | `v0` | vs V0 | 112 | 0.1390 | 0.0086 | +0.1304 | [+0.1045, +0.1578] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp]/rerank@20` | `v0` | vs V0 | 112 | 0.2368 | 0.0086 | +0.2282 | [+0.1999, +0.2570] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp]/rerank@50` | `v0` | vs V0 | 112 | 0.2795 | 0.0086 | +0.2709 | [+0.2407, +0.3014] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp]/rerank@100` | `v0` | vs V0 | 112 | 0.2970 | 0.0086 | +0.2884 | [+0.2625, +0.3143] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp]/hybrid_baseline~depths200_400` | `v0` | vs V0 | 112 | 0.1388 | 0.0086 | +0.1302 | [+0.1023, +0.1608] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp]/rerank@200` | `v0` | vs V0 | 112 | 0.3307 | 0.0086 | +0.3221 | [+0.2969, +0.3466] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp]/rerank@400` | `v0` | vs V0 | 112 | 0.3363 | 0.0086 | +0.3277 | [+0.3010, +0.3544] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3-lite over splade-pp]/hybrid_baseline` | `v0` | vs V0 | 112 | 0.1390 | 0.0086 | +0.1304 | [+0.1045, +0.1578] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3-lite over splade-pp]/rerank@20` | `v0` | vs V0 | 112 | 0.2344 | 0.0086 | +0.2258 | [+0.1963, +0.2567] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3-lite over splade-pp]/rerank@50` | `v0` | vs V0 | 112 | 0.2619 | 0.0086 | +0.2532 | [+0.2238, +0.2838] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3-lite over splade-pp]/rerank@100` | `v0` | vs V0 | 112 | 0.2804 | 0.0086 | +0.2718 | [+0.2470, +0.2978] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over bm25s]/hybrid_baseline` | `v0` | vs V0 | 112 | 0.0468 | 0.0086 | +0.0382 | [+0.0218, +0.0565] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over bm25s]/rerank@20` | `v0` | vs V0 | 112 | 0.0872 | 0.0086 | +0.0786 | [+0.0558, +0.1032] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over bm25s]/rerank@50` | `v0` | vs V0 | 112 | 0.1171 | 0.0086 | +0.1084 | [+0.0812, +0.1378] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over bm25s]/rerank@100` | `v0` | vs V0 | 112 | 0.1519 | 0.0086 | +0.1433 | [+0.1130, +0.1765] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over minicoil-v1]/hybrid_baseline` | `v0` | vs V0 | 112 | 0.1128 | 0.0086 | +0.1042 | [+0.0809, +0.1295] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over minicoil-v1]/rerank@20` | `v0` | vs V0 | 112 | 0.1755 | 0.0086 | +0.1669 | [+0.1387, +0.1973] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over minicoil-v1]/rerank@50` | `v0` | vs V0 | 112 | 0.2100 | 0.0086 | +0.2014 | [+0.1681, +0.2360] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over minicoil-v1]/rerank@100` | `v0` | vs V0 | 112 | 0.2377 | 0.0086 | +0.2291 | [+0.1979, +0.2612] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp, dense-v0]/hybrid_baseline` | `v0` | vs V0 | 112 | 0.1008 | 0.0086 | +0.0922 | [+0.0734, +0.1119] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp, dense-v0]/rerank@20` | `v0` | vs V0 | 112 | 0.1901 | 0.0086 | +0.1815 | [+0.1561, +0.2072] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp, dense-v0]/rerank@50` | `v0` | vs V0 | 112 | 0.2167 | 0.0086 | +0.2081 | [+0.1819, +0.2349] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp, dense-v0]/rerank@100` | `v0` | vs V0 | 112 | 0.2461 | 0.0086 | +0.2375 | [+0.2148, +0.2600] | <0.001 | 0.026 | yes |
-| `v4b[gpt-5.2 over splade-pp]/hybrid_baseline` | `v0` | vs V0 | 112 | 0.1390 | 0.0086 | +0.1304 | [+0.1045, +0.1578] | <0.001 | 0.026 | yes |
-| `v4b[gpt-5.2 over splade-pp]/rerank@20` | `v0` | vs V0 | 112 | 0.1960 | 0.0086 | +0.1874 | [+0.1589, +0.2172] | <0.001 | 0.026 | yes |
-| `v4b[gpt-5.2 over splade-pp]/rerank@50` | `v0` | vs V0 | 112 | 0.2241 | 0.0086 | +0.2154 | [+0.1808, +0.2516] | <0.001 | 0.026 | yes |
-| `v4b[gpt-6-luna over splade-pp]/hybrid_baseline` | `v0` | vs V0 | 112 | 0.1390 | 0.0086 | +0.1304 | [+0.1045, +0.1578] | <0.001 | 0.026 | yes |
-| `v4b[gpt-6-luna over splade-pp]/rerank@20` | `v0` | vs V0 | 112 | 0.1862 | 0.0086 | +0.1775 | [+0.1493, +0.2070] | <0.001 | 0.026 | yes |
-| `v4b[gpt-6-luna over splade-pp]/rerank@50` | `v0` | vs V0 | 112 | 0.2168 | 0.0086 | +0.2081 | [+0.1754, +0.2422] | <0.001 | 0.026 | yes |
-| `v5/hybrid_baseline~v5_reasoning-official` | `v0` | vs V0 | 112 | 0.1390 | 0.0086 | +0.1304 | [+0.1045, +0.1578] | <0.001 | 0.026 | yes |
-| `v5/rerank@50~v5_reasoning-official` | `v0` | vs V0 | 112 | 0.2795 | 0.0086 | +0.2709 | [+0.2407, +0.3014] | <0.001 | 0.026 | yes |
-| `v5/rerank@100~v5_reasoning-official` | `v0` | vs V0 | 112 | 0.2970 | 0.0086 | +0.2884 | [+0.2625, +0.3143] | <0.001 | 0.026 | yes |
-| `v5/rerank@150~v5_reasoning-official` | `v0` | vs V0 | 112 | 0.3155 | 0.0086 | +0.3068 | [+0.2829, +0.3318] | <0.001 | 0.026 | yes |
-| `v5/escalate-all~v5_reasoning-official` | `v0` | vs V0 | 112 | 0.3397 | 0.0086 | +0.3311 | [+0.2996, +0.3627] | <0.001 | 0.026 | yes |
-| `v5/gated~v5_reasoning-official` | `v0` | vs V0 | 112 | 0.3424 | 0.0086 | +0.3338 | [+0.3026, +0.3649] | <0.001 | 0.026 | yes |
-| `v5/hybrid_baseline~gpt-6-luna-escalation` | `v0` | vs V0 | 112 | 0.1390 | 0.0086 | +0.1304 | [+0.1045, +0.1578] | <0.001 | 0.026 | yes |
-| `v5/rerank@50~gpt-6-luna-escalation` | `v0` | vs V0 | 112 | 0.2795 | 0.0086 | +0.2709 | [+0.2407, +0.3014] | <0.001 | 0.026 | yes |
-| `v5/rerank@100~gpt-6-luna-escalation` | `v0` | vs V0 | 112 | 0.2970 | 0.0086 | +0.2884 | [+0.2625, +0.3143] | <0.001 | 0.026 | yes |
-| `v5/rerank@150~gpt-6-luna-escalation` | `v0` | vs V0 | 112 | 0.3155 | 0.0086 | +0.3068 | [+0.2829, +0.3318] | <0.001 | 0.026 | yes |
-| `v5/escalate-all~gpt-6-luna-escalation` | `v0` | vs V0 | 112 | 0.3461 | 0.0086 | +0.3374 | [+0.3055, +0.3687] | <0.001 | 0.026 | yes |
-| `v5/gated~gpt-6-luna-escalation` | `v0` | vs V0 | 112 | 0.3485 | 0.0086 | +0.3398 | [+0.3078, +0.3710] | <0.001 | 0.026 | yes |
-| `v2` | `v1` | V2 vs V1 | 112 | 0.0313 | 0.0139 | +0.0175 | [+0.0059, +0.0304] | 0.004 | 0.169 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_float32~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.1112 | 0.0086 | +0.1026 | [+0.0812, +0.1256] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_int8_raw~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.1126 | 0.0086 | +0.1040 | [+0.0822, +0.1274] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_int8_rescore~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.1112 | 0.0086 | +0.1026 | [+0.0812, +0.1256] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_binary_raw~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0989 | 0.0086 | +0.0903 | [+0.0699, +0.1124] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_binary_rescore~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.1143 | 0.0086 | +0.1057 | [+0.0843, +0.1287] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_float32~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0926 | 0.0086 | +0.0840 | [+0.0640, +0.1048] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_int8_raw~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0911 | 0.0086 | +0.0824 | [+0.0635, +0.1020] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_int8_rescore~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0926 | 0.0086 | +0.0840 | [+0.0640, +0.1048] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_binary_raw~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0912 | 0.0086 | +0.0825 | [+0.0634, +0.1020] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_binary_rescore~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0927 | 0.0086 | +0.0841 | [+0.0636, +0.1054] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_float32~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0965 | 0.0086 | +0.0879 | [+0.0673, +0.1094] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_int8_raw~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0961 | 0.0086 | +0.0875 | [+0.0672, +0.1085] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_int8_rescore~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0965 | 0.0086 | +0.0879 | [+0.0673, +0.1094] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_binary_raw~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0995 | 0.0086 | +0.0909 | [+0.0685, +0.1138] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_binary_rescore~voyage-context-4_hybrid_minicoil-v1` | `v0` | vs V0 | 112 | 0.0960 | 0.0086 | +0.0873 | [+0.0669, +0.1087] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp]/hybrid_baseline~v4a_reasoning-official` | `v0` | vs V0 | 112 | 0.1390 | 0.0086 | +0.1304 | [+0.1045, +0.1578] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp]/rerank@20` | `v0` | vs V0 | 112 | 0.2368 | 0.0086 | +0.2282 | [+0.1999, +0.2570] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp]/rerank@50` | `v0` | vs V0 | 112 | 0.2795 | 0.0086 | +0.2709 | [+0.2407, +0.3014] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp]/rerank@100` | `v0` | vs V0 | 112 | 0.2970 | 0.0086 | +0.2884 | [+0.2625, +0.3143] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp]/hybrid_baseline~depths200_400` | `v0` | vs V0 | 112 | 0.1388 | 0.0086 | +0.1302 | [+0.1023, +0.1608] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp]/rerank@200` | `v0` | vs V0 | 112 | 0.3307 | 0.0086 | +0.3221 | [+0.2969, +0.3466] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp]/rerank@400` | `v0` | vs V0 | 112 | 0.3363 | 0.0086 | +0.3277 | [+0.3010, +0.3544] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3-lite over splade-pp]/hybrid_baseline` | `v0` | vs V0 | 112 | 0.1390 | 0.0086 | +0.1304 | [+0.1045, +0.1578] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3-lite over splade-pp]/rerank@20` | `v0` | vs V0 | 112 | 0.2344 | 0.0086 | +0.2258 | [+0.1963, +0.2567] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3-lite over splade-pp]/rerank@50` | `v0` | vs V0 | 112 | 0.2619 | 0.0086 | +0.2532 | [+0.2238, +0.2838] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3-lite over splade-pp]/rerank@100` | `v0` | vs V0 | 112 | 0.2804 | 0.0086 | +0.2718 | [+0.2470, +0.2978] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over bm25s]/hybrid_baseline` | `v0` | vs V0 | 112 | 0.0468 | 0.0086 | +0.0382 | [+0.0218, +0.0565] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over bm25s]/rerank@20` | `v0` | vs V0 | 112 | 0.0872 | 0.0086 | +0.0786 | [+0.0558, +0.1032] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over bm25s]/rerank@50` | `v0` | vs V0 | 112 | 0.1171 | 0.0086 | +0.1084 | [+0.0812, +0.1378] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over bm25s]/rerank@100` | `v0` | vs V0 | 112 | 0.1519 | 0.0086 | +0.1433 | [+0.1130, +0.1765] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over minicoil-v1]/hybrid_baseline` | `v0` | vs V0 | 112 | 0.1128 | 0.0086 | +0.1042 | [+0.0809, +0.1295] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over minicoil-v1]/rerank@20` | `v0` | vs V0 | 112 | 0.1755 | 0.0086 | +0.1669 | [+0.1387, +0.1973] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over minicoil-v1]/rerank@50` | `v0` | vs V0 | 112 | 0.2100 | 0.0086 | +0.2014 | [+0.1681, +0.2360] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over minicoil-v1]/rerank@100` | `v0` | vs V0 | 112 | 0.2377 | 0.0086 | +0.2291 | [+0.1979, +0.2612] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp, dense-v0]/hybrid_baseline` | `v0` | vs V0 | 112 | 0.1008 | 0.0086 | +0.0922 | [+0.0734, +0.1119] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp, dense-v0]/rerank@20` | `v0` | vs V0 | 112 | 0.1901 | 0.0086 | +0.1815 | [+0.1561, +0.2072] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp, dense-v0]/rerank@50` | `v0` | vs V0 | 112 | 0.2167 | 0.0086 | +0.2081 | [+0.1819, +0.2349] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp, dense-v0]/rerank@100` | `v0` | vs V0 | 112 | 0.2461 | 0.0086 | +0.2375 | [+0.2148, +0.2600] | <0.001 | 0.027 | yes |
+| `v4b[gpt-5.2 over splade-pp]/hybrid_baseline` | `v0` | vs V0 | 112 | 0.1390 | 0.0086 | +0.1304 | [+0.1045, +0.1578] | <0.001 | 0.027 | yes |
+| `v4b[gpt-5.2 over splade-pp]/rerank@20` | `v0` | vs V0 | 112 | 0.1960 | 0.0086 | +0.1874 | [+0.1589, +0.2172] | <0.001 | 0.027 | yes |
+| `v4b[gpt-5.2 over splade-pp]/rerank@50` | `v0` | vs V0 | 112 | 0.2241 | 0.0086 | +0.2154 | [+0.1808, +0.2516] | <0.001 | 0.027 | yes |
+| `v4b[gpt-6-luna over splade-pp]/hybrid_baseline` | `v0` | vs V0 | 112 | 0.1390 | 0.0086 | +0.1304 | [+0.1045, +0.1578] | <0.001 | 0.027 | yes |
+| `v4b[gpt-6-luna over splade-pp]/rerank@20` | `v0` | vs V0 | 112 | 0.1862 | 0.0086 | +0.1775 | [+0.1493, +0.2070] | <0.001 | 0.027 | yes |
+| `v4b[gpt-6-luna over splade-pp]/rerank@50` | `v0` | vs V0 | 112 | 0.2168 | 0.0086 | +0.2081 | [+0.1754, +0.2422] | <0.001 | 0.027 | yes |
+| `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/hybrid_baseline` | `v0` | vs V0 | 112 | 0.1390 | 0.0086 | +0.1304 | [+0.1045, +0.1578] | <0.001 | 0.027 | yes |
+| `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/rerank@20` | `v0` | vs V0 | 112 | 0.1287 | 0.0086 | +0.1201 | [+0.1015, +0.1394] | <0.001 | 0.027 | yes |
+| `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/rerank@50` | `v0` | vs V0 | 112 | 0.0928 | 0.0086 | +0.0842 | [+0.0661, +0.1035] | <0.001 | 0.027 | yes |
+| `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/rerank@100` | `v0` | vs V0 | 112 | 0.0604 | 0.0086 | +0.0517 | [+0.0364, +0.0682] | <0.001 | 0.027 | yes |
+| `v5/hybrid_baseline~v5_reasoning-official` | `v0` | vs V0 | 112 | 0.1390 | 0.0086 | +0.1304 | [+0.1045, +0.1578] | <0.001 | 0.027 | yes |
+| `v5/rerank@50~v5_reasoning-official` | `v0` | vs V0 | 112 | 0.2795 | 0.0086 | +0.2709 | [+0.2407, +0.3014] | <0.001 | 0.027 | yes |
+| `v5/rerank@100~v5_reasoning-official` | `v0` | vs V0 | 112 | 0.2970 | 0.0086 | +0.2884 | [+0.2625, +0.3143] | <0.001 | 0.027 | yes |
+| `v5/rerank@150~v5_reasoning-official` | `v0` | vs V0 | 112 | 0.3155 | 0.0086 | +0.3068 | [+0.2829, +0.3318] | <0.001 | 0.027 | yes |
+| `v5/escalate-all~v5_reasoning-official` | `v0` | vs V0 | 112 | 0.3397 | 0.0086 | +0.3311 | [+0.2996, +0.3627] | <0.001 | 0.027 | yes |
+| `v5/gated~v5_reasoning-official` | `v0` | vs V0 | 112 | 0.3424 | 0.0086 | +0.3338 | [+0.3026, +0.3649] | <0.001 | 0.027 | yes |
+| `v5/hybrid_baseline~gpt-6-luna-escalation` | `v0` | vs V0 | 112 | 0.1390 | 0.0086 | +0.1304 | [+0.1045, +0.1578] | <0.001 | 0.027 | yes |
+| `v5/rerank@50~gpt-6-luna-escalation` | `v0` | vs V0 | 112 | 0.2795 | 0.0086 | +0.2709 | [+0.2407, +0.3014] | <0.001 | 0.027 | yes |
+| `v5/rerank@100~gpt-6-luna-escalation` | `v0` | vs V0 | 112 | 0.2970 | 0.0086 | +0.2884 | [+0.2625, +0.3143] | <0.001 | 0.027 | yes |
+| `v5/rerank@150~gpt-6-luna-escalation` | `v0` | vs V0 | 112 | 0.3155 | 0.0086 | +0.3068 | [+0.2829, +0.3318] | <0.001 | 0.027 | yes |
+| `v5/escalate-all~gpt-6-luna-escalation` | `v0` | vs V0 | 112 | 0.3461 | 0.0086 | +0.3374 | [+0.3055, +0.3687] | <0.001 | 0.027 | yes |
+| `v5/gated~gpt-6-luna-escalation` | `v0` | vs V0 | 112 | 0.3485 | 0.0086 | +0.3398 | [+0.3078, +0.3710] | <0.001 | 0.027 | yes |
+| `v2` | `v1` | V2 vs V1 | 112 | 0.0313 | 0.0139 | +0.0175 | [+0.0059, +0.0304] | 0.004 | 0.176 | yes |
 | `v3a/rrf~v3a_reasoning-official` | `v3a/dense~v3a_reasoning-official` | hybrid vs dense-only | 112 | 0.0344 | 0.0313 | +0.0030 | [-0.0105, +0.0169] | 0.670 | 1.000 | no |
 | `v3a/linear~v3a_reasoning-official` | `v3a/dense~v3a_reasoning-official` | hybrid vs dense-only | 112 | 0.0338 | 0.0313 | +0.0025 | [-0.0016, +0.0072] | 0.289 | 1.000 | no |
-| `v3a/rrf~bm25-bright-params` | `v3a/dense~bm25-bright-params` | hybrid vs dense-only | 112 | 0.1083 | 0.0313 | +0.0770 | [+0.0570, +0.0976] | <0.001 | 0.026 | yes |
-| `v3a/linear~bm25-bright-params` | `v3a/dense~bm25-bright-params` | hybrid vs dense-only | 112 | 0.0398 | 0.0313 | +0.0084 | [+0.0025, +0.0155] | 0.006 | 0.286 | yes |
-| `v3a[dense-v0]/rrf` | `v3a[dense-v0]/dense` | hybrid vs dense-only | 112 | 0.0198 | 0.0086 | +0.0112 | [+0.0020, +0.0204] | 0.016 | 0.668 | yes |
+| `v3a/rrf~bm25-bright-params` | `v3a/dense~bm25-bright-params` | hybrid vs dense-only | 112 | 0.1083 | 0.0313 | +0.0770 | [+0.0570, +0.0976] | <0.001 | 0.027 | yes |
+| `v3a/linear~bm25-bright-params` | `v3a/dense~bm25-bright-params` | hybrid vs dense-only | 112 | 0.0398 | 0.0313 | +0.0084 | [+0.0025, +0.0155] | 0.006 | 0.299 | yes |
+| `v3a[dense-v0]/rrf` | `v3a[dense-v0]/dense` | hybrid vs dense-only | 112 | 0.0198 | 0.0086 | +0.0112 | [+0.0020, +0.0204] | 0.016 | 0.701 | yes |
 | `v3a[dense-v0]/linear` | `v3a[dense-v0]/dense` | hybrid vs dense-only | 112 | 0.0089 | 0.0086 | +0.0002 | [-0.0030, +0.0033] | 0.929 | 1.000 | no |
 | `v3b[splade-pp]/bm25s_rrf` | `v3b[splade-pp]/dense` | hybrid vs dense-only | 112 | 0.0344 | 0.0313 | +0.0030 | [-0.0105, +0.0169] | 0.670 | 1.000 | no |
 | `v3b[splade-pp]/bm25s_linear` | `v3b[splade-pp]/dense` | hybrid vs dense-only | 112 | 0.0338 | 0.0313 | +0.0025 | [-0.0016, +0.0072] | 0.289 | 1.000 | no |
-| `v3b[splade-pp]/rrf` | `v3b[splade-pp]/dense` | hybrid vs dense-only | 112 | 0.1276 | 0.0313 | +0.0963 | [+0.0742, +0.1215] | <0.001 | 0.026 | yes |
-| `v3b[splade-pp]/linear` | `v3b[splade-pp]/dense` | hybrid vs dense-only | 112 | 0.0495 | 0.0313 | +0.0182 | [+0.0102, +0.0280] | <0.001 | 0.026 | yes |
+| `v3b[splade-pp]/rrf` | `v3b[splade-pp]/dense` | hybrid vs dense-only | 112 | 0.1276 | 0.0313 | +0.0963 | [+0.0742, +0.1215] | <0.001 | 0.027 | yes |
+| `v3b[splade-pp]/linear` | `v3b[splade-pp]/dense` | hybrid vs dense-only | 112 | 0.0495 | 0.0313 | +0.0182 | [+0.0102, +0.0280] | <0.001 | 0.027 | yes |
 | `v3b[minicoil-v1]/bm25s_rrf` | `v3b[minicoil-v1]/dense` | hybrid vs dense-only | 112 | 0.0344 | 0.0313 | +0.0030 | [-0.0105, +0.0169] | 0.670 | 1.000 | no |
 | `v3b[minicoil-v1]/bm25s_linear` | `v3b[minicoil-v1]/dense` | hybrid vs dense-only | 112 | 0.0338 | 0.0313 | +0.0025 | [-0.0016, +0.0072] | 0.289 | 1.000 | no |
-| `v3b[minicoil-v1]/rrf` | `v3b[minicoil-v1]/dense` | hybrid vs dense-only | 112 | 0.1112 | 0.0313 | +0.0799 | [+0.0597, +0.1003] | <0.001 | 0.026 | yes |
-| `v3b[minicoil-v1]/linear` | `v3b[minicoil-v1]/dense` | hybrid vs dense-only | 112 | 0.0480 | 0.0313 | +0.0167 | [+0.0098, +0.0244] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/2048d_float32` | `v3c[voyage-context-4]/2048d_float32` | hybrid vs dense-only | 112 | 0.1021 | 0.0292 | +0.0729 | [+0.0529, +0.0934] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/2048d_int8_raw` | `v3c[voyage-context-4]/2048d_int8_raw` | hybrid vs dense-only | 112 | 0.1028 | 0.0301 | +0.0727 | [+0.0530, +0.0926] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/2048d_int8_rescore` | `v3c[voyage-context-4]/2048d_int8_rescore` | hybrid vs dense-only | 112 | 0.1021 | 0.0292 | +0.0729 | [+0.0529, +0.0934] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/2048d_binary_raw` | `v3c[voyage-context-4]/2048d_binary_raw` | hybrid vs dense-only | 112 | 0.0993 | 0.0242 | +0.0751 | [+0.0559, +0.0948] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/2048d_binary_rescore` | `v3c[voyage-context-4]/2048d_binary_rescore` | hybrid vs dense-only | 112 | 0.1037 | 0.0297 | +0.0740 | [+0.0538, +0.0944] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_float32~hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_float32~voyage-context-4` | hybrid vs dense-only | 112 | 0.1094 | 0.0313 | +0.0781 | [+0.0580, +0.0981] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_int8_raw~hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_int8_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.1087 | 0.0332 | +0.0755 | [+0.0556, +0.0956] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_int8_rescore~hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_int8_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.1094 | 0.0313 | +0.0781 | [+0.0580, +0.0981] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_binary_raw~hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_binary_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0996 | 0.0291 | +0.0705 | [+0.0501, +0.0909] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_binary_rescore~hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_binary_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.1099 | 0.0302 | +0.0797 | [+0.0595, +0.1004] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_float32~hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_float32~voyage-context-4` | hybrid vs dense-only | 112 | 0.0922 | 0.0120 | +0.0802 | [+0.0616, +0.0993] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_int8_raw~hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_int8_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0913 | 0.0118 | +0.0795 | [+0.0604, +0.0992] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_int8_rescore~hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_int8_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.0922 | 0.0120 | +0.0802 | [+0.0616, +0.0993] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_binary_raw~hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_binary_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0939 | 0.0120 | +0.0819 | [+0.0632, +0.1013] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_binary_rescore~hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_binary_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.0906 | 0.0125 | +0.0781 | [+0.0604, +0.0960] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_float32~hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_float32~voyage-context-4` | hybrid vs dense-only | 112 | 0.0949 | 0.0137 | +0.0812 | [+0.0608, +0.1020] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_int8_raw~hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_int8_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0937 | 0.0134 | +0.0803 | [+0.0603, +0.1009] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_int8_rescore~hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_int8_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.0949 | 0.0137 | +0.0812 | [+0.0608, +0.1020] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_binary_raw~hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_binary_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0976 | 0.0047 | +0.0929 | [+0.0728, +0.1134] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_binary_rescore~hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_binary_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.0935 | 0.0086 | +0.0849 | [+0.0633, +0.1066] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_float32~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_float32~voyage-context-4` | hybrid vs dense-only | 112 | 0.1112 | 0.0313 | +0.0799 | [+0.0597, +0.1003] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_int8_raw~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_int8_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.1126 | 0.0332 | +0.0794 | [+0.0600, +0.0992] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_int8_rescore~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_int8_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.1112 | 0.0313 | +0.0799 | [+0.0597, +0.1003] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_binary_raw~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_binary_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0989 | 0.0291 | +0.0698 | [+0.0501, +0.0894] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/1024d_binary_rescore~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_binary_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.1143 | 0.0302 | +0.0841 | [+0.0638, +0.1051] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_float32~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_float32~voyage-context-4` | hybrid vs dense-only | 112 | 0.0926 | 0.0120 | +0.0806 | [+0.0611, +0.1004] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_int8_raw~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_int8_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0911 | 0.0118 | +0.0792 | [+0.0601, +0.0986] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_int8_rescore~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_int8_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.0926 | 0.0120 | +0.0806 | [+0.0611, +0.1004] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_binary_raw~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_binary_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0912 | 0.0120 | +0.0792 | [+0.0612, +0.0976] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/512d_binary_rescore~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_binary_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.0927 | 0.0125 | +0.0802 | [+0.0603, +0.1002] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_float32~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_float32~voyage-context-4` | hybrid vs dense-only | 112 | 0.0965 | 0.0137 | +0.0828 | [+0.0622, +0.1037] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_int8_raw~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_int8_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0961 | 0.0134 | +0.0827 | [+0.0624, +0.1034] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_int8_rescore~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_int8_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.0965 | 0.0137 | +0.0828 | [+0.0622, +0.1037] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_binary_raw~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_binary_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0995 | 0.0047 | +0.0948 | [+0.0743, +0.1162] | <0.001 | 0.026 | yes |
-| `v3c[voyage-context-4+minicoil-v1]/256d_binary_rescore~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_binary_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.0960 | 0.0086 | +0.0874 | [+0.0665, +0.1086] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp]/rerank@20` | `v4a[rerank-3 over splade-pp]/hybrid_baseline~v4a_reasoning-official` | rerank vs own first stage | 112 | 0.2368 | 0.1390 | +0.0978 | [+0.0752, +0.1201] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp]/rerank@20` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2368 | 0.1399 | +0.0969 | [+0.0603, +0.1330] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp]/rerank@50` | `v4a[rerank-3 over splade-pp]/hybrid_baseline~v4a_reasoning-official` | rerank vs own first stage | 112 | 0.2795 | 0.1390 | +0.1405 | [+0.1129, +0.1673] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp]/rerank@50` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2795 | 0.1399 | +0.1396 | [+0.1032, +0.1758] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp]/rerank@100` | `v4a[rerank-3 over splade-pp]/hybrid_baseline~v4a_reasoning-official` | rerank vs own first stage | 112 | 0.2970 | 0.1390 | +0.1580 | [+0.1284, +0.1861] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp]/rerank@100` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2970 | 0.1399 | +0.1571 | [+0.1225, +0.1916] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp]/rerank@200` | `v4a[rerank-3 over splade-pp]/hybrid_baseline~depths200_400` | rerank vs own first stage | 112 | 0.3307 | 0.1388 | +0.1919 | [+0.1594, +0.2227] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp]/rerank@200` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.3307 | 0.1399 | +0.1909 | [+0.1559, +0.2261] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp]/rerank@400` | `v4a[rerank-3 over splade-pp]/hybrid_baseline~depths200_400` | rerank vs own first stage | 112 | 0.3363 | 0.1388 | +0.1975 | [+0.1635, +0.2301] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp]/rerank@400` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.3363 | 0.1399 | +0.1965 | [+0.1610, +0.2322] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3-lite over splade-pp]/rerank@20` | `v4a[rerank-3-lite over splade-pp]/hybrid_baseline` | rerank vs own first stage | 112 | 0.2344 | 0.1390 | +0.0954 | [+0.0729, +0.1179] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3-lite over splade-pp]/rerank@20` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2344 | 0.1399 | +0.0946 | [+0.0569, +0.1336] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3-lite over splade-pp]/rerank@50` | `v4a[rerank-3-lite over splade-pp]/hybrid_baseline` | rerank vs own first stage | 112 | 0.2619 | 0.1390 | +0.1229 | [+0.0977, +0.1478] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3-lite over splade-pp]/rerank@50` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2619 | 0.1399 | +0.1220 | [+0.0876, +0.1584] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3-lite over splade-pp]/rerank@100` | `v4a[rerank-3-lite over splade-pp]/hybrid_baseline` | rerank vs own first stage | 112 | 0.2804 | 0.1390 | +0.1414 | [+0.1138, +0.1680] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3-lite over splade-pp]/rerank@100` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2804 | 0.1399 | +0.1406 | [+0.1075, +0.1759] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over bm25s]/rerank@20` | `v4a[rerank-3 over bm25s]/hybrid_baseline` | rerank vs own first stage | 112 | 0.0872 | 0.0468 | +0.0404 | [+0.0254, +0.0568] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over bm25s]/rerank@20` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.0872 | 0.1399 | -0.0527 | [-0.0886, -0.0154] | 0.005 | 0.238 | yes |
-| `v4a[rerank-3 over bm25s]/rerank@50` | `v4a[rerank-3 over bm25s]/hybrid_baseline` | rerank vs own first stage | 112 | 0.1171 | 0.0468 | +0.0702 | [+0.0486, +0.0930] | <0.001 | 0.026 | yes |
+| `v3b[minicoil-v1]/rrf` | `v3b[minicoil-v1]/dense` | hybrid vs dense-only | 112 | 0.1112 | 0.0313 | +0.0799 | [+0.0597, +0.1003] | <0.001 | 0.027 | yes |
+| `v3b[minicoil-v1]/linear` | `v3b[minicoil-v1]/dense` | hybrid vs dense-only | 112 | 0.0480 | 0.0313 | +0.0167 | [+0.0098, +0.0244] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/2048d_float32` | `v3c[voyage-context-4]/2048d_float32` | hybrid vs dense-only | 112 | 0.1021 | 0.0292 | +0.0729 | [+0.0529, +0.0934] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/2048d_int8_raw` | `v3c[voyage-context-4]/2048d_int8_raw` | hybrid vs dense-only | 112 | 0.1028 | 0.0301 | +0.0727 | [+0.0530, +0.0926] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/2048d_int8_rescore` | `v3c[voyage-context-4]/2048d_int8_rescore` | hybrid vs dense-only | 112 | 0.1021 | 0.0292 | +0.0729 | [+0.0529, +0.0934] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/2048d_binary_raw` | `v3c[voyage-context-4]/2048d_binary_raw` | hybrid vs dense-only | 112 | 0.0993 | 0.0242 | +0.0751 | [+0.0559, +0.0948] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/2048d_binary_rescore` | `v3c[voyage-context-4]/2048d_binary_rescore` | hybrid vs dense-only | 112 | 0.1037 | 0.0297 | +0.0740 | [+0.0538, +0.0944] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_float32~hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_float32~voyage-context-4` | hybrid vs dense-only | 112 | 0.1094 | 0.0313 | +0.0781 | [+0.0580, +0.0981] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_int8_raw~hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_int8_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.1087 | 0.0332 | +0.0755 | [+0.0556, +0.0956] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_int8_rescore~hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_int8_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.1094 | 0.0313 | +0.0781 | [+0.0580, +0.0981] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_binary_raw~hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_binary_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0996 | 0.0291 | +0.0705 | [+0.0501, +0.0909] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_binary_rescore~hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_binary_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.1099 | 0.0302 | +0.0797 | [+0.0595, +0.1004] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_float32~hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_float32~voyage-context-4` | hybrid vs dense-only | 112 | 0.0922 | 0.0120 | +0.0802 | [+0.0616, +0.0993] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_int8_raw~hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_int8_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0913 | 0.0118 | +0.0795 | [+0.0604, +0.0992] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_int8_rescore~hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_int8_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.0922 | 0.0120 | +0.0802 | [+0.0616, +0.0993] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_binary_raw~hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_binary_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0939 | 0.0120 | +0.0819 | [+0.0632, +0.1013] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_binary_rescore~hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_binary_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.0906 | 0.0125 | +0.0781 | [+0.0604, +0.0960] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_float32~hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_float32~voyage-context-4` | hybrid vs dense-only | 112 | 0.0949 | 0.0137 | +0.0812 | [+0.0608, +0.1020] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_int8_raw~hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_int8_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0937 | 0.0134 | +0.0803 | [+0.0603, +0.1009] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_int8_rescore~hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_int8_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.0949 | 0.0137 | +0.0812 | [+0.0608, +0.1020] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_binary_raw~hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_binary_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0976 | 0.0047 | +0.0929 | [+0.0728, +0.1134] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_binary_rescore~hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_binary_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.0935 | 0.0086 | +0.0849 | [+0.0633, +0.1066] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_float32~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_float32~voyage-context-4` | hybrid vs dense-only | 112 | 0.1112 | 0.0313 | +0.0799 | [+0.0597, +0.1003] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_int8_raw~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_int8_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.1126 | 0.0332 | +0.0794 | [+0.0600, +0.0992] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_int8_rescore~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_int8_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.1112 | 0.0313 | +0.0799 | [+0.0597, +0.1003] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_binary_raw~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_binary_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0989 | 0.0291 | +0.0698 | [+0.0501, +0.0894] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/1024d_binary_rescore~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/1024d_binary_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.1143 | 0.0302 | +0.0841 | [+0.0638, +0.1051] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_float32~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_float32~voyage-context-4` | hybrid vs dense-only | 112 | 0.0926 | 0.0120 | +0.0806 | [+0.0611, +0.1004] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_int8_raw~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_int8_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0911 | 0.0118 | +0.0792 | [+0.0601, +0.0986] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_int8_rescore~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_int8_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.0926 | 0.0120 | +0.0806 | [+0.0611, +0.1004] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_binary_raw~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_binary_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0912 | 0.0120 | +0.0792 | [+0.0612, +0.0976] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/512d_binary_rescore~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/512d_binary_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.0927 | 0.0125 | +0.0802 | [+0.0603, +0.1002] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_float32~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_float32~voyage-context-4` | hybrid vs dense-only | 112 | 0.0965 | 0.0137 | +0.0828 | [+0.0622, +0.1037] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_int8_raw~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_int8_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0961 | 0.0134 | +0.0827 | [+0.0624, +0.1034] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_int8_rescore~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_int8_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.0965 | 0.0137 | +0.0828 | [+0.0622, +0.1037] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_binary_raw~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_binary_raw~voyage-context-4` | hybrid vs dense-only | 112 | 0.0995 | 0.0047 | +0.0948 | [+0.0743, +0.1162] | <0.001 | 0.027 | yes |
+| `v3c[voyage-context-4+minicoil-v1]/256d_binary_rescore~voyage-context-4_hybrid_minicoil-v1` | `v3c[voyage-context-4]/256d_binary_rescore~voyage-context-4` | hybrid vs dense-only | 112 | 0.0960 | 0.0086 | +0.0874 | [+0.0665, +0.1086] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp]/rerank@20` | `v4a[rerank-3 over splade-pp]/hybrid_baseline~v4a_reasoning-official` | rerank vs own first stage | 112 | 0.2368 | 0.1390 | +0.0978 | [+0.0752, +0.1201] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp]/rerank@20` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2368 | 0.1399 | +0.0969 | [+0.0603, +0.1330] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp]/rerank@50` | `v4a[rerank-3 over splade-pp]/hybrid_baseline~v4a_reasoning-official` | rerank vs own first stage | 112 | 0.2795 | 0.1390 | +0.1405 | [+0.1129, +0.1673] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp]/rerank@50` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2795 | 0.1399 | +0.1396 | [+0.1032, +0.1758] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp]/rerank@100` | `v4a[rerank-3 over splade-pp]/hybrid_baseline~v4a_reasoning-official` | rerank vs own first stage | 112 | 0.2970 | 0.1390 | +0.1580 | [+0.1284, +0.1861] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp]/rerank@100` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2970 | 0.1399 | +0.1571 | [+0.1225, +0.1916] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp]/rerank@200` | `v4a[rerank-3 over splade-pp]/hybrid_baseline~depths200_400` | rerank vs own first stage | 112 | 0.3307 | 0.1388 | +0.1919 | [+0.1594, +0.2227] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp]/rerank@200` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.3307 | 0.1399 | +0.1909 | [+0.1559, +0.2261] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp]/rerank@400` | `v4a[rerank-3 over splade-pp]/hybrid_baseline~depths200_400` | rerank vs own first stage | 112 | 0.3363 | 0.1388 | +0.1975 | [+0.1635, +0.2301] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp]/rerank@400` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.3363 | 0.1399 | +0.1965 | [+0.1610, +0.2322] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3-lite over splade-pp]/rerank@20` | `v4a[rerank-3-lite over splade-pp]/hybrid_baseline` | rerank vs own first stage | 112 | 0.2344 | 0.1390 | +0.0954 | [+0.0729, +0.1179] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3-lite over splade-pp]/rerank@20` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2344 | 0.1399 | +0.0946 | [+0.0569, +0.1336] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3-lite over splade-pp]/rerank@50` | `v4a[rerank-3-lite over splade-pp]/hybrid_baseline` | rerank vs own first stage | 112 | 0.2619 | 0.1390 | +0.1229 | [+0.0977, +0.1478] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3-lite over splade-pp]/rerank@50` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2619 | 0.1399 | +0.1220 | [+0.0876, +0.1584] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3-lite over splade-pp]/rerank@100` | `v4a[rerank-3-lite over splade-pp]/hybrid_baseline` | rerank vs own first stage | 112 | 0.2804 | 0.1390 | +0.1414 | [+0.1138, +0.1680] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3-lite over splade-pp]/rerank@100` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2804 | 0.1399 | +0.1406 | [+0.1075, +0.1759] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over bm25s]/rerank@20` | `v4a[rerank-3 over bm25s]/hybrid_baseline` | rerank vs own first stage | 112 | 0.0872 | 0.0468 | +0.0404 | [+0.0254, +0.0568] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over bm25s]/rerank@20` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.0872 | 0.1399 | -0.0527 | [-0.0886, -0.0154] | 0.005 | 0.249 | yes |
+| `v4a[rerank-3 over bm25s]/rerank@50` | `v4a[rerank-3 over bm25s]/hybrid_baseline` | rerank vs own first stage | 112 | 0.1171 | 0.0468 | +0.0702 | [+0.0486, +0.0930] | <0.001 | 0.027 | yes |
 | `v4a[rerank-3 over bm25s]/rerank@50` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.1171 | 0.1399 | -0.0228 | [-0.0585, +0.0148] | 0.225 | 1.000 | no |
-| `v4a[rerank-3 over bm25s]/rerank@100` | `v4a[rerank-3 over bm25s]/hybrid_baseline` | rerank vs own first stage | 112 | 0.1519 | 0.0468 | +0.1051 | [+0.0788, +0.1323] | <0.001 | 0.026 | yes |
+| `v4a[rerank-3 over bm25s]/rerank@100` | `v4a[rerank-3 over bm25s]/hybrid_baseline` | rerank vs own first stage | 112 | 0.1519 | 0.0468 | +0.1051 | [+0.0788, +0.1323] | <0.001 | 0.027 | yes |
 | `v4a[rerank-3 over bm25s]/rerank@100` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.1519 | 0.1399 | +0.0121 | [-0.0259, +0.0517] | 0.544 | 1.000 | no |
-| `v4a[rerank-3 over minicoil-v1]/rerank@20` | `v4a[rerank-3 over minicoil-v1]/hybrid_baseline` | rerank vs own first stage | 112 | 0.1755 | 0.1128 | +0.0627 | [+0.0440, +0.0821] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over minicoil-v1]/rerank@20` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.1755 | 0.1399 | +0.0356 | [+0.0059, +0.0682] | 0.025 | 0.910 | yes |
-| `v4a[rerank-3 over minicoil-v1]/rerank@50` | `v4a[rerank-3 over minicoil-v1]/hybrid_baseline` | rerank vs own first stage | 112 | 0.2100 | 0.1128 | +0.0972 | [+0.0691, +0.1260] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over minicoil-v1]/rerank@50` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2100 | 0.1399 | +0.0702 | [+0.0339, +0.1083] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over minicoil-v1]/rerank@100` | `v4a[rerank-3 over minicoil-v1]/hybrid_baseline` | rerank vs own first stage | 112 | 0.2377 | 0.1128 | +0.1249 | [+0.0955, +0.1532] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over minicoil-v1]/rerank@100` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2377 | 0.1399 | +0.0978 | [+0.0628, +0.1338] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp, dense-v0]/rerank@20` | `v4a[rerank-3 over splade-pp, dense-v0]/hybrid_baseline` | rerank vs own first stage | 112 | 0.1901 | 0.1008 | +0.0893 | [+0.0681, +0.1115] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp, dense-v0]/rerank@20` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.1901 | 0.1399 | +0.0503 | [+0.0130, +0.0876] | 0.009 | 0.374 | yes |
-| `v4a[rerank-3 over splade-pp, dense-v0]/rerank@50` | `v4a[rerank-3 over splade-pp, dense-v0]/hybrid_baseline` | rerank vs own first stage | 112 | 0.2167 | 0.1008 | +0.1159 | [+0.0916, +0.1417] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp, dense-v0]/rerank@50` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2167 | 0.1399 | +0.0769 | [+0.0439, +0.1110] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp, dense-v0]/rerank@100` | `v4a[rerank-3 over splade-pp, dense-v0]/hybrid_baseline` | rerank vs own first stage | 112 | 0.2461 | 0.1008 | +0.1452 | [+0.1203, +0.1709] | <0.001 | 0.026 | yes |
-| `v4a[rerank-3 over splade-pp, dense-v0]/rerank@100` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2461 | 0.1399 | +0.1062 | [+0.0758, +0.1377] | <0.001 | 0.026 | yes |
-| `v4b[gpt-5.2 over splade-pp]/rerank@20` | `v4b[gpt-5.2 over splade-pp]/hybrid_baseline` | rerank vs own first stage | 112 | 0.1960 | 0.1390 | +0.0570 | [+0.0371, +0.0774] | <0.001 | 0.026 | yes |
-| `v4b[gpt-5.2 over splade-pp]/rerank@20` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.1960 | 0.1399 | +0.0561 | [+0.0189, +0.0933] | 0.004 | 0.170 | yes |
-| `v4b[gpt-5.2 over splade-pp]/rerank@50` | `v4b[gpt-5.2 over splade-pp]/hybrid_baseline` | rerank vs own first stage | 112 | 0.2241 | 0.1390 | +0.0850 | [+0.0589, +0.1128] | <0.001 | 0.026 | yes |
-| `v4b[gpt-5.2 over splade-pp]/rerank@50` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2241 | 0.1399 | +0.0842 | [+0.0430, +0.1262] | <0.001 | 0.026 | yes |
-| `v4b[gpt-6-luna over splade-pp]/rerank@20` | `v4b[gpt-6-luna over splade-pp]/hybrid_baseline` | rerank vs own first stage | 112 | 0.1862 | 0.1390 | +0.0471 | [+0.0299, +0.0648] | <0.001 | 0.026 | yes |
-| `v4b[gpt-6-luna over splade-pp]/rerank@20` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.1862 | 0.1399 | +0.0463 | [+0.0092, +0.0847] | 0.016 | 0.668 | yes |
-| `v4b[gpt-6-luna over splade-pp]/rerank@50` | `v4b[gpt-6-luna over splade-pp]/hybrid_baseline` | rerank vs own first stage | 112 | 0.2168 | 0.1390 | +0.0777 | [+0.0532, +0.1041] | <0.001 | 0.026 | yes |
-| `v4b[gpt-6-luna over splade-pp]/rerank@50` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2168 | 0.1399 | +0.0769 | [+0.0376, +0.1173] | <0.001 | 0.026 | yes |
-| `v5/rerank@50~v5_reasoning-official` | `v5/hybrid_baseline~v5_reasoning-official` | rerank vs own first stage | 112 | 0.2795 | 0.1390 | +0.1405 | [+0.1129, +0.1673] | <0.001 | 0.026 | yes |
-| `v5/rerank@50~v5_reasoning-official` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2795 | 0.1399 | +0.1396 | [+0.1032, +0.1758] | <0.001 | 0.026 | yes |
-| `v5/rerank@100~v5_reasoning-official` | `v5/hybrid_baseline~v5_reasoning-official` | rerank vs own first stage | 112 | 0.2970 | 0.1390 | +0.1580 | [+0.1284, +0.1861] | <0.001 | 0.026 | yes |
-| `v5/rerank@100~v5_reasoning-official` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2970 | 0.1399 | +0.1571 | [+0.1225, +0.1916] | <0.001 | 0.026 | yes |
-| `v5/rerank@150~v5_reasoning-official` | `v5/hybrid_baseline~v5_reasoning-official` | rerank vs own first stage | 112 | 0.3155 | 0.1390 | +0.1765 | [+0.1480, +0.2038] | <0.001 | 0.026 | yes |
-| `v5/rerank@150~v5_reasoning-official` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.3155 | 0.1399 | +0.1756 | [+0.1422, +0.2093] | <0.001 | 0.026 | yes |
-| `v5/escalate-all~v5_reasoning-official` | `v5/hybrid_baseline~v5_reasoning-official` | rerank vs own first stage | 112 | 0.3397 | 0.1390 | +0.2007 | [+0.1673, +0.2332] | <0.001 | 0.026 | yes |
-| `v5/escalate-all~v5_reasoning-official` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.3397 | 0.1399 | +0.1999 | [+0.1619, +0.2380] | <0.001 | 0.026 | yes |
-| `v5/gated~v5_reasoning-official` | `v5/hybrid_baseline~v5_reasoning-official` | rerank vs own first stage | 112 | 0.3424 | 0.1390 | +0.2034 | [+0.1706, +0.2349] | <0.001 | 0.026 | yes |
-| `v5/gated~v5_reasoning-official` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.3424 | 0.1399 | +0.2026 | [+0.1651, +0.2401] | <0.001 | 0.026 | yes |
-| `v5/rerank@50~gpt-6-luna-escalation` | `v5/hybrid_baseline~gpt-6-luna-escalation` | rerank vs own first stage | 112 | 0.2795 | 0.1390 | +0.1405 | [+0.1129, +0.1673] | <0.001 | 0.026 | yes |
-| `v5/rerank@50~gpt-6-luna-escalation` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2795 | 0.1399 | +0.1396 | [+0.1032, +0.1758] | <0.001 | 0.026 | yes |
-| `v5/rerank@100~gpt-6-luna-escalation` | `v5/hybrid_baseline~gpt-6-luna-escalation` | rerank vs own first stage | 112 | 0.2970 | 0.1390 | +0.1580 | [+0.1284, +0.1861] | <0.001 | 0.026 | yes |
-| `v5/rerank@100~gpt-6-luna-escalation` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2970 | 0.1399 | +0.1571 | [+0.1225, +0.1916] | <0.001 | 0.026 | yes |
-| `v5/rerank@150~gpt-6-luna-escalation` | `v5/hybrid_baseline~gpt-6-luna-escalation` | rerank vs own first stage | 112 | 0.3155 | 0.1390 | +0.1765 | [+0.1480, +0.2038] | <0.001 | 0.026 | yes |
-| `v5/rerank@150~gpt-6-luna-escalation` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.3155 | 0.1399 | +0.1756 | [+0.1422, +0.2093] | <0.001 | 0.026 | yes |
-| `v5/escalate-all~gpt-6-luna-escalation` | `v5/hybrid_baseline~gpt-6-luna-escalation` | rerank vs own first stage | 112 | 0.3461 | 0.1390 | +0.2071 | [+0.1737, +0.2402] | <0.001 | 0.026 | yes |
-| `v5/escalate-all~gpt-6-luna-escalation` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.3461 | 0.1399 | +0.2062 | [+0.1685, +0.2429] | <0.001 | 0.026 | yes |
-| `v5/gated~gpt-6-luna-escalation` | `v5/hybrid_baseline~gpt-6-luna-escalation` | rerank vs own first stage | 112 | 0.3485 | 0.1390 | +0.2094 | [+0.1768, +0.2417] | <0.001 | 0.026 | yes |
-| `v5/gated~gpt-6-luna-escalation` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.3485 | 0.1399 | +0.2086 | [+0.1710, +0.2454] | <0.001 | 0.026 | yes |
-| `v4b[gpt-5.2 over splade-pp]/rerank@20` | `v4a[rerank-3 over splade-pp]/rerank@20` | LLM vs hosted reranker, same pool and depth | 112 | 0.1960 | 0.2368 | -0.0408 | [-0.0597, -0.0225] | <0.001 | 0.026 | yes |
-| `v4b[gpt-5.2 over splade-pp]/rerank@20` | `v4a[rerank-3-lite over splade-pp]/rerank@20` | LLM vs hosted reranker, same pool and depth | 112 | 0.1960 | 0.2344 | -0.0384 | [-0.0616, -0.0168] | <0.001 | 0.049 | yes |
-| `v4b[gpt-5.2 over splade-pp]/rerank@50` | `v4a[rerank-3 over splade-pp]/rerank@50` | LLM vs hosted reranker, same pool and depth | 112 | 0.2241 | 0.2795 | -0.0555 | [-0.0805, -0.0300] | <0.001 | 0.026 | yes |
-| `v4b[gpt-5.2 over splade-pp]/rerank@50` | `v4a[rerank-3-lite over splade-pp]/rerank@50` | LLM vs hosted reranker, same pool and depth | 112 | 0.2241 | 0.2619 | -0.0378 | [-0.0691, -0.0061] | 0.021 | 0.809 | yes |
-| `v4b[gpt-6-luna over splade-pp]/rerank@20` | `v4a[rerank-3 over splade-pp]/rerank@20` | LLM vs hosted reranker, same pool and depth | 112 | 0.1862 | 0.2368 | -0.0506 | [-0.0683, -0.0330] | <0.001 | 0.026 | yes |
-| `v4b[gpt-6-luna over splade-pp]/rerank@20` | `v4a[rerank-3-lite over splade-pp]/rerank@20` | LLM vs hosted reranker, same pool and depth | 112 | 0.1862 | 0.2344 | -0.0483 | [-0.0697, -0.0275] | <0.001 | 0.026 | yes |
-| `v4b[gpt-6-luna over splade-pp]/rerank@50` | `v4a[rerank-3 over splade-pp]/rerank@50` | LLM vs hosted reranker, same pool and depth | 112 | 0.2168 | 0.2795 | -0.0627 | [-0.0870, -0.0389] | <0.001 | 0.026 | yes |
-| `v4b[gpt-6-luna over splade-pp]/rerank@50` | `v4a[rerank-3-lite over splade-pp]/rerank@50` | LLM vs hosted reranker, same pool and depth | 112 | 0.2168 | 0.2619 | -0.0451 | [-0.0748, -0.0162] | 0.002 | 0.122 | yes |
+| `v4a[rerank-3 over minicoil-v1]/rerank@20` | `v4a[rerank-3 over minicoil-v1]/hybrid_baseline` | rerank vs own first stage | 112 | 0.1755 | 0.1128 | +0.0627 | [+0.0440, +0.0821] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over minicoil-v1]/rerank@20` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.1755 | 0.1399 | +0.0356 | [+0.0059, +0.0682] | 0.025 | 0.959 | yes |
+| `v4a[rerank-3 over minicoil-v1]/rerank@50` | `v4a[rerank-3 over minicoil-v1]/hybrid_baseline` | rerank vs own first stage | 112 | 0.2100 | 0.1128 | +0.0972 | [+0.0691, +0.1260] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over minicoil-v1]/rerank@50` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2100 | 0.1399 | +0.0702 | [+0.0339, +0.1083] | <0.001 | 0.028 | yes |
+| `v4a[rerank-3 over minicoil-v1]/rerank@100` | `v4a[rerank-3 over minicoil-v1]/hybrid_baseline` | rerank vs own first stage | 112 | 0.2377 | 0.1128 | +0.1249 | [+0.0955, +0.1532] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over minicoil-v1]/rerank@100` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2377 | 0.1399 | +0.0978 | [+0.0628, +0.1338] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp, dense-v0]/rerank@20` | `v4a[rerank-3 over splade-pp, dense-v0]/hybrid_baseline` | rerank vs own first stage | 112 | 0.1901 | 0.1008 | +0.0893 | [+0.0681, +0.1115] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp, dense-v0]/rerank@20` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.1901 | 0.1399 | +0.0503 | [+0.0130, +0.0876] | 0.009 | 0.391 | yes |
+| `v4a[rerank-3 over splade-pp, dense-v0]/rerank@50` | `v4a[rerank-3 over splade-pp, dense-v0]/hybrid_baseline` | rerank vs own first stage | 112 | 0.2167 | 0.1008 | +0.1159 | [+0.0916, +0.1417] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp, dense-v0]/rerank@50` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2167 | 0.1399 | +0.0769 | [+0.0439, +0.1110] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp, dense-v0]/rerank@100` | `v4a[rerank-3 over splade-pp, dense-v0]/hybrid_baseline` | rerank vs own first stage | 112 | 0.2461 | 0.1008 | +0.1452 | [+0.1203, +0.1709] | <0.001 | 0.027 | yes |
+| `v4a[rerank-3 over splade-pp, dense-v0]/rerank@100` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2461 | 0.1399 | +0.1062 | [+0.0758, +0.1377] | <0.001 | 0.027 | yes |
+| `v4b[gpt-5.2 over splade-pp]/rerank@20` | `v4b[gpt-5.2 over splade-pp]/hybrid_baseline` | rerank vs own first stage | 112 | 0.1960 | 0.1390 | +0.0570 | [+0.0371, +0.0774] | <0.001 | 0.027 | yes |
+| `v4b[gpt-5.2 over splade-pp]/rerank@20` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.1960 | 0.1399 | +0.0561 | [+0.0189, +0.0933] | 0.004 | 0.178 | yes |
+| `v4b[gpt-5.2 over splade-pp]/rerank@50` | `v4b[gpt-5.2 over splade-pp]/hybrid_baseline` | rerank vs own first stage | 112 | 0.2241 | 0.1390 | +0.0850 | [+0.0589, +0.1128] | <0.001 | 0.027 | yes |
+| `v4b[gpt-5.2 over splade-pp]/rerank@50` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2241 | 0.1399 | +0.0842 | [+0.0430, +0.1262] | <0.001 | 0.027 | yes |
+| `v4b[gpt-6-luna over splade-pp]/rerank@20` | `v4b[gpt-6-luna over splade-pp]/hybrid_baseline` | rerank vs own first stage | 112 | 0.1862 | 0.1390 | +0.0471 | [+0.0299, +0.0648] | <0.001 | 0.027 | yes |
+| `v4b[gpt-6-luna over splade-pp]/rerank@20` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.1862 | 0.1399 | +0.0463 | [+0.0092, +0.0847] | 0.016 | 0.701 | yes |
+| `v4b[gpt-6-luna over splade-pp]/rerank@50` | `v4b[gpt-6-luna over splade-pp]/hybrid_baseline` | rerank vs own first stage | 112 | 0.2168 | 0.1390 | +0.0777 | [+0.0532, +0.1041] | <0.001 | 0.027 | yes |
+| `v4b[gpt-6-luna over splade-pp]/rerank@50` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2168 | 0.1399 | +0.0769 | [+0.0376, +0.1173] | <0.001 | 0.027 | yes |
+| `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/rerank@20` | `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/hybrid_baseline` | rerank vs own first stage | 112 | 0.1287 | 0.1390 | -0.0103 | [-0.0326, +0.0105] | 0.367 | 1.000 | no |
+| `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/rerank@20` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.1287 | 0.1399 | -0.0111 | [-0.0415, +0.0198] | 0.472 | 1.000 | no |
+| `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/rerank@50` | `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/hybrid_baseline` | rerank vs own first stage | 112 | 0.0928 | 0.1390 | -0.0462 | [-0.0718, -0.0216] | <0.001 | 0.040 | yes |
+| `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/rerank@50` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.0928 | 0.1399 | -0.0470 | [-0.0768, -0.0168] | 0.002 | 0.104 | yes |
+| `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/rerank@100` | `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/hybrid_baseline` | rerank vs own first stage | 112 | 0.0604 | 0.1390 | -0.0786 | [-0.1071, -0.0517] | <0.001 | 0.027 | yes |
+| `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/rerank@100` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.0604 | 0.1399 | -0.0795 | [-0.1093, -0.0492] | <0.001 | 0.027 | yes |
+| `v5/rerank@50~v5_reasoning-official` | `v5/hybrid_baseline~v5_reasoning-official` | rerank vs own first stage | 112 | 0.2795 | 0.1390 | +0.1405 | [+0.1129, +0.1673] | <0.001 | 0.027 | yes |
+| `v5/rerank@50~v5_reasoning-official` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2795 | 0.1399 | +0.1396 | [+0.1032, +0.1758] | <0.001 | 0.027 | yes |
+| `v5/rerank@100~v5_reasoning-official` | `v5/hybrid_baseline~v5_reasoning-official` | rerank vs own first stage | 112 | 0.2970 | 0.1390 | +0.1580 | [+0.1284, +0.1861] | <0.001 | 0.027 | yes |
+| `v5/rerank@100~v5_reasoning-official` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2970 | 0.1399 | +0.1571 | [+0.1225, +0.1916] | <0.001 | 0.027 | yes |
+| `v5/rerank@150~v5_reasoning-official` | `v5/hybrid_baseline~v5_reasoning-official` | rerank vs own first stage | 112 | 0.3155 | 0.1390 | +0.1765 | [+0.1480, +0.2038] | <0.001 | 0.027 | yes |
+| `v5/rerank@150~v5_reasoning-official` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.3155 | 0.1399 | +0.1756 | [+0.1422, +0.2093] | <0.001 | 0.027 | yes |
+| `v5/escalate-all~v5_reasoning-official` | `v5/hybrid_baseline~v5_reasoning-official` | rerank vs own first stage | 112 | 0.3397 | 0.1390 | +0.2007 | [+0.1673, +0.2332] | <0.001 | 0.027 | yes |
+| `v5/escalate-all~v5_reasoning-official` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.3397 | 0.1399 | +0.1999 | [+0.1619, +0.2380] | <0.001 | 0.027 | yes |
+| `v5/gated~v5_reasoning-official` | `v5/hybrid_baseline~v5_reasoning-official` | rerank vs own first stage | 112 | 0.3424 | 0.1390 | +0.2034 | [+0.1706, +0.2349] | <0.001 | 0.027 | yes |
+| `v5/gated~v5_reasoning-official` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.3424 | 0.1399 | +0.2026 | [+0.1651, +0.2401] | <0.001 | 0.027 | yes |
+| `v5/rerank@50~gpt-6-luna-escalation` | `v5/hybrid_baseline~gpt-6-luna-escalation` | rerank vs own first stage | 112 | 0.2795 | 0.1390 | +0.1405 | [+0.1129, +0.1673] | <0.001 | 0.027 | yes |
+| `v5/rerank@50~gpt-6-luna-escalation` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2795 | 0.1399 | +0.1396 | [+0.1032, +0.1758] | <0.001 | 0.027 | yes |
+| `v5/rerank@100~gpt-6-luna-escalation` | `v5/hybrid_baseline~gpt-6-luna-escalation` | rerank vs own first stage | 112 | 0.2970 | 0.1390 | +0.1580 | [+0.1284, +0.1861] | <0.001 | 0.027 | yes |
+| `v5/rerank@100~gpt-6-luna-escalation` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.2970 | 0.1399 | +0.1571 | [+0.1225, +0.1916] | <0.001 | 0.027 | yes |
+| `v5/rerank@150~gpt-6-luna-escalation` | `v5/hybrid_baseline~gpt-6-luna-escalation` | rerank vs own first stage | 112 | 0.3155 | 0.1390 | +0.1765 | [+0.1480, +0.2038] | <0.001 | 0.027 | yes |
+| `v5/rerank@150~gpt-6-luna-escalation` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.3155 | 0.1399 | +0.1756 | [+0.1422, +0.2093] | <0.001 | 0.027 | yes |
+| `v5/escalate-all~gpt-6-luna-escalation` | `v5/hybrid_baseline~gpt-6-luna-escalation` | rerank vs own first stage | 112 | 0.3461 | 0.1390 | +0.2071 | [+0.1737, +0.2402] | <0.001 | 0.027 | yes |
+| `v5/escalate-all~gpt-6-luna-escalation` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.3461 | 0.1399 | +0.2062 | [+0.1685, +0.2429] | <0.001 | 0.027 | yes |
+| `v5/gated~gpt-6-luna-escalation` | `v5/hybrid_baseline~gpt-6-luna-escalation` | rerank vs own first stage | 112 | 0.3485 | 0.1390 | +0.2094 | [+0.1768, +0.2417] | <0.001 | 0.027 | yes |
+| `v5/gated~gpt-6-luna-escalation` | `v3b[minicoil-v1]/learned_sparse` | rerank vs best non-reranked | 112 | 0.3485 | 0.1399 | +0.2086 | [+0.1710, +0.2454] | <0.001 | 0.027 | yes |
+| `v4b[gpt-5.2 over splade-pp]/rerank@20` | `v4a[rerank-3 over splade-pp]/rerank@20` | LLM vs hosted reranker, same pool and depth | 112 | 0.1960 | 0.2368 | -0.0408 | [-0.0597, -0.0225] | <0.001 | 0.027 | yes |
+| `v4b[gpt-5.2 over splade-pp]/rerank@20` | `v4a[rerank-3-lite over splade-pp]/rerank@20` | LLM vs hosted reranker, same pool and depth | 112 | 0.1960 | 0.2344 | -0.0384 | [-0.0616, -0.0168] | <0.001 | 0.051 | yes |
+| `v4b[gpt-5.2 over splade-pp]/rerank@50` | `v4a[rerank-3 over splade-pp]/rerank@50` | LLM vs hosted reranker, same pool and depth | 112 | 0.2241 | 0.2795 | -0.0555 | [-0.0805, -0.0300] | <0.001 | 0.027 | yes |
+| `v4b[gpt-5.2 over splade-pp]/rerank@50` | `v4a[rerank-3-lite over splade-pp]/rerank@50` | LLM vs hosted reranker, same pool and depth | 112 | 0.2241 | 0.2619 | -0.0378 | [-0.0691, -0.0061] | 0.021 | 0.852 | yes |
+| `v4b[gpt-6-luna over splade-pp]/rerank@20` | `v4a[rerank-3 over splade-pp]/rerank@20` | LLM vs hosted reranker, same pool and depth | 112 | 0.1862 | 0.2368 | -0.0506 | [-0.0683, -0.0330] | <0.001 | 0.027 | yes |
+| `v4b[gpt-6-luna over splade-pp]/rerank@20` | `v4a[rerank-3-lite over splade-pp]/rerank@20` | LLM vs hosted reranker, same pool and depth | 112 | 0.1862 | 0.2344 | -0.0483 | [-0.0697, -0.0275] | <0.001 | 0.027 | yes |
+| `v4b[gpt-6-luna over splade-pp]/rerank@50` | `v4a[rerank-3 over splade-pp]/rerank@50` | LLM vs hosted reranker, same pool and depth | 112 | 0.2168 | 0.2795 | -0.0627 | [-0.0870, -0.0389] | <0.001 | 0.027 | yes |
+| `v4b[gpt-6-luna over splade-pp]/rerank@50` | `v4a[rerank-3-lite over splade-pp]/rerank@50` | LLM vs hosted reranker, same pool and depth | 112 | 0.2168 | 0.2619 | -0.0451 | [-0.0748, -0.0162] | 0.002 | 0.127 | yes |
 
 The opponent in `rerank vs best non-reranked` is the non-reranked system with the highest all-query nDCG@10, i.e. the strongest available opponent.
 
@@ -455,10 +469,11 @@ The opponent in `rerank vs best non-reranked` is the non-reranked system with th
 | rerank depth in v4a_reasoning-official_rerank-3_splade-pp_dense-v0.json | 3 | `v4a[rerank-3 over splade-pp, dense-v0]/rerank@100` | 0.2461 | [0.2228, 0.2696] | `v4a[rerank-3 over splade-pp, dense-v0]/rerank@100` | 0.2407 | [0.2092, 0.2725] | yes | 100% | 0.2463 |
 | rerank depth in v4b_reasoning-official_gpt-5_2_pool100.json | 2 | `v4b[gpt-5.2 over splade-pp]/rerank@50` | 0.2241 | [0.1895, 0.2605] | `v4b[gpt-5.2 over splade-pp]/rerank@50` | 0.2312 | [0.1839, 0.2793] | yes | 100% | 0.2238 |
 | rerank depth in v4b_reasoning-official_pool100.json | 2 | `v4b[gpt-6-luna over splade-pp]/rerank@50` | 0.2168 | [0.1840, 0.2507] | `v4b[gpt-6-luna over splade-pp]/rerank@50` | 0.2300 | [0.1850, 0.2759] | yes | 100% | 0.2165 |
+| rerank depth in v4c_reasoning-official.json | 3 | `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/rerank@20` | 0.1287 | [0.1086, 0.1494] | `v4c[Qwen/Qwen3-Reranker-0.6B over splade-pp]/rerank@20` | 0.1247 | [0.0955, 0.1551] | yes | 100% | 0.1288 |
 | sparse encoder x fusion across v3a/v3b records | 6 | `v3b[splade-pp]/rrf` | 0.1276 | [0.1030, 0.1547] | `v3b[minicoil-v1]/rrf` | 0.1088 | [0.0789, 0.1413] | no | 12% | 0.1227 |
-| reranker x depth across v4 records | 31 | `v5/gated~gpt-6-luna-escalation` | 0.3485 | [0.3165, 0.3799] | `v5/gated~gpt-6-luna-escalation` | 0.3504 | [0.3044, 0.3950] | yes | 61% | 0.3416 |
-| best non-reranked pipeline | 109 | `v3b[minicoil-v1]/learned_sparse` | 0.1399 | [0.1152, 0.1646] | `v3b[minicoil-v1]/learned_sparse` | 0.1225 | [0.0965, 0.1499] | yes | 33% | 0.1270 |
-| best overall pipeline | 140 | `v5/gated~gpt-6-luna-escalation` | 0.3485 | [0.3165, 0.3799] | `v5/gated~gpt-6-luna-escalation` | 0.3504 | [0.3044, 0.3950] | yes | 61% | 0.3416 |
+| reranker x depth across v4 records | 34 | `v5/gated~gpt-6-luna-escalation` | 0.3485 | [0.3165, 0.3799] | `v5/gated~gpt-6-luna-escalation` | 0.3504 | [0.3044, 0.3950] | yes | 61% | 0.3416 |
+| best non-reranked pipeline | 110 | `v3b[minicoil-v1]/learned_sparse` | 0.1399 | [0.1152, 0.1646] | `v3b[minicoil-v1]/learned_sparse` | 0.1225 | [0.0965, 0.1499] | yes | 33% | 0.1270 |
+| best overall pipeline | 144 | `v5/gated~gpt-6-luna-escalation` | 0.3485 | [0.3165, 0.3799] | `v5/gated~gpt-6-luna-escalation` | 0.3504 | [0.3044, 0.3950] | yes | 61% | 0.3416 |
 
 ## 5. Old (`reasoning`) vs new (`reasoning-official`)
 
