@@ -3863,6 +3863,7 @@ def _run_rerank_stage(
                     q_eval.reasoning_summary = response.reasoning_summary
                 if response.rationales:
                     q_eval.top_rationales = list(response.rationales[:top_k])
+                q_eval.rerank_diagnostics = response.diagnostics
 
             added_latency = compute_latency_metrics(added_latencies_ms)
             per_query_cost = depth_stats.estimated_cost_usd / query_count if query_count else 0.0

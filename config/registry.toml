@@ -76,7 +76,7 @@ rerank_pool_depths = [20, 50]
 
 [stages.v4b]
 description = "Reasoning-Driven Listwise Reranker (gpt-6-luna) over Hybrid Candidate Pool"
-default_slice = "reasoning"
+default_slice = "reasoning-official"
 dense_stage = "v2"
 sparse_encoder = "splade-pp"
 fusion_strategy = "rrf"
@@ -166,6 +166,48 @@ expected_reasoning_tokens = 400
 reasoning_effort = "low"
 max_concurrency = 8
 max_retries = 4
+tiktoken_encoding = "o200k_base"
+
+# Position-bias probe: gpt-6-luna with candidates shown in a seeded random order.
+[rerankers."gpt-6-luna-shuffle1"]
+provider = "openai"
+model_id = "gpt-6-luna"
+input_cost_per_million_tokens_usd = 0.10
+cached_input_cost_per_million_tokens_usd = 0.01
+output_cost_per_million_tokens_usd = 0.50
+max_documents = 100
+max_tokens_per_request = 350000
+max_tokens_per_pair = 32000
+max_query_tokens = 8000
+max_output_tokens = 8192
+max_ranked_candidates = 20
+expected_output_tokens_per_candidate = 28
+expected_reasoning_tokens = 600
+reasoning_effort = "medium"
+presentation_seed = 1
+max_concurrency = 6
+max_retries = 6
+tiktoken_encoding = "o200k_base"
+
+# Position-bias probe: gpt-6-luna with candidates shown in a seeded random order.
+[rerankers."gpt-6-luna-shuffle2"]
+provider = "openai"
+model_id = "gpt-6-luna"
+input_cost_per_million_tokens_usd = 0.10
+cached_input_cost_per_million_tokens_usd = 0.01
+output_cost_per_million_tokens_usd = 0.50
+max_documents = 100
+max_tokens_per_request = 350000
+max_tokens_per_pair = 32000
+max_query_tokens = 8000
+max_output_tokens = 8192
+max_ranked_candidates = 20
+expected_output_tokens_per_candidate = 28
+expected_reasoning_tokens = 600
+reasoning_effort = "medium"
+presentation_seed = 2
+max_concurrency = 6
+max_retries = 6
 tiktoken_encoding = "o200k_base"
 
 [sparse_encoders."bm25s"]

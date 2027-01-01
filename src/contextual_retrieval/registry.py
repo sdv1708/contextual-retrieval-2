@@ -133,6 +133,9 @@ class RerankerSpec(BaseModel):
     expected_output_tokens_per_candidate: int = Field(default=28, gt=0)
     expected_reasoning_tokens: int = Field(default=0, ge=0)
     reasoning_effort: ReasoningEffort | None = None
+    # LLM rerankers only: present candidates in a seeded per-query shuffle instead of first-stage
+    # order, to measure position bias. Ties and unranked candidates still use first-stage order.
+    presentation_seed: int | None = None
     max_concurrency: int = Field(default=1, gt=0)
     max_retries: int = Field(default=3, ge=0)
     tiktoken_encoding: str = "o200k_base"
