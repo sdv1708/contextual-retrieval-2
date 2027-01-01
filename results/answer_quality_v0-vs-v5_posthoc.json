@@ -1,0 +1,676 @@
+{
+  "source": "answer_quality_v0-vs-v5.json",
+  "slice_id": "reasoning-official",
+  "queries": 31,
+  "note": "Post hoc diagnostics, first judge pass, hard and control samples together.",
+  "same_code_different_text": {
+    "pairs": 62,
+    "equal_score": 44,
+    "gap_of_two_or_more": 7,
+    "details": [
+      {
+        "query_id": "1",
+        "a": "none",
+        "b": "v0",
+        "score_a": 3,
+        "score_b": 4
+      },
+      {
+        "query_id": "1",
+        "a": "none",
+        "b": "rerank",
+        "score_a": 3,
+        "score_b": 3
+      },
+      {
+        "query_id": "1",
+        "a": "none",
+        "b": "v5",
+        "score_a": 3,
+        "score_b": 3
+      },
+      {
+        "query_id": "1",
+        "a": "none",
+        "b": "oracle",
+        "score_a": 3,
+        "score_b": 4
+      },
+      {
+        "query_id": "1",
+        "a": "v0",
+        "b": "rerank",
+        "score_a": 4,
+        "score_b": 3
+      },
+      {
+        "query_id": "1",
+        "a": "v0",
+        "b": "v5",
+        "score_a": 4,
+        "score_b": 3
+      },
+      {
+        "query_id": "1",
+        "a": "rerank",
+        "b": "oracle",
+        "score_a": 3,
+        "score_b": 4
+      },
+      {
+        "query_id": "1",
+        "a": "v5",
+        "b": "oracle",
+        "score_a": 3,
+        "score_b": 4
+      },
+      {
+        "query_id": "108",
+        "a": "none",
+        "b": "v0",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "108",
+        "a": "none",
+        "b": "rerank",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "108",
+        "a": "none",
+        "b": "v5",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "108",
+        "a": "none",
+        "b": "oracle",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "108",
+        "a": "v0",
+        "b": "rerank",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "108",
+        "a": "v0",
+        "b": "v5",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "108",
+        "a": "v0",
+        "b": "oracle",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "108",
+        "a": "rerank",
+        "b": "v5",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "108",
+        "a": "rerank",
+        "b": "oracle",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "108",
+        "a": "v5",
+        "b": "oracle",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "109",
+        "a": "rerank",
+        "b": "oracle",
+        "score_a": 2,
+        "score_b": 3
+      },
+      {
+        "query_id": "11",
+        "a": "none",
+        "b": "v0",
+        "score_a": 3,
+        "score_b": 3
+      },
+      {
+        "query_id": "11",
+        "a": "rerank",
+        "b": "v5",
+        "score_a": 5,
+        "score_b": 3
+      },
+      {
+        "query_id": "12",
+        "a": "none",
+        "b": "v0",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "12",
+        "a": "none",
+        "b": "rerank",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "12",
+        "a": "none",
+        "b": "v5",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "12",
+        "a": "none",
+        "b": "oracle",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "12",
+        "a": "v0",
+        "b": "rerank",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "12",
+        "a": "v0",
+        "b": "v5",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "12",
+        "a": "v0",
+        "b": "oracle",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "12",
+        "a": "rerank",
+        "b": "v5",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "12",
+        "a": "rerank",
+        "b": "oracle",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "12",
+        "a": "v5",
+        "b": "oracle",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "24",
+        "a": "v0",
+        "b": "rerank",
+        "score_a": 3,
+        "score_b": 5
+      },
+      {
+        "query_id": "39",
+        "a": "none",
+        "b": "oracle",
+        "score_a": 3,
+        "score_b": 3
+      },
+      {
+        "query_id": "48",
+        "a": "rerank",
+        "b": "v5",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "51",
+        "a": "none",
+        "b": "v0",
+        "score_a": 3,
+        "score_b": 3
+      },
+      {
+        "query_id": "51",
+        "a": "none",
+        "b": "rerank",
+        "score_a": 3,
+        "score_b": 3
+      },
+      {
+        "query_id": "51",
+        "a": "none",
+        "b": "v5",
+        "score_a": 3,
+        "score_b": 3
+      },
+      {
+        "query_id": "51",
+        "a": "none",
+        "b": "oracle",
+        "score_a": 3,
+        "score_b": 5
+      },
+      {
+        "query_id": "51",
+        "a": "v0",
+        "b": "rerank",
+        "score_a": 3,
+        "score_b": 3
+      },
+      {
+        "query_id": "51",
+        "a": "v0",
+        "b": "v5",
+        "score_a": 3,
+        "score_b": 3
+      },
+      {
+        "query_id": "51",
+        "a": "v0",
+        "b": "oracle",
+        "score_a": 3,
+        "score_b": 5
+      },
+      {
+        "query_id": "51",
+        "a": "rerank",
+        "b": "v5",
+        "score_a": 3,
+        "score_b": 3
+      },
+      {
+        "query_id": "51",
+        "a": "rerank",
+        "b": "oracle",
+        "score_a": 3,
+        "score_b": 5
+      },
+      {
+        "query_id": "51",
+        "a": "v5",
+        "b": "oracle",
+        "score_a": 3,
+        "score_b": 5
+      },
+      {
+        "query_id": "55",
+        "a": "none",
+        "b": "oracle",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "59",
+        "a": "v0",
+        "b": "rerank",
+        "score_a": 4,
+        "score_b": 5
+      },
+      {
+        "query_id": "59",
+        "a": "v0",
+        "b": "v5",
+        "score_a": 4,
+        "score_b": 5
+      },
+      {
+        "query_id": "59",
+        "a": "v0",
+        "b": "oracle",
+        "score_a": 4,
+        "score_b": 4
+      },
+      {
+        "query_id": "59",
+        "a": "rerank",
+        "b": "oracle",
+        "score_a": 5,
+        "score_b": 4
+      },
+      {
+        "query_id": "59",
+        "a": "v5",
+        "b": "oracle",
+        "score_a": 5,
+        "score_b": 4
+      },
+      {
+        "query_id": "6",
+        "a": "none",
+        "b": "rerank",
+        "score_a": 5,
+        "score_b": 3
+      },
+      {
+        "query_id": "73",
+        "a": "v0",
+        "b": "rerank",
+        "score_a": 3,
+        "score_b": 3
+      },
+      {
+        "query_id": "73",
+        "a": "v0",
+        "b": "v5",
+        "score_a": 3,
+        "score_b": 3
+      },
+      {
+        "query_id": "73",
+        "a": "v0",
+        "b": "oracle",
+        "score_a": 3,
+        "score_b": 3
+      },
+      {
+        "query_id": "73",
+        "a": "rerank",
+        "b": "v5",
+        "score_a": 3,
+        "score_b": 3
+      },
+      {
+        "query_id": "73",
+        "a": "rerank",
+        "b": "oracle",
+        "score_a": 3,
+        "score_b": 3
+      },
+      {
+        "query_id": "73",
+        "a": "v5",
+        "b": "oracle",
+        "score_a": 3,
+        "score_b": 3
+      },
+      {
+        "query_id": "82",
+        "a": "none",
+        "b": "v0",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "82",
+        "a": "none",
+        "b": "rerank",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "82",
+        "a": "v0",
+        "b": "rerank",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "82",
+        "a": "v5",
+        "b": "oracle",
+        "score_a": 5,
+        "score_b": 5
+      },
+      {
+        "query_id": "86",
+        "a": "none",
+        "b": "oracle",
+        "score_a": 3,
+        "score_b": 3
+      }
+    ]
+  },
+  "unhandled_partial_call": {
+    "by_arm": {
+      "none": {
+        "answers": 31,
+        "unhandled": 14,
+        "query_ids": [
+          "100",
+          "105",
+          "109",
+          "24",
+          "28",
+          "49",
+          "6",
+          "70",
+          "73",
+          "8",
+          "84",
+          "86",
+          "90",
+          "92"
+        ],
+        "scores": [
+          3,
+          3,
+          2,
+          2,
+          3,
+          3,
+          5,
+          2,
+          2,
+          3,
+          3,
+          3,
+          3,
+          3
+        ]
+      },
+      "v0": {
+        "answers": 31,
+        "unhandled": 14,
+        "query_ids": [
+          "105",
+          "109",
+          "28",
+          "32",
+          "49",
+          "6",
+          "70",
+          "73",
+          "8",
+          "84",
+          "86",
+          "90",
+          "92",
+          "93"
+        ],
+        "scores": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          2,
+          3,
+          3,
+          2,
+          5
+        ]
+      },
+      "rerank": {
+        "answers": 31,
+        "unhandled": 12,
+        "query_ids": [
+          "100",
+          "104",
+          "109",
+          "28",
+          "49",
+          "6",
+          "70",
+          "73",
+          "8",
+          "84",
+          "90",
+          "92"
+        ],
+        "scores": [
+          3,
+          3,
+          2,
+          2,
+          3,
+          3,
+          3,
+          3,
+          4,
+          2,
+          3,
+          2
+        ]
+      },
+      "v5": {
+        "answers": 31,
+        "unhandled": 9,
+        "query_ids": [
+          "104",
+          "109",
+          "28",
+          "49",
+          "73",
+          "84",
+          "90",
+          "92",
+          "93"
+        ],
+        "scores": [
+          3,
+          3,
+          2,
+          3,
+          3,
+          3,
+          2,
+          2,
+          2
+        ]
+      },
+      "oracle": {
+        "answers": 31,
+        "unhandled": 13,
+        "query_ids": [
+          "100",
+          "104",
+          "105",
+          "109",
+          "24",
+          "28",
+          "49",
+          "6",
+          "70",
+          "73",
+          "8",
+          "84",
+          "86"
+        ],
+        "scores": [
+          3,
+          3,
+          3,
+          3,
+          2,
+          2,
+          3,
+          5,
+          3,
+          3,
+          4,
+          2,
+          3
+        ]
+      }
+    },
+    "distinct_answers": 62,
+    "scored_5_by_judge": 3,
+    "scored_4_or_5_by_judge": 5
+  },
+  "v5_and_v0_same_code": {
+    "queries": 6,
+    "faithfulness_mean_diff": 1.8333333333333333,
+    "v5_higher": 5,
+    "v0_higher": 0,
+    "details": [
+      {
+        "query_id": "1",
+        "samples": [
+          "control"
+        ],
+        "faithfulness_v5": 2,
+        "faithfulness_v0": 1
+      },
+      {
+        "query_id": "108",
+        "samples": [
+          "hard"
+        ],
+        "faithfulness_v5": 5,
+        "faithfulness_v0": 1
+      },
+      {
+        "query_id": "12",
+        "samples": [
+          "control"
+        ],
+        "faithfulness_v5": 2,
+        "faithfulness_v0": 2
+      },
+      {
+        "query_id": "51",
+        "samples": [
+          "control"
+        ],
+        "faithfulness_v5": 4,
+        "faithfulness_v0": 1
+      },
+      {
+        "query_id": "59",
+        "samples": [
+          "hard",
+          "control"
+        ],
+        "faithfulness_v5": 4,
+        "faithfulness_v0": 3
+      },
+      {
+        "query_id": "73",
+        "samples": [
+          "hard",
+          "control"
+        ],
+        "faithfulness_v5": 3,
+        "faithfulness_v0": 1
+      }
+    ]
+  }
+}

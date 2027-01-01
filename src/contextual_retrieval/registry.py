@@ -76,6 +76,7 @@ class LLMModelSpec(BaseModel):
     max_output_tokens: int = Field(default=256, gt=0)
     expected_output_tokens: int = Field(default=75, gt=0)
     reasoning_effort: ReasoningEffort | None = None
+    temperature: float | None = Field(default=None, ge=0.0)  # used by answer_quality only
     prompt_cache_min_tokens: int = Field(default=1024, gt=0)
     prompt_cache_granularity_tokens: int = Field(default=128, gt=0)
     max_concurrency: int = Field(default=8, gt=0)
