@@ -64,6 +64,7 @@ from contextual_retrieval.escalation_eval import (
     escalation_mask,
     expected_random_gate,
     hub_check,
+    hub_free_ndcg,
     random_gate_control,
     repeated_split_check,
     rescued_regressed,
@@ -638,6 +639,18 @@ def _build_report(
             report.hub_checks.append(
                 hub_check(arm, arm_rankings, gold, hub, hub_queries, subset, idx)
             )
+
+    gated_free, kept = hub_free_ndcg(gated_rankings, gold, hub)
+    for arm, arm_rankings in rankings.items():
+        if arm == GATED_ARM or not kept.size:
+            continue
+        arm_free, _ = hub_free_ndcg(arm_rankings, gold, hub)
+        for subset, idx in subsets:
+            subset_idx = np.intersect1d(idx, kept)
+            if subset_idx.size:
+                report.hub_free_comparisons.append(
+                    compare(GATED_ARM, gated_free, arm, arm_free, subset, subset_idx)
+                )
 
     for subset, idx in subsets:
         rate = float(mask[idx].mean())

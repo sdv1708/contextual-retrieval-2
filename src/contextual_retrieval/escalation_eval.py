@@ -417,6 +417,23 @@ def resolve_hub(gold: Sequence[Sequence[str]], configured: str | None) -> tuple[
     return configured, counts[configured]
 
 
+def hub_free_ndcg(
+    rankings: Sequence[Sequence[str]], gold: Sequence[Sequence[str]], hub: str
+) -> tuple[FloatArray, IntArray]:
+    """Per-query nDCG@10 without the hub, and the indices of Queries that keep a gold unit."""
+    kept = [i for i, units in enumerate(gold) if any(unit != hub for unit in units)]
+    values = np.zeros(len(gold), dtype=np.float64)
+    for i in kept:
+        row = QueryRanking(
+            query_id=str(i),
+            retrieved_relevance_units=tuple(u for u in rankings[i] if u != hub)[:10],
+            golden_relevance_units=tuple(u for u in gold[i] if u != hub),
+            latency_ms=0.0,
+        )
+        values[i] = evaluate_rankings([row])[0].ndcg_at_10
+    return values, np.array(kept, dtype=np.int64)
+
+
 def hub_check(
     arm: str,
     rankings: Sequence[Sequence[str]],

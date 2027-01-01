@@ -264,7 +264,7 @@ def inspect_sub_query_cache(
 
 
 class CachedSubQueryGenerator:
-    """Calls the LLM at most once per (query, weak hits); a failed output is not cached."""
+    """Calls the LLM at most once per (query, weak hits), unusable outputs included."""
 
     def __init__(self, generator: SubQueryGenerator, cache: ArtifactCache) -> None:
         self._generator = generator
@@ -303,13 +303,13 @@ class CachedSubQueryGenerator:
                         continue
                     fresh.append(plan)
                     idxs = futures[future]
-                    if not plan.fallback_used:
-                        # Write each win immediately so an interrupted run resumes from cache.
-                        self._cache.put(
-                            SUB_QUERY_NAMESPACE,
-                            sub_query_cache_payload(spec, *requests[idxs[0]]),
-                            plan.model_dump(),
-                        )
+                    # Written at once so an interrupted run resumes. Unusable outputs are stored
+                    # too: re-asking on every replay would resample until the model succeeds.
+                    self._cache.put(
+                        SUB_QUERY_NAMESPACE,
+                        sub_query_cache_payload(spec, *requests[idxs[0]]),
+                        plan.model_dump(),
+                    )
                     for idx in idxs:
                         plans[idx] = plan
             if first_error is not None:

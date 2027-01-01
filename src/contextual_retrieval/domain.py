@@ -688,6 +688,7 @@ class EscalationReport(BaseModel):
     random_gate: list[RandomGateControl] = Field(default_factory=list)
     repeated_split: RepeatedSplitCheck | None = None
     hub_checks: list[HubCheck] = Field(default_factory=list)
+    hub_free_comparisons: list[ArmComparison] = Field(default_factory=list)
     traces: list[EscalationTrace] = Field(default_factory=list)
 
 

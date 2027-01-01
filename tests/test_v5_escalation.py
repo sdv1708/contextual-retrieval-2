@@ -46,10 +46,12 @@ from contextual_retrieval.escalation import (
     is_confident,
     merge_candidates,
 )
+from contextual_retrieval.escalation_compare import compare_with_rerank_only
 from contextual_retrieval.escalation_eval import (
     ArmData,
     escalation_mask,
     hub_check,
+    hub_free_ndcg,
     random_gate_control,
     rescued_regressed,
     resolve_hub,
@@ -191,9 +193,9 @@ def test_openai_generator_parses_and_flags_unusable_output(tmp_path: Path) -> No
     generator = OpenAISubQueryGenerator(_llm_spec(), client=bad)
     with ArtifactCache(tmp_path / "c.sqlite3") as cache:
         cached = CachedSubQueryGenerator(generator, cache)
-        for _ in range(2):  # an unusable output is never cached
+        for expected_calls in (1, 0):  # an unusable output is not resampled on replay
             plans, fresh = cached.generate_many([("q", ["p"])])
-            assert plans[0].fallback_used and len(fresh) == 1
+            assert plans[0].fallback_used and len(fresh) == expected_calls
 
 
 @pytest.mark.parametrize(("code", "expected_calls"), [("credit_balance_exhausted", 1), (None, 2)])
@@ -279,6 +281,8 @@ def test_hub_check_removes_hub_from_rankings_and_gold() -> None:
     assert check.rank1_is_hub_rate == 1.0
     assert check.ndcg_at_10_without_hub == 1.0
     assert check.n_queries_without_hub == 1
+    values, kept = hub_free_ndcg([["hub", "a"], ["hub", "b"]], [["hub", "a"], ["hub"]], "hub")
+    assert values.tolist() == [1.0, 0.0] and kept.tolist() == [0]
 
 
 # ---------------------------------------------------------------- End to end with fakes
@@ -395,6 +399,25 @@ def test_sweep_escalates_each_query_once_and_replays_without_calls(tmp_path: Pat
     loaded = load_slice(path.parent, "direct-codebase")
     keys = [system.mode_key for system in loaded.systems]
     assert keys == ["hybrid_baseline", "rerank@10", "rerank@14", "escalate-all", "gated"]
+
+
+def test_compare_with_rerank_only_uses_default_v4a_records_only(tmp_path: Path) -> None:
+    result, _, path = _run(_registry(tmp_path))
+    assert result.mode_comparisons is not None
+    rerank_modes = [m for m in result.mode_comparisons if m.mode == "rerank"]
+    v4a = result.model_copy(
+        update={"stage": "v4a", "escalation": None, "mode_comparisons": rerank_modes}
+    )
+    for name in ("v4a_direct-codebase_depths10_14", "v4a_direct-codebase_rerank-3-lite"):
+        (path.parent / f"{name}.json").write_text(v4a.model_dump_json(), encoding="utf-8")
+    payload = compare_with_rerank_only(path.parent, "direct-codebase")
+    rows = payload["comparisons"]
+    assert isinstance(rows, list)
+    assert {row["b_file"] for row in rows} == {"v4a_direct-codebase_depths10_14.json"}
+    assert len(rows) == 2 * 2 * 2  # two arms, two depths, all/test
+    assert all(row["a_cost_per_query_usd"] > 0 for row in rows)
+    # The only gold unit is the hub here, so nothing is left to score without it.
+    assert all(row["without_hub_ndcg_at_9"] is None for row in rows)
 
 
 def test_rescued_query_is_counted(tmp_path: Path) -> None:
