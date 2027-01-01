@@ -87,6 +87,32 @@ class CandidateRationale(BaseModel):
     rationale: str
 
 
+class RerankDiagnostics(BaseModel):
+    """How well-formed one listwise LLM response was, before repair or fallback."""
+
+    model_config = ConfigDict(frozen=True)
+
+    returned_items: int = Field(default=0, ge=0)
+    valid_items: int = Field(default=0, ge=0)
+    dropped_out_of_range: int = Field(default=0, ge=0)
+    dropped_duplicates: int = Field(default=0, ge=0)
+    dropped_non_finite: int = Field(default=0, ge=0)
+    clamped_scores: int = Field(default=0, ge=0)
+    # Adjacent pairs whose scores contradict the listed order (resolved in favour of the score).
+    order_inversions: int = Field(default=0, ge=0)
+    fallback_reason: str | None = None
+
+    @property
+    def repaired(self) -> bool:
+        return self.fallback_reason is None and (
+            self.dropped_out_of_range
+            + self.dropped_duplicates
+            + self.dropped_non_finite
+            + self.clamped_scores
+            > 0
+        )
+
+
 class RerankResponse(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -100,6 +126,7 @@ class RerankResponse(BaseModel):
     reasoning_summary: str | None = None
     rationales: tuple[CandidateRationale, ...] = ()
     fallback_used: bool = False
+    diagnostics: RerankDiagnostics | None = None
 
 
 class RerankStats(BaseModel):
@@ -113,6 +140,7 @@ class RerankStats(BaseModel):
     cached_input_tokens: int = 0
     output_tokens: int = 0
     fallback_calls: int = 0
+    repaired_calls: int = 0
     estimated_cost_usd: float = 0.0
     actual_run_cost_usd: float = 0.0
 
@@ -128,6 +156,7 @@ class RerankStats(BaseModel):
             cached_input_tokens=self.cached_input_tokens + other.cached_input_tokens,
             output_tokens=self.output_tokens + other.output_tokens,
             fallback_calls=self.fallback_calls + other.fallback_calls,
+            repaired_calls=self.repaired_calls + other.repaired_calls,
             estimated_cost_usd=self.estimated_cost_usd + other.estimated_cost_usd,
             actual_run_cost_usd=self.actual_run_cost_usd + other.actual_run_cost_usd,
         )
@@ -366,6 +395,7 @@ class QueryEvaluation(BaseModel):
     latency_ms: float
     reasoning_summary: str | None = None
     top_rationales: list[CandidateRationale] | None = None
+    rerank_diagnostics: RerankDiagnostics | None = None
 
 
 class ContextGenerationResult(BaseModel):
