@@ -146,6 +146,7 @@ _RETRYABLE = (
     openai.APIConnectionError,
     openai.InternalServerError,
 )
+_OUT_OF_CREDIT_CODES = frozenset({"credit_balance_exhausted", "insufficient_quota"})
 
 
 class OpenAISubQueryGenerator:
@@ -197,8 +198,10 @@ class OpenAISubQueryGenerator:
                     ),
                 )
                 return response, (time.perf_counter() - t0) * 1000.0
-            except _RETRYABLE:
-                if attempt >= self._model_spec.max_retries:
+            except _RETRYABLE as exc:
+                # An empty account also answers 429; waiting does not help, so fail at once.
+                out_of_credit = getattr(exc, "code", None) in _OUT_OF_CREDIT_CODES
+                if out_of_credit or attempt >= self._model_spec.max_retries:
                     raise
                 self._sleep_fn(min(30.0, 2.0**attempt))
                 attempt += 1

@@ -157,8 +157,13 @@ def sweep_thresholds(
                     test_ndcg_at_10=float(gated.ndcg[test_idx].mean()) if test_idx.size else 0.0,
                 )
             )
+    seen: set[tuple[float, float]] = set()
     for point in points:
-        point.pareto_optimal = not any(
+        # Many grid points route identically; flag only the first of each outcome.
+        outcome = (point.escalation_rate, point.metrics.ndcg_at_10)
+        duplicate = outcome in seen
+        seen.add(outcome)
+        point.pareto_optimal = not duplicate and not any(
             other.escalation_rate <= point.escalation_rate
             and other.metrics.ndcg_at_10 >= point.metrics.ndcg_at_10
             and (
@@ -372,6 +377,10 @@ def summarize_signals(
 ) -> list[GateSignalSummary]:
     median = float(np.median(base_ndcg))
     above = base_ndcg > median
+    # When over half the Queries already score the maximum, split "at the median" from "below".
+    at_median = not above.any()
+    if at_median:
+        above = base_ndcg >= median
     columns: list[tuple[Literal["top1_score", "score_margin"], FloatArray]] = [
         ("top1_score", np.array([s.top1_score for s in signals], dtype=np.float64)),
         ("score_margin", np.array([s.score_margin for s in signals], dtype=np.float64)),
@@ -385,6 +394,7 @@ def summarize_signals(
             n_above_median=int(above.sum()),
             n_not_above_median=int((~above).sum()),
             base_ndcg_median=median,
+            at_median_counts_as_above=at_median,
             auc_above_median=_auc(values[above], values[~above]),
             spearman_vs_base_ndcg=_spearman(values, base_ndcg),
             spearman_vs_base_ndcg_ci=_spearman_ci(values, base_ndcg),
@@ -397,12 +407,14 @@ def summarize_signals(
     ]
 
 
-def most_frequent_gold_unit(gold: Sequence[Sequence[str]]) -> tuple[str, int]:
+def resolve_hub(gold: Sequence[Sequence[str]], configured: str | None) -> tuple[str, int]:
+    """The configured hub unit, else the most frequent gold unit, with its gold-Query count."""
     counts = Counter(unit for units in gold for unit in set(units))
-    if not counts:
-        return "", 0
-    unit = min(counts, key=lambda u: (-counts[u], u))
-    return unit, counts[unit]
+    if configured is None:
+        if not counts:
+            return "", 0
+        configured = min(counts, key=lambda u: (-counts[u], u))
+    return configured, counts[configured]
 
 
 def hub_check(

@@ -212,6 +212,8 @@ class SliceSpec(BaseModel):
     chunk_size: int = Field(default=1600, gt=0)
     chunk_overlap: int = Field(default=200, ge=0)
     candidate_pool_size: int | None = Field(default=None, gt=0)
+    # Evaluation-only: the unit whose dominance the Stage V5 hub check measures.
+    diagnostic_hub_unit: str | None = None
 
     @model_validator(mode="after")
     def _validate_slice_spec(self) -> SliceSpec:

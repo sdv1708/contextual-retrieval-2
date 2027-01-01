@@ -320,3 +320,5 @@ corpus_url = "https://huggingface.co/datasets/xlangai/BRIGHT/resolve/main/long_d
 queries_url = "https://huggingface.co/datasets/xlangai/BRIGHT/resolve/main/examples/pony-00000-of-00001.parquet"
 passages_url = "https://huggingface.co/datasets/xlangai/BRIGHT/resolve/main/documents/pony-00000-of-00001.parquet"
 candidate_pool_size = 50
+# Gold for most Queries; used only by the Stage V5 hub diagnostic, never at inference time.
+diagnostic_hub_unit = "Pony/5_methods_1.txt"

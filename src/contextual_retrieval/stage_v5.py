@@ -64,10 +64,10 @@ from contextual_retrieval.escalation_eval import (
     escalation_mask,
     expected_random_gate,
     hub_check,
-    most_frequent_gold_unit,
     random_gate_control,
     repeated_split_check,
     rescued_regressed,
+    resolve_hub,
     route,
     score_arm,
     select_on_dev,
@@ -575,6 +575,7 @@ def _build_report(
     traces: list[EscalationTrace],
     calls: EscalationCallStats,
     llm_estimated_cost_usd: float,
+    hub_unit: str | None,
 ) -> tuple[EscalationReport, BoolArray]:
     """Choose the operating point (dev half only) and score it against every control arm."""
     dev_idx, test_idx = split_indices(query_ids)
@@ -624,7 +625,7 @@ def _build_report(
         traces=traces,
     )
 
-    hub, hub_queries = most_frequent_gold_unit(gold)
+    hub, hub_queries = resolve_hub(gold, hub_unit)
     gated_rankings = [
         full_rankings[ESCALATE_ALL_ARM][i] if mask[i] else full_rankings[base_name][i]
         for i in range(len(query_ids))
@@ -891,6 +892,7 @@ def run_stage_v5(
         o.re_search.embed_cost_usd for o in outcomes.values() if o.re_search is not None
     )
 
+    slice_spec = registry.slices.get(loaded_slice.slice_id)
     report, mask = _build_report(
         cfg,
         query_ids=query_ids,
@@ -903,6 +905,7 @@ def run_stage_v5(
         traces=traces,
         calls=calls,
         llm_estimated_cost_usd=llm_estimated,
+        hub_unit=slice_spec.diagnostic_hub_unit if slice_spec is not None else None,
     )
     report = report.model_copy(update={"escalation_model": llm_spec.model_id})
 

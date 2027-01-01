@@ -620,6 +620,7 @@ class GateSignalSummary(BaseModel):
     n_above_median: int
     n_not_above_median: int
     base_ndcg_median: float
+    at_median_counts_as_above: bool = False
     auc_above_median: float
     spearman_vs_base_ndcg: float
     spearman_vs_base_ndcg_ci: tuple[float, float]

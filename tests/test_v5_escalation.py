@@ -6,7 +6,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import httpx2
 import numpy as np
+import openai
 import pytest
 import pytrec_eval
 from test_v4a_reranker import (
@@ -50,8 +52,10 @@ from contextual_retrieval.escalation_eval import (
     hub_check,
     random_gate_control,
     rescued_regressed,
+    resolve_hub,
     route,
     select_on_dev,
+    summarize_signals,
     sweep_thresholds,
 )
 from contextual_retrieval.pipeline import IngestionAbortedError
@@ -192,6 +196,26 @@ def test_openai_generator_parses_and_flags_unusable_output(tmp_path: Path) -> No
             assert plans[0].fallback_used and len(fresh) == 1
 
 
+@pytest.mark.parametrize(("code", "expected_calls"), [("credit_balance_exhausted", 1), (None, 2)])
+def test_out_of_credit_fails_fast_but_rate_limit_retries(
+    code: str | None, expected_calls: int
+) -> None:
+    client = _FakeOpenAI(None)
+    calls: list[int] = []
+
+    def _raise(**_: Any) -> Any:
+        calls.append(1)
+        response = httpx2.Response(429, request=httpx2.Request("POST", "https://example.com"))
+        raise openai.RateLimitError("429", response=response, body={"code": code})
+
+    client.chat.completions.parse = _raise
+    spec = _llm_spec().model_copy(update={"max_retries": 1})
+    generator = OpenAISubQueryGenerator(spec, client=client, sleep_fn=lambda _: None)
+    with pytest.raises(openai.RateLimitError):
+        generator.generate("q", ["p"])
+    assert len(calls) == expected_calls
+
+
 # ---------------------------------------------------------------- Accounting
 
 
@@ -233,6 +257,19 @@ def test_random_gate_escalates_same_count_and_is_deterministic() -> None:
     assert control.escalated_queries == 3
     assert control.mean_ndcg_at_10 == pytest.approx(0.3)
     assert control == random_gate_control(base, escalated, mask, "all", idx, seeds=20)
+
+
+def test_signal_summary_splits_at_maximum_when_median_is_saturated() -> None:
+    signals = [ConfidenceSignals(top1_score=s, score_margin=0.1) for s in (0.1, 0.8, 0.9)]
+    top1 = summarize_signals(signals, np.array([0.2, 1.0, 1.0]), None)[0]
+    assert top1.at_median_counts_as_above and top1.n_above_median == 2
+    assert top1.auc_above_median == 1.0
+
+
+def test_hub_resolution_prefers_configured_unit() -> None:
+    gold = [["a", "b"], ["b"]]
+    assert resolve_hub(gold, None) == ("b", 2)
+    assert resolve_hub(gold, "a") == ("a", 1)
 
 
 def test_hub_check_removes_hub_from_rankings_and_gold() -> None:
@@ -412,7 +449,7 @@ def test_cli_rejects_gate_options_outside_v5() -> None:
 # ---------------------------------------------------------------- Committed records
 
 
-@pytest.mark.parametrize("path", sorted(RESULTS_DIR.glob("v5_*.json")), ids=lambda p: p.stem)
+@pytest.mark.parametrize("path", sorted(RESULTS_DIR.rglob("v5_*.json")), ids=lambda p: p.stem)
 def test_recorded_v5_runs_match_official_pytrec_eval(path: Path) -> None:
     record = RunResult.model_validate(json.loads(path.read_text(encoding="utf-8")))
     assert record.escalation is not None and record.mode_comparisons is not None
