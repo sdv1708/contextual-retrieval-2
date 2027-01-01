@@ -21,6 +21,7 @@ ReasoningEffort = Literal["none", "minimal", "low", "medium", "high", "xhigh", "
 BM25Method = Literal["lucene", "robertson", "atire"]
 SparseEncoderProvider = Literal["bm25s", "fastembed"]
 RerankerProvider = Literal["voyage", "openai", "open_weight"]
+RankingPolicy = Literal["up_to", "exact"]
 
 
 class PathsConfig(BaseModel):
@@ -75,6 +76,7 @@ class LLMModelSpec(BaseModel):
     max_output_tokens: int = Field(default=256, gt=0)
     expected_output_tokens: int = Field(default=75, gt=0)
     reasoning_effort: ReasoningEffort | None = None
+    temperature: float | None = Field(default=None, ge=0.0)  # used by answer_quality only
     prompt_cache_min_tokens: int = Field(default=1024, gt=0)
     prompt_cache_granularity_tokens: int = Field(default=128, gt=0)
     max_concurrency: int = Field(default=8, gt=0)
@@ -133,6 +135,12 @@ class RerankerSpec(BaseModel):
     expected_output_tokens_per_candidate: int = Field(default=28, gt=0)
     expected_reasoning_tokens: int = Field(default=0, ge=0)
     reasoning_effort: ReasoningEffort | None = None
+    # LLM rerankers only: "up_to" lets the model stop early (unranked candidates keep first-stage
+    # order below the ranked ones); "exact" demands min(N, max_ranked_candidates) ranked items.
+    ranking_policy: RankingPolicy = "up_to"
+    # LLM rerankers only: present candidates in a seeded per-query shuffle instead of first-stage
+    # order, to measure position bias. Ties and unranked candidates still use first-stage order.
+    presentation_seed: int | None = None
     max_concurrency: int = Field(default=1, gt=0)
     max_retries: int = Field(default=3, ge=0)
     tiktoken_encoding: str = "o200k_base"
@@ -189,6 +197,11 @@ class StageSpec(BaseModel):
     scalar_quantile: float = Field(default=0.99, gt=0.5, le=1.0)
     reranker_model: str | None = None
     rerank_pool_depths: tuple[int, ...] | None = None
+    escalation_model: str | None = None
+    merged_pool_size: int | None = Field(default=None, gt=0)
+    sub_query_pool_size: int | None = Field(default=None, gt=0)
+    gate_top1_grid: tuple[float, ...] = ()
+    gate_margin_grid: tuple[float, ...] = ()
 
     @model_validator(mode="after")
     def _validate_stage_spec(self) -> StageSpec:
@@ -219,6 +232,8 @@ class SliceSpec(BaseModel):
     chunk_size: int = Field(default=1600, gt=0)
     chunk_overlap: int = Field(default=200, ge=0)
     candidate_pool_size: int | None = Field(default=None, gt=0)
+    # Evaluation-only: the unit whose dominance the Stage V5 hub check measures.
+    diagnostic_hub_unit: str | None = None
 
     @model_validator(mode="after")
     def _validate_slice_spec(self) -> SliceSpec:

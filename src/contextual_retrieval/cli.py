@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from rich.console import Console
 from rich.table import Table
 
+from contextual_retrieval.answer_quality_cli import answer_quality
 from contextual_retrieval.domain import (
     FusionStrategy,
     PrecisionMode,
@@ -18,7 +19,9 @@ from contextual_retrieval.domain import (
     StageV1CostEstimate,
     StageV2CostEstimate,
     StageV4CostEstimate,
+    StageV5CostEstimate,
 )
+from contextual_retrieval.escalation_view import print_escalation_report, print_v5_cost_estimate
 from contextual_retrieval.offload_cli import register_offload_commands, require_imported_scores
 from contextual_retrieval.pipeline import (
     HybridStageId,
@@ -42,6 +45,11 @@ from contextual_retrieval.pipeline import (
     validate_v3c_options,
 )
 from contextual_retrieval.registry import DEFAULT_REGISTRY_PATH, RegistryConfig, load_registry
+from contextual_retrieval.stage_v5 import (
+    estimate_stage_v5_cost,
+    run_stage_v5,
+    validate_v5_options,
+)
 
 app = typer.Typer(
     name="cr2",
@@ -59,6 +67,7 @@ class _StageCapabilities:
     supports_sparse_encoder: bool = False
     supports_compression: bool = False
     supports_reranker: bool = False
+    supports_escalation: bool = False
 
 
 _STAGE_CAPABILITIES: dict[str, _StageCapabilities] = {
@@ -97,6 +106,7 @@ _STAGE_CAPABILITIES: dict[str, _StageCapabilities] = {
         supports_sparse_encoder=True,
         supports_reranker=True,
     ),
+    "v5": _StageCapabilities(supports_dry_run=True, supports_escalation=True),
     "v4c": _StageCapabilities(
         supports_dry_run=True,
         supports_context_model=True,
@@ -385,6 +395,8 @@ def _print_run_summary(result: RunResult, output_path: Path) -> None:
             _print_hybrid_mode_comparison(result)
     if result.compression_sweeps:
         _print_compression_sweep(result)
+    if result.escalation is not None:
+        print_escalation_report(result.escalation, console)
     table = Table(title=f"Stage {result.stage.upper()} — {result.slice_name}")
     table.add_column("Metric", style="bold")
     table.add_column("Value", justify="right")
@@ -547,7 +559,9 @@ def _print_multi_slice_comparison(results: Sequence[RunResult]) -> None:
     console.print(table)
 
 
-def _guard_paid_stage[T: (StageV1CostEstimate, StageV2CostEstimate, StageV4CostEstimate)](
+def _guard_paid_stage[
+    T: (StageV1CostEstimate, StageV2CostEstimate, StageV4CostEstimate, StageV5CostEstimate)
+](
     stage_label: str,
     estimates: Sequence[T],
     printer: Callable[[T], None],
@@ -776,6 +790,36 @@ def run(
             help="Shared Candidate Pool budget for hybrid comparison modes.",
         ),
     ] = None,
+    escalation_model: Annotated[
+        str | None,
+        typer.Option(
+            "--escalation-model",
+            help=(
+                "LLM key for Stage V5 sub-queries "
+                "(e.g. gpt-5.2-escalation, gpt-6-luna-escalation)."
+            ),
+        ),
+    ] = None,
+    gate_top1: Annotated[
+        float | None,
+        typer.Option(
+            "--gate-top1",
+            help=(
+                "Stage V5 Confidence Gate: escalate Queries whose top-1 Reranker score is below "
+                "this. Without any gate option, Stage V5 sweeps the registry threshold grid."
+            ),
+        ),
+    ] = None,
+    gate_margin: Annotated[
+        float | None,
+        typer.Option(
+            "--gate-margin",
+            help=(
+                "Stage V5 Confidence Gate: escalate Queries whose top-1-to-top-5 margin is below "
+                "this."
+            ),
+        ),
+    ] = None,
     dry_run: Annotated[
         bool,
         typer.Option(
@@ -819,8 +863,16 @@ def run(
         )
     if dry_run and not caps.supports_dry_run:
         raise typer.BadParameter(
-            "--dry-run is only supported for Stages V1, V2, V3a, V3b, V3c, V4a, and V4b."
+            "--dry-run is only supported for Stages V1, V2, V3a, V3b, V3c, V4a, V4b, and V5."
         )
+    if not caps.supports_escalation and any(
+        opt is not None for opt in (escalation_model, gate_top1, gate_margin)
+    ):
+        raise typer.BadParameter(
+            "--escalation-model, --gate-top1, and --gate-margin are only supported for Stage V5."
+        )
+    if model is not None and caps.supports_escalation:
+        raise typer.BadParameter("--model is not supported for Stage V5; use --escalation-model.")
     if context_model is not None and not caps.supports_context_model:
         raise typer.BadParameter(
             "--context-model is only supported for "
@@ -944,6 +996,17 @@ def run(
         except (KeyError, ValueError, ValidationError) as exc:
             raise typer.BadParameter(str(exc)) from exc
 
+    elif resolved_stage == "v5":
+        try:
+            validate_v5_options(
+                registry,
+                escalation_model_name=escalation_model,
+                gate_top1=gate_top1,
+                gate_margin=gate_margin,
+            )
+        except (KeyError, ValueError, ValidationError) as exc:
+            raise typer.BadParameter(str(exc)) from exc
+
     slice_ids = _resolve_slice_ids(registry, slice_id, stage_id=resolved_stage)
     if len(slice_ids) > 1 and output is not None:
         raise typer.BadParameter(
@@ -1039,6 +1102,27 @@ def run(
             action_label="run",
         ):
             return
+    elif resolved_stage == "v5":
+        v5_estimates = [
+            estimate_stage_v5_cost(
+                registry,
+                slice_id=sid,
+                escalation_model_name=escalation_model,
+                gate_top1=gate_top1,
+                gate_margin=gate_margin,
+                auto_download=auto_download,
+            )
+            for sid in slice_ids
+        ]
+        if _guard_paid_stage(
+            "V5",
+            v5_estimates,
+            lambda est: print_v5_cost_estimate(est, console),
+            dry_run=dry_run,
+            yes=yes,
+            action_label="run",
+        ):
+            return
 
     results: list[RunResult] = []
     for sid in slice_ids:
@@ -1124,6 +1208,17 @@ def run(
                 auto_approve=True,
                 output_path=output,
             )
+        elif resolved_stage == "v5":
+            result, output_path = run_stage_v5(
+                registry,
+                slice_id=sid,
+                escalation_model_name=escalation_model,
+                gate_top1=gate_top1,
+                gate_margin=gate_margin,
+                auto_download=auto_download,
+                auto_approve=True,
+                output_path=output,
+            )
         else:
             run_v4 = run_stage_v4a if resolved_stage == "v4a" else run_stage_v4b
             if resolved_stage == "v4c":
@@ -1153,6 +1248,7 @@ def run(
         _print_multi_slice_comparison(results)
 
 
+app.command("answer-quality")(answer_quality)
 register_offload_commands(app)
 
 

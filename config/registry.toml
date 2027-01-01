@@ -76,7 +76,7 @@ rerank_pool_depths = [20, 50]
 
 [stages.v4b]
 description = "Reasoning-Driven Listwise Reranker (gpt-6-luna) over Hybrid Candidate Pool"
-default_slice = "reasoning"
+default_slice = "reasoning-official"
 dense_stage = "v2"
 sparse_encoder = "splade-pp"
 fusion_strategy = "rrf"
@@ -99,6 +99,28 @@ sparse_weight = 0.3
 candidate_pool_size = 50
 reranker_model = "qwen3-reranker-0.6b"
 rerank_pool_depths = [20, 50, 100]
+
+# V5 gate: confident iff top1 >= threshold AND (top1 - top5) >= threshold. There is no default
+# operating point on purpose (ADR 0004): without --gate-top1/--gate-margin the stage sweeps the grid.
+# A 0.0 threshold disables that signal; 1.01 is above the score range and escalates every Query.
+# rerank_pool_depths: [0] is the initial depth, the rest are matched-budget V4a baselines.
+[stages.v5]
+description = "Confidence-Gated Single-Hop Escalation over the V4a Reranker"
+dense_stage = "v2"
+sparse_encoder = "splade-pp"
+fusion_strategy = "rrf"
+rrf_k = 60
+candidate_pool_size = 100
+reranker_model = "rerank-3"
+rerank_pool_depths = [50, 100, 150]
+escalation_model = "gpt-5.2-escalation"
+merged_pool_size = 100
+sub_query_pool_size = 50
+gate_top1_grid = [
+    0.0, 0.40, 0.425, 0.45, 0.475, 0.50, 0.525, 0.55, 0.575, 0.60,
+    0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 1.01,
+]
+gate_margin_grid = [0.0, 0.05, 0.075, 0.10, 0.125, 0.15, 0.175, 0.20, 0.25, 0.30, 0.40]
 
 [rerankers."rerank-3"]
 provider = "voyage"
@@ -179,6 +201,90 @@ expected_reasoning_tokens = 400
 reasoning_effort = "low"
 max_concurrency = 8
 max_retries = 4
+tiktoken_encoding = "o200k_base"
+
+# "-full" variants: same model and prompt, but the LLM must rank exactly min(N, 20) candidates.
+[rerankers."gpt-6-luna-full"]
+provider = "openai"
+model_id = "gpt-6-luna"
+input_cost_per_million_tokens_usd = 0.10
+cached_input_cost_per_million_tokens_usd = 0.01
+output_cost_per_million_tokens_usd = 0.50
+max_documents = 100
+max_tokens_per_request = 350000
+max_tokens_per_pair = 32000
+max_query_tokens = 8000
+max_output_tokens = 8192
+max_ranked_candidates = 20
+expected_output_tokens_per_candidate = 28
+expected_reasoning_tokens = 600
+reasoning_effort = "medium"
+ranking_policy = "exact"
+max_concurrency = 6
+max_retries = 6
+tiktoken_encoding = "o200k_base"
+
+[rerankers."gpt-5.2-full"]
+provider = "openai"
+model_id = "gpt-5.2"
+input_cost_per_million_tokens_usd = 1.75
+cached_input_cost_per_million_tokens_usd = 0.175
+output_cost_per_million_tokens_usd = 14.00
+max_documents = 100
+max_tokens_per_request = 350000
+max_tokens_per_pair = 32000
+max_query_tokens = 8000
+max_output_tokens = 8192
+max_ranked_candidates = 20
+expected_output_tokens_per_candidate = 28
+expected_reasoning_tokens = 400
+reasoning_effort = "low"
+ranking_policy = "exact"
+max_concurrency = 8
+max_retries = 4
+tiktoken_encoding = "o200k_base"
+
+# Position-bias probes: candidates shown to the LLM in a seeded random order.
+[rerankers."gpt-6-luna-full-shuffle1"]
+provider = "openai"
+model_id = "gpt-6-luna"
+input_cost_per_million_tokens_usd = 0.10
+cached_input_cost_per_million_tokens_usd = 0.01
+output_cost_per_million_tokens_usd = 0.50
+max_documents = 100
+max_tokens_per_request = 350000
+max_tokens_per_pair = 32000
+max_query_tokens = 8000
+max_output_tokens = 8192
+max_ranked_candidates = 20
+expected_output_tokens_per_candidate = 28
+expected_reasoning_tokens = 600
+reasoning_effort = "medium"
+ranking_policy = "exact"
+presentation_seed = 1
+max_concurrency = 6
+max_retries = 6
+tiktoken_encoding = "o200k_base"
+
+[rerankers."gpt-6-luna-full-shuffle2"]
+provider = "openai"
+model_id = "gpt-6-luna"
+input_cost_per_million_tokens_usd = 0.10
+cached_input_cost_per_million_tokens_usd = 0.01
+output_cost_per_million_tokens_usd = 0.50
+max_documents = 100
+max_tokens_per_request = 350000
+max_tokens_per_pair = 32000
+max_query_tokens = 8000
+max_output_tokens = 8192
+max_ranked_candidates = 20
+expected_output_tokens_per_candidate = 28
+expected_reasoning_tokens = 600
+reasoning_effort = "medium"
+ranking_policy = "exact"
+presentation_seed = 2
+max_concurrency = 6
+max_retries = 6
 tiktoken_encoding = "o200k_base"
 
 # Scored off-machine (Stage V4c); instruction and max length are the model card's defaults.
@@ -265,6 +371,62 @@ max_concurrency = 8
 max_retries = 6
 tiktoken_encoding = "o200k_base"
 
+[llm_models."gpt-5.2-escalation"]
+provider = "openai"
+model_id = "gpt-5.2"
+input_cost_per_million_tokens_usd = 1.75
+cached_input_cost_per_million_tokens_usd = 0.175
+output_cost_per_million_tokens_usd = 14.00
+max_output_tokens = 4096
+expected_output_tokens = 400
+reasoning_effort = "low"
+max_concurrency = 4
+max_retries = 6
+tiktoken_encoding = "o200k_base"
+
+[llm_models."gpt-6-luna-escalation"]
+provider = "openai"
+model_id = "gpt-6-luna"
+input_cost_per_million_tokens_usd = 0.10
+cached_input_cost_per_million_tokens_usd = 0.01
+output_cost_per_million_tokens_usd = 0.50
+max_output_tokens = 4096
+expected_output_tokens = 400
+reasoning_effort = "low"
+max_concurrency = 4
+max_retries = 6
+tiktoken_encoding = "o200k_base"
+
+# Answer-quality check (#12): a cheap generator and a different, stronger judge model.
+[llm_models."gpt-6-luna-answer"]
+provider = "openai"
+model_id = "gpt-6-luna"
+input_cost_per_million_tokens_usd = 0.10
+cached_input_cost_per_million_tokens_usd = 0.01
+output_cost_per_million_tokens_usd = 0.50
+max_output_tokens = 2048
+expected_output_tokens = 100
+reasoning_effort = "none"
+temperature = 0.0
+max_concurrency = 6
+max_retries = 6
+tiktoken_encoding = "o200k_base"
+
+# expected_output_tokens of both entries come from a five-Query smoke run on the dev half.
+# gpt-5.2 rejects temperature 0 when it reasons, so judgments are samples; see the second pass.
+[llm_models."gpt-5.2-judge"]
+provider = "openai"
+model_id = "gpt-5.2"
+input_cost_per_million_tokens_usd = 1.75
+cached_input_cost_per_million_tokens_usd = 0.175
+output_cost_per_million_tokens_usd = 14.00
+max_output_tokens = 4096
+expected_output_tokens = 250
+reasoning_effort = "low"
+max_concurrency = 6
+max_retries = 6
+tiktoken_encoding = "o200k_base"
+
 [slices."direct-codebase"]
 name = "Direct Codebase"
 format = "anthropic_prechunked"
@@ -297,3 +459,5 @@ corpus_url = "https://huggingface.co/datasets/xlangai/BRIGHT/resolve/main/long_d
 queries_url = "https://huggingface.co/datasets/xlangai/BRIGHT/resolve/main/examples/pony-00000-of-00001.parquet"
 passages_url = "https://huggingface.co/datasets/xlangai/BRIGHT/resolve/main/documents/pony-00000-of-00001.parquet"
 candidate_pool_size = 50
+# Gold for most Queries; used only by the Stage V5 hub diagnostic, never at inference time.
+diagnostic_hub_unit = "Pony/5_methods_1.txt"

@@ -338,7 +338,7 @@ def test_load_slice_flattens_modes_with_stable_labels(results_dir: Path) -> None
 def test_analyze_slice_default_pairs_and_families(results_dir: Path) -> None:
     analysis, _ = analyze_slice(results_dir, "toy", resamples=500)
     assert analysis.baseline == "v0"
-    assert analysis.stages_missing == ["v3b", "v3c"]
+    assert analysis.stages_missing == ["v3b", "v3c", "v4b"]
     pairs = {(p.a, p.b): p for p in analysis.pairs}
     rerank50 = "v4a[toy-rerank over bm25s]/rerank@50"
     assert ("v2", "v1") in pairs
@@ -415,3 +415,32 @@ def test_main_handles_missing_slice(tmp_path: Path, capsys: pytest.CaptureFixtur
     assert code == 1
     assert "0 records" in capsys.readouterr().out
     assert (tmp_path / "analysis_absent.md").exists()
+
+
+def test_v4b_is_paired_with_hosted_reranker_over_the_same_first_stage(results_dir: Path) -> None:
+    def write_v4b(name: str, first_stage: set[str], model: str) -> None:
+        _write(
+            results_dir,
+            name,
+            "v4b",
+            _hits(36),
+            modes=[
+                _mode("hybrid_baseline", first_stage, fusion=RRF),
+                _mode("rerank", _hits(36), pool=50, fusion=RRF, reranker=model),
+            ],
+            retrieval_mode="rerank",
+            sparse_encoder="bm25s",
+            fusion_config=RRF,
+            candidate_pool_size=50,
+            reranker_model=model,
+        )
+
+    write_v4b("v4b_toy.json", _hits(20), "toy-llm")
+    write_v4b("v4b_toy_other-pool.json", _hits(5), "other-llm")
+    analysis, _ = analyze_slice(results_dir, "toy", resamples=200)
+    matched = [(p.a, p.b) for p in analysis.pairs if "same pool and depth" in p.reason]
+    # Depth 20 and the record with a different first stage are not comparable, so not paired.
+    assert matched == [
+        ("v4b[toy-llm over bm25s]/rerank@50", "v4a[toy-rerank over bm25s]/rerank@50")
+    ]
+    assert "v4b" in analysis.stages_found

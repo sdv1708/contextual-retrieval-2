@@ -55,7 +55,7 @@ All runs execute against local Qdrant (`1024d` cosine) with deterministic replay
 | **V2** | Native document-aware **Contextualized Chunk** embeddings (`voyage-context-4`, ordered windowing, bisection fallback) | Complete |
 | **V3a / b / c** | Lexical sparse (`bm25s`), learned sparse (`SPLADE` / `miniCOIL`), hybrid **Fusion Strategy** (RRF vs Linear), & **Compressed Index** (Matryoshka + `int8`/binary quantization) | Planned |
 | **V4a / b / c** | Second-stage **Reranker** comparison (hosted `rerank-3`, `gpt-5.2` reasoning reranker, open-weight Colab offload) | Planned |
-| **V5** | **Confidence Gate** + single-hop **Escalation Loop** with threshold Pareto sweep | Planned |
+| **V5** | **Confidence Gate** + single-hop **Escalation Loop** with threshold Pareto sweep ([guide](docs/guides/10-v5-confidence-gated-escalation.md)) | Complete |
 
 ---
 
@@ -169,6 +169,7 @@ docs/
   - [02 — Reasoning Slice (`BRIGHT/pony`) & Chunking Experiments](docs/guides/02-v0-reasoning-and-chunking-experiments.md)
   - [03 — Stage V1: Contextual Retrieval & Prompt Caching](docs/guides/03-v1-contextual-retrieval-and-prompt-caching.md)
   - [04 — Stage V2: Native Contextualized Embeddings (`voyage-context-4`)](docs/guides/04-v2-native-contextualized-embeddings.md)
+  - [11 — Answer-Quality Sanity Check: V0 vs V5](docs/guides/11-answer-quality-sanity-check.md)
 - **Architecture Decision Records:**
   - [ADR 0001 — Two-Slice Benchmark](docs/adr/0001-two-slice-benchmark.md)
   - [ADR 0002 — Local Qdrant Search Engine](docs/adr/0002-qdrant-local-search-engine.md)

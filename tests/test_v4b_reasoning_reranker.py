@@ -916,10 +916,10 @@ def test_v4b_validation_and_cli_default_slice(
     assert bad_provider.exit_code != 0
     assert "requires a 'openai' reranker" in bad_provider.output
 
-    # Verify real repo config loads cleanly with gpt-6-luna default and default_slice=reasoning.
+    # Verify real repo config loads cleanly with gpt-6-luna default and official slice.
     repo_registry = load_registry()
     v4b_stage = repo_registry.get_stage("v4b")
-    assert v4b_stage.default_slice == "reasoning"
+    assert v4b_stage.default_slice == "reasoning-official"
     assert v4b_stage.reranker_model == "gpt-6-luna"
     assert repo_registry.get_reranker("gpt-6-luna").provider == "openai"
     assert repo_registry.get_reranker("gpt-5.2").provider == "openai"

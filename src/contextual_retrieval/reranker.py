@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import math
 import os
+import random
 import re
 import threading
 import time
@@ -23,6 +24,7 @@ from contextual_retrieval.domain import (
     CandidateRationale,
     Chunk,
     Query,
+    RerankDiagnostics,
     RerankResponse,
     RerankStats,
     RetrievedChunk,
@@ -31,12 +33,15 @@ from contextual_retrieval.embeddings import (
     call_with_voyage_retry,
     resolve_voyage_api_key,
 )
-from contextual_retrieval.registry import RerankerSpec
+from contextual_retrieval.registry import RankingPolicy, RerankerSpec
 
 logger = logging.getLogger(__name__)
 
 RERANK_NAMESPACE = "rerank_scores"
-REASONING_RERANK_PROMPT_VERSION = "listwise-v1"
+REASONING_RERANK_PROMPT_VERSIONS: dict[RankingPolicy, str] = {
+    "up_to": "listwise-v1",
+    "exact": "listwise-v2-exact",
+}
 _TIE_EPSILON = 1e-5
 _OUTPUT_WRAPPER_OVERHEAD_TOKENS = 48
 _CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*\n?(.*?)\n?```$", re.DOTALL | re.IGNORECASE)
@@ -47,14 +52,25 @@ _REASONING_SYSTEM_PROMPT = (
     "evidence needed to answer or solve the Query—even when surface keywords differ.\n"
     "Rules:\n"
     "1. Write a concise `reasoning_summary` (1-2 sentences) diagnosing what the Query requires.\n"
-    "2. Return up to {max_ranked} unique candidate indices in `rankings`, ordered strictly from "
-    "most relevant to least relevant.\n"
+    "2. {count_rule}\n"
     "3. Assign each ranked candidate a calibrated `score` in [0.0, 1.0] (0.9-1.0 directly solves "
     "or supplies core required specification/API; 0.6-0.89 strong supporting concept/example; "
     "0.3-0.59 tangential; 0.0-0.29 weak/irrelevant) using distinct descending scores when one "
     "candidate is stronger.\n"
     "4. Give each ranked candidate a short 1-sentence `rationale` (<= 20 words)."
 )
+
+
+_COUNT_RULES: dict[RankingPolicy, str] = {
+    "up_to": (
+        "Return up to {max_ranked} unique candidate indices in `rankings`, ordered strictly from "
+        "most relevant to least relevant."
+    ),
+    "exact": (
+        "Return exactly {max_ranked} unique candidate indices in `rankings`, ordered strictly "
+        "from most relevant to least relevant, even when the later ones are only weakly relevant."
+    ),
+}
 
 
 class RankedCandidateItem(BaseModel):
@@ -74,6 +90,7 @@ class ParsedListwiseResult:
     rationales: list[str]
     reasoning_summary: str
     fallback_used: bool
+    diagnostics: RerankDiagnostics = RerankDiagnostics()
 
 
 class CachedRerankEntry(BaseModel):
@@ -86,6 +103,7 @@ class CachedRerankEntry(BaseModel):
     reasoning_summary: str | None = None
     rationales: list[str] | None = None
     fallback_used: bool = False
+    diagnostics: RerankDiagnostics | None = None
 
 
 class Reranker(Protocol):
@@ -106,6 +124,7 @@ def build_reasoning_rerank_messages(
     candidate_texts: Sequence[str],
     *,
     max_ranked: int,
+    ranking_policy: RankingPolicy = "up_to",
 ) -> list[ChatCompletionMessageParam]:
     limit = min(len(candidate_texts), max_ranked)
     numbered = "\n\n".join(
@@ -118,7 +137,9 @@ def build_reasoning_rerank_messages(
     return [
         {
             "role": "developer",
-            "content": _REASONING_SYSTEM_PROMPT.format(max_ranked=limit),
+            "content": _REASONING_SYSTEM_PROMPT.format(
+                count_rule=_COUNT_RULES[ranking_policy].format(max_ranked=limit)
+            ),
         },
         {
             "role": "user",
@@ -127,7 +148,19 @@ def build_reasoning_rerank_messages(
     ]
 
 
-def _fallback_listwise_result(candidate_count: int, reason: str) -> ParsedListwiseResult:
+def presentation_order(spec: RerankerSpec, query_text: str, candidate_count: int) -> list[int]:
+    """First-stage positions in the order they are shown to the LLM."""
+    order = list(range(candidate_count))
+    if spec.presentation_seed is not None:
+        random.Random(f"{spec.presentation_seed}:{query_text}").shuffle(order)
+    return order
+
+
+def _fallback_listwise_result(
+    candidate_count: int,
+    reason: str,
+    diagnostics: RerankDiagnostics | None = None,
+) -> ParsedListwiseResult:
     # Linearly decaying scores in (0, 0.5] preserve exact first-stage Candidate Pool order.
     scores = [0.5 * (candidate_count - i) / candidate_count for i in range(candidate_count)]
     return ParsedListwiseResult(
@@ -135,14 +168,24 @@ def _fallback_listwise_result(candidate_count: int, reason: str) -> ParsedListwi
         rationales=[""] * candidate_count,
         reasoning_summary=f"Fallback to first-stage ranking ({reason}).",
         fallback_used=True,
+        diagnostics=(diagnostics or RerankDiagnostics()).model_copy(
+            update={"fallback_reason": reason}
+        ),
     )
 
 
 def parse_listwise_rerank_output(
     raw: ListwiseRerankOutput | str | None,
     candidate_count: int,
+    *,
+    order: Sequence[int] | None = None,
 ) -> ParsedListwiseResult:
-    """Validate listwise LLM output into positional scores and rationales with fallback."""
+    """Validate listwise LLM output into positional scores and rationales with fallback.
+
+    ``order[i]`` is the first-stage position of the candidate shown to the LLM as ``[i + 1]``
+    (identity when omitted). Candidates the LLM did not rank keep their first-stage order below
+    every ranked one.
+    """
     if candidate_count <= 0:
         return ParsedListwiseResult(
             scores=[],
@@ -170,18 +213,37 @@ def parse_listwise_rerank_output(
 
     seen: set[int] = set()
     valid: list[tuple[int, int, float, str]] = []
+    out_of_range = duplicates = non_finite = clamped_scores = 0
     for pos, item in enumerate(parsed.rankings):
-        idx = item.index - 1
-        if idx < 0 or idx >= candidate_count or idx in seen:
+        shown = item.index - 1
+        if shown < 0 or shown >= candidate_count:
+            out_of_range += 1
+            continue
+        idx = order[shown] if order is not None else shown
+        if idx in seen:
+            duplicates += 1
             continue
         if not math.isfinite(item.score):
+            non_finite += 1
             continue
         seen.add(idx)
         clamped = min(1.0, max(0.0, float(item.score)))
+        clamped_scores += int(clamped != item.score)
         valid.append((pos, idx, clamped, item.rationale.strip()))
 
+    diagnostics = RerankDiagnostics(
+        returned_items=len(parsed.rankings),
+        valid_items=len(valid),
+        dropped_out_of_range=out_of_range,
+        dropped_duplicates=duplicates,
+        dropped_non_finite=non_finite,
+        clamped_scores=clamped_scores,
+        order_inversions=sum(b[2] > a[2] for a, b in zip(valid, valid[1:], strict=False)),
+    )
     if not valid:
-        return _fallback_listwise_result(candidate_count, "no valid candidate indices")
+        return _fallback_listwise_result(
+            candidate_count, "no valid candidate indices", diagnostics
+        )
 
     # Sort by calibrated score, breaking equal scores by the LLM's explicit listwise rank.
     valid.sort(key=lambda entry: (-entry[2], entry[0]))
@@ -216,6 +278,7 @@ def parse_listwise_rerank_output(
         rationales=rationales,
         reasoning_summary=parsed.reasoning_summary.strip(),
         fallback_used=False,
+        diagnostics=diagnostics,
     )
 
 
@@ -225,15 +288,18 @@ def rerank_cache_payload(
     candidate_texts: Sequence[str],
 ) -> dict[str, Any]:
     if spec.provider == "openai":
-        return {
+        payload: dict[str, Any] = {
             "provider": spec.provider,
             "model_id": spec.model_id,
-            "prompt_version": REASONING_RERANK_PROMPT_VERSION,
+            "prompt_version": REASONING_RERANK_PROMPT_VERSIONS[spec.ranking_policy],
             "reasoning_effort": spec.reasoning_effort,
             "max_ranked_candidates": spec.max_ranked_candidates,
             "query": query_text,
             "documents": list(candidate_texts),
         }
+        if spec.presentation_seed is not None:
+            payload["presentation_seed"] = spec.presentation_seed
+        return payload
     if spec.provider == "open_weight":
         return {
             "provider": spec.provider,
@@ -289,6 +355,7 @@ def estimate_rerank_request_tokens(
             query_text,
             candidate_texts,
             max_ranked=spec.max_ranked_candidates,
+            ranking_policy=spec.ranking_policy,
         )
         input_tokens = sum(
             token_counter(str(msg.get("content", ""))) for msg in messages
@@ -318,6 +385,7 @@ def estimate_cold_rerank_request_tokens(
             "",
             [],
             max_ranked=min(effective_n, spec.max_ranked_candidates),
+            ranking_policy=spec.ranking_policy,
         )
         shell_tok = sum(token_counter(str(m.get("content", ""))) for m in shell_msgs)
         req_in = shell_tok + token_counter(query_text) + effective_n * (avg_chunk_tok + 4)
@@ -360,6 +428,7 @@ def _build_rerank_response(
     reasoning_summary: str | None = None,
     rationales: Sequence[str] | None = None,
     fallback_used: bool = False,
+    diagnostics: RerankDiagnostics | None = None,
 ) -> RerankResponse:
     _validate_top_k(top_k)
     if len(scores) != len(candidates):
@@ -408,6 +477,7 @@ def _build_rerank_response(
         reasoning_summary=reasoning_summary,
         rationales=ordered_rationales,
         fallback_used=fallback_used,
+        diagnostics=diagnostics,
     )
 
 
@@ -619,10 +689,12 @@ class OpenAIReasoningReranker:
                 f"max_documents ({self._model_spec.max_documents})"
             )
 
+        order = presentation_order(self._model_spec, query.text, len(unique))
         messages = build_reasoning_rerank_messages(
             query.text,
-            [chunk.content for chunk in unique],
+            [unique[i].content for i in order],
             max_ranked=self._model_spec.max_ranked_candidates,
+            ranking_policy=self._model_spec.ranking_policy,
         )
         client = self._get_client()
 
@@ -675,6 +747,7 @@ class OpenAIReasoningReranker:
                 reasoning_summary=fallback.reasoning_summary,
                 rationales=fallback.rationales,
                 fallback_used=True,
+                diagnostics=fallback.diagnostics,
             )
 
         in_tok, cached_in, out_tok = _extract_openai_usage(response)
@@ -704,7 +777,9 @@ class OpenAIReasoningReranker:
                     if isinstance(structured, ListwiseRerankOutput)
                     else getattr(message, "content", None)
                 )
-                parsed_res = parse_listwise_rerank_output(raw_payload, len(unique))
+                parsed_res = parse_listwise_rerank_output(
+                    raw_payload, len(unique), order=order
+                )
                 if parsed_res.fallback_used:
                     logger.warning(
                         "Reasoning reranker '%s' fell back on query '%s': %s",
@@ -725,6 +800,7 @@ class OpenAIReasoningReranker:
             reasoning_summary=parsed_res.reasoning_summary,
             rationales=parsed_res.rationales,
             fallback_used=parsed_res.fallback_used,
+            diagnostics=parsed_res.diagnostics,
         )
 
 
@@ -785,6 +861,7 @@ class CachedReranker:
             reasoning_summary=full_response.reasoning_summary,
             rationales=positional_rationales,
             fallback_used=full_response.fallback_used,
+            diagnostics=full_response.diagnostics,
         )
 
     def _store_entry_if_valid(
@@ -817,6 +894,7 @@ class CachedReranker:
             reasoning_summary=entry.reasoning_summary,
             rationales=entry.rationales,
             fallback_used=entry.fallback_used,
+            diagnostics=entry.diagnostics,
         )
         cost = spec.calculate_cost_usd(
             total_tokens=entry.total_tokens,
@@ -825,6 +903,7 @@ class CachedReranker:
             output_tokens=entry.output_tokens,
         )
         fb = 1 if entry.fallback_used else 0
+        repaired = int(entry.diagnostics is not None and entry.diagnostics.repaired)
         stats = (
             RerankStats(
                 model_id=spec.model_id,
@@ -834,6 +913,7 @@ class CachedReranker:
                 cached_input_tokens=entry.cached_input_tokens,
                 output_tokens=entry.output_tokens,
                 fallback_calls=fb,
+                repaired_calls=repaired,
                 estimated_cost_usd=cost,
             )
             if cache_hit
@@ -847,6 +927,7 @@ class CachedReranker:
                 cached_input_tokens=entry.cached_input_tokens,
                 output_tokens=entry.output_tokens,
                 fallback_calls=fb,
+                repaired_calls=repaired,
                 estimated_cost_usd=cost,
                 actual_run_cost_usd=cost,
             )
