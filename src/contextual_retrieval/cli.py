@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from rich.console import Console
 from rich.table import Table
 
+from contextual_retrieval.answer_quality_cli import answer_quality
 from contextual_retrieval.domain import (
     FusionStrategy,
     PrecisionMode,
@@ -1230,6 +1231,9 @@ def run(
 
     if len(results) > 1:
         _print_multi_slice_comparison(results)
+
+
+app.command("answer-quality")(answer_quality)
 
 
 if __name__ == "__main__":
