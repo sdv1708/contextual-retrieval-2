@@ -14,7 +14,7 @@ Unless noted, every number below is in [`results/analysis_v4b_reasoning-official
 - **Reasoning trace**: a 1-2 sentence `reasoning_summary` per Query and a one-sentence `rationale` per ranked Chunk. Both are stored in the Artifact Cache and in the run record (`per_query[].reasoning_summary`, `top_rationales`).
 - **Fallback**: if the response is refused, truncated, not valid JSON, or has no usable index, the first-stage order is kept. Fallbacks are counted and not cached, so a rerun tries them again.
 - **Repair**: out-of-range, duplicate or non-finite items are dropped and scores are clamped to [0, 1]. Counts are stored in `per_query[].rerank_diagnostics`.
-- **Hub passage**: `Pony/5_methods_1.txt`, a gold passage for 105 of the 112 queries ([`analysis_reasoning-official.md`](../../results/analysis_reasoning-official.md)).
+- **Hub passage**: `Pony/5_methods_1.txt`, a gold passage for 105 of the 112 queries ([`analysis_reasoning-official.json`](../../results/analysis_reasoning-official.json)).
 
 ## 2. What Happens at Depth 50
 
