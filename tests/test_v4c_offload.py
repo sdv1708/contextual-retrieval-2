@@ -425,6 +425,15 @@ def test_cli_import_checks_reference_and_reports_refusals(
     assert "INCONSISTENT" in refused.output and "Nothing was imported" in refused.output
     assert _import("bad", "--reference", str(paths["cpu"]), "--allow-disagreement").exit_code == 0
 
+    record_path = tmp_path / "agreement.json"
+    checked = runner.invoke(
+        app,
+        ["rerank-agreement", "--scores", str(paths["bad"]), "--reference", str(paths["cpu"])]
+        + ["--output", str(record_path)],
+    )
+    assert checked.exit_code == 1
+    assert json.loads(record_path.read_text(encoding="utf-8"))["consistent"] is False
+
     paths["good"].write_bytes(b"not json")
     broken = _import("good")
     assert broken.exit_code == 1 and "Import refused" in broken.output
@@ -572,6 +581,17 @@ def test_recorded_v4c_runs_match_pytrec_eval_and_never_invent_gpu_latency(path: 
     measured = offload["gpu_environment"] is not None
     assert (offload["gpu_latency_by_depth"] is not None) == measured
     assert offload["gpu_latency_status"] == ("measured" if measured else "not measured")
+
+
+@pytest.mark.parametrize(
+    "path",
+    sorted((ROOT / "results").glob("v4a_*depths*.json"))
+    + sorted((ROOT / "results").glob("v4a_reasoning-official*.json")),
+    ids=lambda p: p.name,
+)
+def test_compared_v4a_records_match_pytrec_eval(path: Path) -> None:
+    for mode in json.loads(path.read_text(encoding="utf-8"))["mode_comparisons"]:
+        _assert_matches_pytrec(mode)
 
 
 @pytest.mark.parametrize(

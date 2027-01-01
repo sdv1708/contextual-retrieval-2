@@ -46,7 +46,7 @@ MEASUREMENT_NAMESPACE = "rerank_offload_measurements"
 DEVICE_LABELS = {"cpu": "CPU", "cuda": "GPU"}
 
 # Two runs of the same model on different hardware or precision should agree at least this well.
-# Chosen from the float32-vs-bfloat16 CPU comparison documented in guide 09, without labels.
+# Label-free, and fixed before the float32/float16/bfloat16 CPU comparison in guide 09 was run.
 MAX_MEAN_ABS_DIFF = 0.02
 MIN_MEAN_SPEARMAN = 0.98
 MIN_TOP10_OVERLAP = 0.90

@@ -78,11 +78,17 @@ class ComparisonRow(BaseModel):
     mrr_at_10: float
     vs_reference: Difference | None = None
     vs_first_stage: Difference | None = None
-    hub: HubCheck
+    hubs: dict[str, HubCheck]
     added_latency: LatencyMetrics | None = None
     latency_source: LatencySource | None = None
     gpu_latency: LatencyMetrics | None = None
     api_cost_per_query_usd: float | None = None
+
+
+class Hub(BaseModel):
+    unit: str
+    gold_queries: int
+    queries_without_other_gold: int
 
 
 class RerankComparison(BaseModel):
@@ -92,9 +98,7 @@ class RerankComparison(BaseModel):
     resamples: int
     seed: int
     reference: str
-    hub_unit: str
-    hub_gold_queries: int
-    queries_without_gold_after_hub_removal: int
+    hubs: list[Hub]
     absent_families: list[str]
     notes: list[str]
     rows: list[ComparisonRow]
@@ -187,6 +191,15 @@ def _ideal_dcg(gold_count: int, cutoff: int) -> float:
     return float((1.0 / np.log2(ranks + 1)).sum())
 
 
+def _hub_check(mode: ModeEvaluation, hub: str) -> HubCheck:
+    rank1 = [row.retrieved_relevance_units[:1] == [hub] for row in mode.per_query]
+    return HubCheck(
+        rank1_fraction=float(np.mean(rank1)),
+        ndcg_at_9_without_hub=_without_hub(mode.per_query, hub, 9)[0],
+        ndcg_at_10_without_hub_lower_bound=_without_hub(mode.per_query, hub, 10)[0],
+    )
+
+
 def _latency(
     record: RunResult, mode: ModeEvaluation, depth: int
 ) -> tuple[LatencySource | None, LatencyMetrics | None]:
@@ -205,7 +218,7 @@ def build_comparison(
     slice_id: str,
     depth: int,
     *,
-    hub_unit: str | None = None,
+    hub_units: Sequence[str] = (),
     resamples: int = DEFAULT_RESAMPLES,
     seed: int = DEFAULT_SEED,
 ) -> RerankComparison:
@@ -219,11 +232,18 @@ def build_comparison(
     gold_counts = Counter(
         unit for row in first_stage.per_query for unit in set(row.golden_relevance_units)
     )
-    hub = hub_unit or min(gold_counts, key=lambda unit: (-gold_counts[unit], unit))
+    most_common = min(gold_counts, key=lambda unit: (-gold_counts[unit], unit))
+    hubs = [
+        Hub(
+            unit=unit,
+            gold_queries=gold_counts[unit],
+            queries_without_other_gold=_without_hub(first_stage.per_query, unit, 10)[1],
+        )
+        for unit in dict.fromkeys(hub_units or (most_common,))
+    ]
     query_ids = sorted(pool_ranking)
     dev, test = split_dev_test(query_ids)
     notes: list[str] = []
-    no_gold = _without_hub(first_stage.per_query, hub, 10)[1]
 
     def _values(
         mode: ModeEvaluation, field: Callable[[QueryEvaluation], float | None], ids: Sequence[str]
@@ -239,7 +259,6 @@ def build_comparison(
     def _row(name: str, record: RunResult, mode: ModeEvaluation, system: str) -> ComparisonRow:
         baseline = _baseline_mode(record)
         mean, low, high = bootstrap_mean_ci(_ndcg(mode, query_ids), resamples=resamples, seed=seed)
-        rank1 = [row.retrieved_relevance_units[:1] == [hub] for row in mode.per_query]
         is_first_stage = mode.mode == "hybrid_baseline"
         source, gpu = (None, None) if is_first_stage else _latency(record, mode, depth)
         return ComparisonRow(
@@ -259,11 +278,7 @@ def build_comparison(
             recall_at_5=float(_values(mode, lambda row: row.recall_at_5, query_ids).mean()),
             recall_at_10=float(_values(mode, lambda row: row.recall_at_10, query_ids).mean()),
             mrr_at_10=float(_values(mode, lambda row: row.mrr_at_10, query_ids).mean()),
-            hub=HubCheck(
-                rank1_fraction=float(np.mean(rank1)),
-                ndcg_at_9_without_hub=_without_hub(mode.per_query, hub, 9)[0],
-                ndcg_at_10_without_hub_lower_bound=_without_hub(mode.per_query, hub, 10)[0],
-            ),
+            hubs={hub.unit: _hub_check(mode, hub.unit) for hub in hubs},
             added_latency=None if is_first_stage else mode.added_latency,
             latency_source=source,
             gpu_latency=gpu,
@@ -336,9 +351,7 @@ def build_comparison(
         resamples=resamples,
         seed=seed,
         reference=REFERENCE_MODEL,
-        hub_unit=hub,
-        hub_gold_queries=gold_counts[hub],
-        queries_without_gold_after_hub_removal=no_gold,
+        hubs=hubs,
         absent_families=[
             f"{stage} ({family})" for stage, family in FAMILIES.items() if family not in present
         ],
@@ -368,7 +381,7 @@ def render_comparison(comparison: RerankComparison) -> str:
     c = comparison
     metrics = []
     differences = []
-    hubs = []
+    hubs: list[list[str]] = []
     for row in c.rows:
         system = row.system if row.same_pool else f"{row.system} (different pool)"
         metrics.append(
@@ -394,13 +407,15 @@ def render_comparison(comparison: RerankComparison) -> str:
             differences.append(
                 [system, _difference_cell(row.vs_first_stage), _difference_cell(row.vs_reference)]
             )
-        hubs.append(
+        hubs.extend(
             [
                 system,
-                f"{row.hub.rank1_fraction:.4f}",
-                f"{row.hub.ndcg_at_9_without_hub:.4f}",
-                f"{row.hub.ndcg_at_10_without_hub_lower_bound:.4f}",
+                f"`{unit}`",
+                f"{check.rank1_fraction:.4f}",
+                f"{check.ndcg_at_9_without_hub:.4f}",
+                f"{check.ndcg_at_10_without_hub_lower_bound:.4f}",
             ]
+            for unit, check in row.hubs.items()
         )
     lines = [
         f"# Reranker comparison — {c.slice_id}, N={c.depth}, {c.query_count} queries",
@@ -432,14 +447,18 @@ def render_comparison(comparison: RerankComparison) -> str:
         "",
         "## Hub check",
         "",
-        f"`{c.hub_unit}` is gold for {c.hub_gold_queries} of {c.query_count} queries. The last two "
-        "columns remove it from rankings and gold sets "
-        f"({c.queries_without_gold_after_hub_removal} queries then have no gold and are skipped). "
-        "Records keep ten results per query, so nDCG@9 is exact while nDCG@10 is a lower bound.",
+        *(
+            f"`{hub.unit}` is gold for {hub.gold_queries} of {c.query_count} queries "
+            f"({hub.queries_without_other_gold} queries have no other gold and are skipped)."
+            for hub in c.hubs
+        ),
+        "The last two columns remove the hub from rankings and gold sets. Records keep ten results "
+        "per query, so nDCG@9 is exact while nDCG@10 is a lower bound.",
         "",
         *_table(
             [
                 "System",
+                "Hub",
                 "Hub at rank 1",
                 "nDCG@9 without hub",
                 "nDCG@10 without hub (lower bound)",
@@ -450,7 +469,7 @@ def render_comparison(comparison: RerankComparison) -> str:
         "## Sources",
         "",
         *(f"- {row.system}: `{row.source_file}` ({row.source_mode})" for row in c.rows),
-        *(f"- No record yet: {family}" for family in c.absent_families),
+        *(f"- No result at this depth: {family}" for family in c.absent_families),
         *(f"- Note: {note}" for note in c.notes),
     ]
     return "\n".join(lines) + "\n"
