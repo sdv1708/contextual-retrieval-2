@@ -1,0 +1,42 @@
+{
+  "scores": {
+    "file": "offload/precision-check/first-8-queries.bfloat16.json.gz",
+    "environment": {
+      "device_type": "cpu",
+      "device_name": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+      "dtype": "bfloat16",
+      "attention": "sdpa",
+      "cpu_threads": 4,
+      "torch": "2.16.0+cu132",
+      "cuda": null,
+      "transformers": "5.27.1",
+      "python": "3.12.3",
+      "batch_size": 4,
+      "batch_tokens": 16384
+    }
+  },
+  "reference": {
+    "file": "offload/precision-check/first-8-queries.float32.json.gz",
+    "environment": {
+      "device_type": "cpu",
+      "device_name": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+      "dtype": "float32",
+      "attention": "sdpa",
+      "cpu_threads": 4,
+      "torch": "2.16.0+cu132",
+      "cuda": null,
+      "transformers": "5.27.1",
+      "python": "3.12.3",
+      "batch_size": 4,
+      "batch_tokens": 16384
+    }
+  },
+  "depth": 50,
+  "pairs": 400,
+  "mean_abs_diff": 0.004854099171835813,
+  "max_abs_diff": 0.08657990511341351,
+  "mean_spearman": 0.9980072028811524,
+  "top1_agreement": 1.0,
+  "mean_top10_overlap": 0.975,
+  "consistent": true
+}

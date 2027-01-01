@@ -1,0 +1,217 @@
+{
+  "slice_id": "reasoning-official",
+  "depth": 20,
+  "query_count": 112,
+  "resamples": 10000,
+  "seed": 42,
+  "reference": "rerank-3",
+  "hubs": [
+    {
+      "unit": "Pony/5_methods_1.txt",
+      "gold_queries": 105,
+      "queries_without_other_gold": 1
+    },
+    {
+      "unit": "Pony/2_primitives_3.txt",
+      "gold_queries": 109,
+      "queries_without_other_gold": 0
+    }
+  ],
+  "absent_families": [
+    "v4b (reasoning LLM)"
+  ],
+  "notes": [],
+  "rows": [
+    {
+      "system": "first stage (no reranker)",
+      "family": "first stage",
+      "source_file": "v4a_reasoning-official.json",
+      "source_mode": "splade-pp Hybrid RRF (k=60)",
+      "same_pool": true,
+      "first_stage_pool_size": 100,
+      "ndcg_at_10": 0.13901790019476465,
+      "ndcg_at_10_ci_low": 0.11259338087284813,
+      "ndcg_at_10_ci_high": 0.16675659751594543,
+      "ndcg_at_10_dev": 0.11809952558862569,
+      "ndcg_at_10_test": 0.1599362748009036,
+      "recall_at_1": 0.0076396381861300955,
+      "hit_at_1": 0.16071428571428573,
+      "recall_at_5": 0.04976044272786468,
+      "recall_at_10": 0.07415361637094639,
+      "mrr_at_10": 0.3137577947845805,
+      "vs_reference": null,
+      "vs_first_stage": null,
+      "hubs": {
+        "Pony/5_methods_1.txt": {
+          "rank1_fraction": 0.08928571428571429,
+          "ndcg_at_9_without_hub": 0.0811001334354971,
+          "ndcg_at_10_without_hub_lower_bound": 0.07838457677353898
+        },
+        "Pony/2_primitives_3.txt": {
+          "rank1_fraction": 0.017857142857142856,
+          "ndcg_at_9_without_hub": 0.1344324633033807,
+          "ndcg_at_10_without_hub_lower_bound": 0.13177291681447365
+        }
+      },
+      "added_latency": null,
+      "latency_source": null,
+      "gpu_latency": null,
+      "api_cost_per_query_usd": 0.0
+    },
+    {
+      "system": "rerank-3",
+      "family": "hosted cross-encoder",
+      "source_file": "v4a_reasoning-official.json",
+      "source_mode": "rerank-3 (N=20)",
+      "same_pool": true,
+      "first_stage_pool_size": 100,
+      "ndcg_at_10": 0.23678042160374652,
+      "ndcg_at_10_ci_low": 0.20772549224963688,
+      "ndcg_at_10_ci_high": 0.26620967426543346,
+      "ndcg_at_10_dev": 0.23376644842037206,
+      "ndcg_at_10_test": 0.23979439478712097,
+      "recall_at_1": 0.036078214960611164,
+      "hit_at_1": 0.625,
+      "recall_at_5": 0.08017615691610461,
+      "recall_at_10": 0.09597446459727842,
+      "mrr_at_10": 0.6916879251700679,
+      "vs_reference": null,
+      "vs_first_stage": {
+        "baseline": "first stage (no reranker)",
+        "diff": 0.09776252140898187,
+        "ci_low": 0.0752076562003623,
+        "ci_high": 0.12014628885881402,
+        "p_value": 0.00009999000099990002,
+        "p_holm": 0.00029997000299970003
+      },
+      "hubs": {
+        "Pony/5_methods_1.txt": {
+          "rank1_fraction": 0.6160714285714286,
+          "ndcg_at_9_without_hub": 0.11641231190569219,
+          "ndcg_at_10_without_hub_lower_bound": 0.11111283809423009
+        },
+        "Pony/2_primitives_3.txt": {
+          "rank1_fraction": 0.008928571428571428,
+          "ndcg_at_9_without_hub": 0.23845591343300068,
+          "ndcg_at_10_without_hub_lower_bound": 0.23068349712589908
+        }
+      },
+      "added_latency": {
+        "p50_ms": 182.68754249993435,
+        "p95_ms": 240.91452209988785,
+        "mean_ms": 196.9522425624908
+      },
+      "latency_source": "hosted API",
+      "gpu_latency": null,
+      "api_cost_per_query_usd": 0.00026257366071428563
+    },
+    {
+      "system": "rerank-3-lite",
+      "family": "hosted cross-encoder",
+      "source_file": "v4a_reasoning-official_rerank-3-lite.json",
+      "source_mode": "rerank-3-lite (N=20)",
+      "same_pool": true,
+      "first_stage_pool_size": 100,
+      "ndcg_at_10": 0.2344164390368077,
+      "ndcg_at_10_ci_low": 0.20405552879301314,
+      "ndcg_at_10_ci_high": 0.2658272386864063,
+      "ndcg_at_10_dev": 0.23239311205951507,
+      "ndcg_at_10_test": 0.23643976601410036,
+      "recall_at_1": 0.04513646325993089,
+      "hit_at_1": 0.6428571428571429,
+      "recall_at_5": 0.07126009924907643,
+      "recall_at_10": 0.09443112540632155,
+      "mrr_at_10": 0.6971549036281178,
+      "vs_reference": {
+        "baseline": "rerank-3",
+        "diff": -0.002363982566938803,
+        "ci_low": -0.013388188503498096,
+        "ci_high": 0.010512898121301373,
+        "p_value": 0.7373262673732627,
+        "p_holm": 0.7373262673732627
+      },
+      "vs_first_stage": {
+        "baseline": "first stage (no reranker)",
+        "diff": 0.09539853884204305,
+        "ci_low": 0.07290581983057665,
+        "ci_high": 0.11790654249932679,
+        "p_value": 0.00009999000099990002,
+        "p_holm": 0.00029997000299970003
+      },
+      "hubs": {
+        "Pony/5_methods_1.txt": {
+          "rank1_fraction": 0.6160714285714286,
+          "ndcg_at_9_without_hub": 0.10106103083980113,
+          "ndcg_at_10_without_hub_lower_bound": 0.09656787919538891
+        },
+        "Pony/2_primitives_3.txt": {
+          "rank1_fraction": 0.0,
+          "ndcg_at_9_without_hub": 0.23717878316667157,
+          "ndcg_at_10_without_hub_lower_bound": 0.22854822058268706
+        }
+      },
+      "added_latency": {
+        "p50_ms": 157.73360999992292,
+        "p95_ms": 190.5091393999328,
+        "mean_ms": 164.42805608036386
+      },
+      "latency_source": "hosted API",
+      "gpu_latency": null,
+      "api_cost_per_query_usd": 0.0001050294642857143
+    },
+    {
+      "system": "Qwen/Qwen3-Reranker-0.6B (CPU scores)",
+      "family": "open-weight",
+      "source_file": "v4c_reasoning-official.json",
+      "source_mode": "qwen3-reranker-0.6b (N=20) [CPU latency]",
+      "same_pool": true,
+      "first_stage_pool_size": 100,
+      "ndcg_at_10": 0.12872192782012745,
+      "ndcg_at_10_ci_low": 0.10862073861232445,
+      "ndcg_at_10_ci_high": 0.14943584168877366,
+      "ndcg_at_10_dev": 0.13278957316712856,
+      "ndcg_at_10_test": 0.12465428247312631,
+      "recall_at_1": 0.00850351985455369,
+      "hit_at_1": 0.125,
+      "recall_at_5": 0.04075478643679036,
+      "recall_at_10": 0.07291144788606173,
+      "mrr_at_10": 0.2917410714285715,
+      "vs_reference": {
+        "baseline": "rerank-3",
+        "diff": -0.10805849378361906,
+        "ci_low": -0.1265766907289343,
+        "ci_high": -0.09007862521832528,
+        "p_value": 0.00009999000099990002,
+        "p_holm": 0.00019998000199980003
+      },
+      "vs_first_stage": {
+        "baseline": "first stage (no reranker)",
+        "diff": -0.010295972374637216,
+        "ci_low": -0.03255972170223473,
+        "ci_high": 0.010528678943446505,
+        "p_value": 0.36696330366963303,
+        "p_holm": 0.36696330366963303
+      },
+      "hubs": {
+        "Pony/5_methods_1.txt": {
+          "rank1_fraction": 0.08035714285714286,
+          "ndcg_at_9_without_hub": 0.06810180824118695,
+          "ndcg_at_10_without_hub_lower_bound": 0.06580167735233035
+        },
+        "Pony/2_primitives_3.txt": {
+          "rank1_fraction": 0.0,
+          "ndcg_at_9_without_hub": 0.12396228998551187,
+          "ndcg_at_10_without_hub_lower_bound": 0.12323663723735234
+        }
+      },
+      "added_latency": {
+        "p50_ms": 12980.371977999994,
+        "p95_ms": 21937.271973799896,
+        "mean_ms": 13765.95296962499
+      },
+      "latency_source": "local CPU",
+      "gpu_latency": null,
+      "api_cost_per_query_usd": 0.0
+    }
+  ]
+}

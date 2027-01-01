@@ -120,6 +120,12 @@ uv run cr2 run --stage v2 --slice all --yes
 uv run cr2 run --stage v2 --slice reasoning
 ```
 
+### Score an open-weight Reranker on Colab (Stage V4c)
+
+`cr2 rerank-export` → `notebooks/v4c_colab_reranker.ipynb` → `cr2 rerank-import` →
+`cr2 run --stage v4c` → `cr2 rerank-compare`. Steps and findings:
+[guide 09](docs/guides/09-v4c-open-weight-reranker-offload.md).
+
 ### 4. Verify tests, types, and linting
 
 ```bash

@@ -1,8 +1,10 @@
-"""CLI commands for the Stage V4c offload loop: rerank-export, rerank-import, rerank-compare."""
+"""CLI commands for the Stage V4c offload loop: rerank-export, -import, -agreement and -compare."""
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
+from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -277,18 +279,49 @@ def rerank_import(
     )
 
 
+def rerank_agreement(
+    scores_path: Annotated[Path, typer.Option("--scores", help="The score file to check.")],
+    reference_path: Annotated[Path, typer.Option("--reference", help="The score file to trust.")],
+    output: Annotated[
+        Path | None, typer.Option("--output", help="Also write the agreement as JSON.")
+    ] = None,
+) -> None:
+    """Check that two score files for one bundle agree, without importing or using labels."""
+    try:
+        scores, reference = read_json(scores_path), read_json(reference_path)
+        agreement = score_agreement(scores, reference)
+    except BundleError as exc:
+        console.print(f"[red]Cannot compare:[/red] {exc}")
+        raise typer.Exit(code=1) from exc
+    _print_agreement(agreement)
+    if output is not None:
+        record = {
+            "scores": {"file": str(scores_path), "environment": scores["environment"]},
+            "reference": {"file": str(reference_path), "environment": reference["environment"]},
+            **asdict(agreement),
+            "consistent": agreement.consistent,
+        }
+        output.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    if not agreement.consistent:
+        raise typer.Exit(code=1)
+
+
 def rerank_compare(
     slice_id: Annotated[str, typer.Option("--slice", help="Slice to compare.")],
     depth: Annotated[
         int, typer.Option("--depth", help="Candidate Pool depth shared by all rerankers.")
     ] = 50,
+    hub_units: Annotated[
+        list[str] | None,
+        typer.Option("--hub", help="Passage for the hub check; repeatable. Default: top gold."),
+    ] = None,
     registry_path: RegistryOption = DEFAULT_REGISTRY_PATH,
 ) -> None:
     """Compare every recorded reranker at one depth over the same first-stage pool."""
     registry = load_registry(registry_path)
     results_dir = registry.resolve_path(registry.paths.results_dir)
     try:
-        comparison = build_comparison(results_dir, slice_id, depth)
+        comparison = build_comparison(results_dir, slice_id, depth, hub_units=hub_units or ())
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
     markdown, json_path = write_comparison(comparison, results_dir)
@@ -299,4 +332,5 @@ def rerank_compare(
 def register_offload_commands(app: typer.Typer) -> None:
     app.command("rerank-export")(rerank_export)
     app.command("rerank-import")(rerank_import)
+    app.command("rerank-agreement")(rerank_agreement)
     app.command("rerank-compare")(rerank_compare)
