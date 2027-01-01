@@ -177,6 +177,11 @@ class StageSpec(BaseModel):
     scalar_quantile: float = Field(default=0.99, gt=0.5, le=1.0)
     reranker_model: str | None = None
     rerank_pool_depths: tuple[int, ...] | None = None
+    escalation_model: str | None = None
+    merged_pool_size: int | None = Field(default=None, gt=0)
+    sub_query_pool_size: int | None = Field(default=None, gt=0)
+    gate_top1_grid: tuple[float, ...] = ()
+    gate_margin_grid: tuple[float, ...] = ()
 
     @model_validator(mode="after")
     def _validate_stage_spec(self) -> StageSpec:

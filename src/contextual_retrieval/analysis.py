@@ -497,7 +497,11 @@ def _flatten_record(record: RunResult, path: Path, warnings: list[str]) -> list[
         )
         _add(
             mode=mode.mode,
-            mode_key=f"rerank@{mode.candidate_pool_size}" if reranked else mode.mode,
+            mode_key=(
+                mode.label
+                if mode.mode == "escalation"
+                else f"rerank@{mode.candidate_pool_size}" if reranked else mode.mode
+            ),
             metrics=mode.metrics,
             rows=mode.per_query,
             is_hybrid=hybrid,
