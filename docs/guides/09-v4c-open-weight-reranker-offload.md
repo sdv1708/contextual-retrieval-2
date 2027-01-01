@@ -16,8 +16,9 @@ All rows reorder the same Candidate Pools (SPLADE + V2, RRF, 112 queries), at N=
 | First stage, no Reranker | 0.1390 | 0.0076 | 0.1607 | 0.0498 | 0.0742 | 0.3138 |
 | `rerank-3` | 0.2795 | 0.0423 | 0.6875 | 0.0898 | 0.1218 | 0.7521 |
 | `rerank-3-lite` | 0.2619 | 0.0495 | 0.7054 | 0.0812 | 0.1077 | 0.7643 |
-| `Qwen3-Reranker-0.6B` | 0.0928 | 0.0057 | 0.0625 | 0.0292 | 0.0587 | 0.1839 |
-| V4b reasoning LLM | no record yet | | | | | |
+| `gpt-5.2` (V4b) | 0.2241 | 0.0203 | 0.3393 | 0.0700 | 0.1159 | 0.4743 |
+| `gpt-6-luna` (V4b) | 0.2168 | 0.0161 | 0.2946 | 0.0757 | 0.1162 | 0.4443 |
+| `Qwen3-Reranker-0.6B` (V4c) | 0.0928 | 0.0057 | 0.0625 | 0.0292 | 0.0587 | 0.1839 |
 
 Paired nDCG@10 differences for `Qwen3-Reranker-0.6B`, with 95% bootstrap intervals:
 
@@ -28,8 +29,10 @@ Paired nDCG@10 differences for `Qwen3-Reranker-0.6B`, with 95% bootstrap interva
 | 100 | 0.0604 | −0.0786 [−0.1071, −0.0517] | −0.2366 [−0.2587, −0.2149] |
 
 Sources: `results/analysis_rerank_reasoning-official_n{20,50,100}.json` (and `.md`), built from
-`results/v4c_reasoning-official.json`, `results/v4a_reasoning-official.json` and
-`results/v4a_reasoning-official_rerank-3-lite.json`. Nothing was tuned: model, instruction and
+`results/v4c_reasoning-official.json`, `results/v4a_reasoning-official.json`,
+`results/v4a_reasoning-official_rerank-3-lite.json` and the two
+`results/v4b_reasoning-official*_pool100.json` records (V4b has no N=100 run). Nothing in V4c was
+tuned: model, instruction and
 depths were fixed before any metric was computed.
 
 ### Much of `rerank-3`'s lead is one passage
@@ -41,11 +44,14 @@ depths were fixed before any metric was computed.
 | First stage | 8.9% | 0.0811 | 0.0784 |
 | `rerank-3` | 66.1% | 0.1447 | 0.1378 |
 | `rerank-3-lite` | 66.1% | 0.1115 | 0.1060 |
+| `gpt-5.2` | 15.2% | 0.1650 | 0.1569 |
+| `gpt-6-luna` | 11.6% | 0.1585 | 0.1496 |
 | `Qwen3-Reranker-0.6B` | 2.7% | 0.0597 | 0.0592 |
 
 The passage is removed from rankings and gold sets, and one query with no other gold is skipped.
 Records keep ten results per query, so removing one can leave nine: nDCG@9 is exact, nDCG@10 is a
-lower bound. The order of the four systems does not change.
+lower bound. Without that passage the two LLM rerankers score above `rerank-3`, while
+`Qwen3-Reranker-0.6B` stays below the first stage.
 
 ### Is the low score a bug?
 

@@ -469,7 +469,7 @@ def render_comparison(comparison: RerankComparison) -> str:
         "## Sources",
         "",
         *(f"- {row.system}: `{row.source_file}` ({row.source_mode})" for row in c.rows),
-        *(f"- No record yet: {family}" for family in c.absent_families),
+        *(f"- No result at this depth: {family}" for family in c.absent_families),
         *(f"- Note: {note}" for note in c.notes),
     ]
     return "\n".join(lines) + "\n"

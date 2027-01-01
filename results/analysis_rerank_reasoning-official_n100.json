@@ -20,7 +20,11 @@
   "absent_families": [
     "v4b (reasoning LLM)"
   ],
-  "notes": [],
+  "notes": [
+    "v4a_reasoning-official_depths200_400.json: no rerank result at depth 100",
+    "v4b_reasoning-official_gpt-5_2_pool100.json: no rerank result at depth 100",
+    "v4b_reasoning-official_pool100.json: no rerank result at depth 100"
+  ],
   "rows": [
     {
       "system": "first stage (no reranker)",

@@ -40,4 +40,7 @@ The last two columns remove the hub from rankings and gold sets. Records keep te
 - rerank-3: `v4a_reasoning-official.json` (rerank-3 (N=100))
 - rerank-3-lite: `v4a_reasoning-official_rerank-3-lite.json` (rerank-3-lite (N=100))
 - Qwen/Qwen3-Reranker-0.6B (CPU scores): `v4c_reasoning-official.json` (qwen3-reranker-0.6b (N=100) [CPU latency])
-- No record yet: v4b (reasoning LLM)
+- No result at this depth: v4b (reasoning LLM)
+- Note: v4a_reasoning-official_depths200_400.json: no rerank result at depth 100
+- Note: v4b_reasoning-official_gpt-5_2_pool100.json: no rerank result at depth 100
+- Note: v4b_reasoning-official_pool100.json: no rerank result at depth 100
