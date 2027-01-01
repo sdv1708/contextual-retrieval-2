@@ -20,7 +20,7 @@ SliceFormat = Literal["anthropic_prechunked", "raw_documents", "bright_passages"
 ReasoningEffort = Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"]
 BM25Method = Literal["lucene", "robertson", "atire"]
 SparseEncoderProvider = Literal["bm25s", "fastembed"]
-RerankerProvider = Literal["voyage", "openai"]
+RerankerProvider = Literal["voyage", "openai", "open_weight"]
 RankingPolicy = Literal["up_to", "exact"]
 
 
@@ -144,6 +144,18 @@ class RerankerSpec(BaseModel):
     max_concurrency: int = Field(default=1, gt=0)
     max_retries: int = Field(default=3, ge=0)
     tiktoken_encoding: str = "o200k_base"
+    # Open-weight rerankers only (Stage V4c): what must be fixed for scores to be reproducible.
+    revision: str | None = None
+    scoring_recipe: str | None = None
+    instruction: str | None = None
+
+    @model_validator(mode="after")
+    def _validate_open_weight_spec(self) -> RerankerSpec:
+        if self.provider == "open_weight" and not (
+            self.revision and self.scoring_recipe and self.instruction
+        ):
+            raise ValueError("open_weight rerankers require revision, scoring_recipe, instruction")
+        return self
 
     def calculate_cost_usd(
         self,

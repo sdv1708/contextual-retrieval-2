@@ -300,6 +300,18 @@ def rerank_cache_payload(
         if spec.presentation_seed is not None:
             payload["presentation_seed"] = spec.presentation_seed
         return payload
+    if spec.provider == "open_weight":
+        return {
+            "provider": spec.provider,
+            "model_id": spec.model_id,
+            "truncation": spec.truncation,
+            "revision": spec.revision,
+            "scoring_recipe": spec.scoring_recipe,
+            "instruction": spec.instruction,
+            "max_tokens_per_pair": spec.max_tokens_per_pair,
+            "query": query_text,
+            "documents": list(candidate_texts),
+        }
     return {
         "provider": spec.provider,
         "model_id": spec.model_id,
@@ -797,6 +809,10 @@ def create_reranker(model_spec: RerankerSpec) -> Reranker:
         return VoyageReranker(model_spec)
     if model_spec.provider == "openai":
         return OpenAIReasoningReranker(model_spec)
+    if model_spec.provider == "open_weight":
+        from contextual_retrieval.offload import OffloadedReranker
+
+        return OffloadedReranker(model_spec)
     raise ValueError(f"Unsupported reranker provider '{model_spec.provider}'")
 
 

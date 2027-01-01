@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -745,6 +745,22 @@ class StageV5CostEstimate(BaseModel):
         )
 
 
+class RerankOffloadInfo(BaseModel):
+    """Where offloaded (Stage V4c) scores came from; latencies are kept apart per device."""
+
+    score_device: Literal["cpu", "cuda"]
+    model_revision: str
+    scoring_recipe: str
+    instruction: str
+    bundle_sha256: str
+    scores_sha256: str
+    cpu_environment: dict[str, Any] | None = None
+    gpu_environment: dict[str, Any] | None = None
+    cpu_latency_by_depth: dict[int, LatencyMetrics] | None = None
+    gpu_latency_by_depth: dict[int, LatencyMetrics] | None = None
+    gpu_latency_status: Literal["measured", "not measured"] = "not measured"
+
+
 class RunResult(BaseModel):
     stage: str
     slice_id: str
@@ -779,6 +795,7 @@ class RunResult(BaseModel):
     per_query_cost_usd: float | None = None
     rerank_pool_depths: list[int] | None = None
     lift_vs_first_stage: MetricLift | None = None
+    rerank_offload: RerankOffloadInfo | None = None
     mode_comparisons: list[ModeEvaluation] | None = None
     compression_config: CompressionConfig | None = None
     compression_sweeps: list[CompressionEvaluation] | None = None

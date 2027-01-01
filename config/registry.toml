@@ -87,6 +87,19 @@ candidate_pool_size = 50
 reranker_model = "gpt-6-luna"
 rerank_pool_depths = [20, 50]
 
+[stages.v4c]
+description = "Open-Weight Reranker scored off-machine (Colab GPU) over Hybrid Candidate Pool"
+default_slice = "reasoning-official"
+dense_stage = "v2"
+sparse_encoder = "splade-pp"
+fusion_strategy = "rrf"
+rrf_k = 60
+dense_weight = 0.7
+sparse_weight = 0.3
+candidate_pool_size = 50
+reranker_model = "qwen3-reranker-0.6b"
+rerank_pool_depths = [20, 50, 100]
+
 # V5 gate: confident iff top1 >= threshold AND (top1 - top5) >= threshold. There is no default
 # operating point on purpose (ADR 0004): without --gate-top1/--gate-margin the stage sweeps the grid.
 # A 0.0 threshold disables that signal; 1.01 is above the score range and escalates every Query.
@@ -272,6 +285,18 @@ ranking_policy = "exact"
 presentation_seed = 2
 max_concurrency = 6
 max_retries = 6
+tiktoken_encoding = "o200k_base"
+
+# Scored off-machine (Stage V4c); instruction and max length are the model card's defaults.
+[rerankers."qwen3-reranker-0.6b"]
+provider = "open_weight"
+model_id = "Qwen/Qwen3-Reranker-0.6B"
+revision = "e61197ed45024b0ed8a2d74b80b4d909f1255473"
+scoring_recipe = "qwen3-yes-no"
+instruction = "Given a web search query, retrieve relevant passages that answer the query"
+max_documents = 1000
+max_tokens_per_pair = 8192
+truncation = true
 tiktoken_encoding = "o200k_base"
 
 [sparse_encoders."bm25s"]

@@ -127,7 +127,7 @@ gensim `LuceneBM25Model` + pyserini analyzer), so 12.1 vs 7.9 is an implementati
 | # | Ticket | State |
 |---|---|---|
 | 9 | V4b LLM reasoning reranker | **Merged, verified.** Not done: position-bias shuffle run, exact-count prompt run, `gpt-6.2-sol` (configs exist; they hit the credit outage). Issue still open on GitHub. |
-| 10 | V4c open-weight reranker offload | **In progress** at the time of writing (see section 7). Needs the owner's Colab GPU run. |
+| 10 | V4c open-weight reranker offload | **Code merged, NOT verified, no results committed** (see section 7). Needs the owner's Colab GPU run. |
 | 11 | V5 confidence-gated escalation | **Merged, verified.** Null result vs deeper reranking. Issue still open on GitHub. |
 | 12 | Answer quality V0 vs V5 | **Merged, verified.** Null result on correctness. Not done: compiling the Pony answers, human review of verdicts, second judge pass on the control sample. Issue still open on GitHub. |
 | 13 | Plotly dashboard | Not started, by the owner's instruction: wait until results are judged publishable. |
@@ -139,16 +139,24 @@ gensim `LuceneBM25Model` + pyserini analyzer), so 12.1 vs 7.9 is an implementati
 
 GitHub issues #9–#12 have not been closed or commented on; do that when the owner agrees.
 
-## 7. Work in flight when this file was written
+## 7. Ticket #10 is merged but NOT verified
 
-One agent was still running in a git worktree under `.claude/worktrees/` (local to the container,
-not pushed). If the container is gone, its unmerged work is lost and the ticket restarts from the
-integration branch.
+At the owner's request the committed part of #10 (commit `ba22938`: `offload.py`, `offload_cli.py`,
+`offload_scorer.py`, Stage `v4c`, reranker `qwen3-reranker-0.6b`, the notebook and bundle) was merged
+into this branch before the agent finished and before any verification. The merge needed manual
+conflict resolution in `config/registry.toml`, `cli.py`, `domain.py`, `registry.py` and
+`reranker.py` (both sides kept). Tests, lint and type checks pass on the result. Treat it as
+unreviewed code:
 
-- **#10** — branch `worktree-agent-a89af1a208ac3c2fc`, first commit `ba22938`. Adds `offload.py`,
-  `offload_cli.py`, `offload_scorer.py`, a notebook and a bundle; was running the real
-  Qwen3-Reranker-0.6B scoring on CPU. Not yet verified or merged.
-This section is replaced with the verified outcome once #10 lands.
+- No V4c result record is committed. The agent's CPU scoring run was still going (depth 100) when
+  this was written; its later commits (records, guide `09-…`, Colab checklist) live only on the
+  local branch `worktree-agent-a89af1a208ac3c2fc` until merged.
+- Interim, unverified CPU numbers on Pony: Qwen3-Reranker-0.6B scored 0.129 (depth 20) and 0.093
+  (depth 50) against a 0.139 first stage, i.e. it made results worse. Not yet known whether that is
+  real (the BRIGHT paper also reports small cross-encoders hurting) or a prompt-format / bfloat16
+  bug. Check this before trusting or publishing anything from V4c; the owner's Colab GPU run at
+  full precision is the natural cross-check.
+- Verification steps in section 10 have not been applied to #10.
 
 ## 8. Spend so far (USD, approximate)
 

@@ -75,6 +75,7 @@ from contextual_retrieval.index import (
     measure_collection_storage,
     measure_directory_storage,
 )
+from contextual_retrieval.offload import attach_offload_info
 from contextual_retrieval.registry import (
     LLMModelSpec,
     ModelSpec,
@@ -2854,7 +2855,7 @@ def run_stage_v3c(
     )
     return result, target_path
 
-RerankStageId = Literal["v4a", "v4b"]
+RerankStageId = Literal["v4a", "v4b", "v4c"]
 
 
 @dataclass(frozen=True)
@@ -2874,6 +2875,11 @@ _RERANK_STAGE_RULES: dict[RerankStageId, _RerankStageRule] = {
         default_reranker="gpt-6-luna",
         expected_provider="openai",
         default_depths=(20, 50),
+    ),
+    "v4c": _RerankStageRule(
+        default_reranker="qwen3-reranker-0.6b",
+        expected_provider="open_weight",
+        default_depths=(20, 50, 100),
     ),
 }
 
@@ -3951,6 +3957,23 @@ def _run_rerank_stage(
         mode_comparisons=[baseline_eval, *depth_evals],
         per_query=primary_mode.per_query,
     )
+    if stage_id == "v4c":
+        result = attach_offload_info(
+            result,
+            cache_dir / "artifact_cache.sqlite3",
+            active_reranker_spec,
+            {
+                depth: [
+                    (query.text, [chunk_by_id[hit.chunk_id].content for hit in pool[:depth]])
+                    for query, pool in zip(
+                        loaded_slice.queries, pools.pools_per_query, strict=True
+                    )
+                ]
+                for depth in cfg.pool_depths
+            },
+        )
+        if result.rerank_offload is not None and result.rerank_offload.score_device == "cuda":
+            suffix_parts.append("gpu")
     target_path = _write_run_result(
         registry,
         result,
@@ -4046,6 +4069,62 @@ def run_stage_v4b(
     return _run_rerank_stage(
         registry,
         "v4b",
+        slice_id=slice_id,
+        dense_stage=dense_stage,
+        sparse_encoder_name=sparse_encoder_name,
+        fusion_strategy=fusion_strategy,
+        rrf_k=rrf_k,
+        dense_weight=dense_weight,
+        sparse_weight=sparse_weight,
+        candidate_pool_size=candidate_pool_size,
+        reranker_name=reranker_name,
+        rerank_pool_depths=rerank_pool_depths,
+        model_name=model_name,
+        context_model_name=context_model_name,
+        benchmark_slice=benchmark_slice,
+        embedder=embedder,
+        contextualized_embedder=contextualized_embedder,
+        context_generator=context_generator,
+        sparse_encoder=sparse_encoder,
+        reranker=reranker,
+        token_counter=token_counter,
+        auto_download=auto_download,
+        auto_approve=auto_approve,
+        confirm_fn=confirm_fn,
+        output_path=output_path,
+    )
+
+
+def run_stage_v4c(
+    registry: RegistryConfig,
+    *,
+    slice_id: str | None = None,
+    dense_stage: str | None = None,
+    sparse_encoder_name: str | None = None,
+    fusion_strategy: FusionStrategy | None = None,
+    rrf_k: int | None = None,
+    dense_weight: float | None = None,
+    sparse_weight: float | None = None,
+    candidate_pool_size: int | None = None,
+    reranker_name: str | None = None,
+    rerank_pool_depths: Sequence[int] | None = None,
+    model_name: str | None = None,
+    context_model_name: str | None = None,
+    benchmark_slice: BenchmarkSlice | None = None,
+    embedder: DenseEmbedder | None = None,
+    contextualized_embedder: ContextualizedDenseEmbedder | None = None,
+    context_generator: ContextGenerator | None = None,
+    sparse_encoder: LearnedSparseEncoder | None = None,
+    reranker: Reranker | None = None,
+    token_counter: TokenCounter | None = None,
+    auto_download: bool = False,
+    auto_approve: bool = False,
+    confirm_fn: Callable[[StageV4CostEstimate], bool] | None = None,
+    output_path: Path | None = None,
+) -> tuple[RunResult, Path]:
+    return _run_rerank_stage(
+        registry,
+        "v4c",
         slice_id=slice_id,
         dense_stage=dense_stage,
         sparse_encoder_name=sparse_encoder_name,
