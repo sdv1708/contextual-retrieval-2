@@ -55,7 +55,7 @@ All runs execute against local Qdrant (`1024d` cosine) with deterministic replay
 | **V2** | Native document-aware **Contextualized Chunk** embeddings (`voyage-context-4`, ordered windowing, bisection fallback) | Complete |
 | **V3a / b / c** | Lexical sparse (`bm25s`), learned sparse (`SPLADE` / `miniCOIL`), hybrid **Fusion Strategy** (RRF vs Linear), & **Compressed Index** (Matryoshka + `int8`/binary quantization) | Planned |
 | **V4a / b / c** | Second-stage **Reranker** comparison (hosted `rerank-3`, `gpt-5.2` reasoning reranker, open-weight Colab offload) | Planned |
-| **V5** | **Confidence Gate** + single-hop **Escalation Loop** with threshold Pareto sweep | Planned |
+| **V5** | **Confidence Gate** + single-hop **Escalation Loop** with threshold Pareto sweep ([guide](docs/guides/10-v5-confidence-gated-escalation.md)) | Complete |
 
 ---
 
