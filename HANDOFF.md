@@ -46,7 +46,7 @@ ticket #9 reviewed and finished that code, so nothing in it is unreviewed any mo
   aborts on the first exhausted retry (it needed 21 restarts on Pony; lower `max_concurrency`).
 - **`data/` and `cache/` are not in git and die with the container.** `data/raw` (71 MB) re-downloads
   automatically. `cache/artifact_cache.sqlite3` (about 930 MB) holds every paid API response; without
-  it, a "replay" re-pays. Total paid so far is roughly $12 (section 8), so rebuilding is affordable,
+  it, a "replay" re-pays. Total paid so far is roughly $15 (section 8), so rebuilding is affordable,
   but LLM outputs are not guaranteed to reproduce exactly. The committed records are the source of
   truth; the cache is a convenience.
 - BRIGHT files for `biology`, `robotics`, `economics`, `theoremqa_theorems` were downloaded into
@@ -56,7 +56,8 @@ ticket #9 reviewed and finished that code, so nothing in it is unreviewed any mo
 
 Full tables with intervals: `results/analysis_reasoning-official.md` (regenerate with
 `uv run python -m contextual_retrieval.analysis --slice reasoning-official --compare-slice reasoning`;
-it has NOT been regenerated since #9 and #11 merged — do that first in the next session).
+regenerated after #9, #11 and #12 merged; it names V5 gated "best overall", which must be read next
+to finding 6 below: rerank-3 at depth 200 ties it).
 
 | System | nDCG@10 | Record |
 |---|---|---|
@@ -85,6 +86,15 @@ Findings that held up under paired bootstrap tests and dev/test selection:
 6. V5 escalation beats rerank-3 at depth 50 and 100 but ties rerank-3 at depth 200 on the held-out
    half (−0.007 [−0.038, +0.023]); the dev-chosen gate escalates about 92% of queries.
 7. On `direct-codebase`, V5 changes nothing (0.855 with or without it).
+8. Answer quality (#12, `results/answer_quality_v0-vs-v5.json`; 30 hard held-out queries, generator
+   `gpt-6-luna`, blind judge `gpt-5.2`): V5 context does not give measurably more correct answers
+   than V0 context (5 wins / 23 ties / 2 losses, sign test p=0.45, +0.13 [−0.07, +0.33] on a 1–5
+   scale; random control sample 3/22/5). Answers are better supported by their passages with V5
+   (faithfulness 17/12/1, +0.97) but plain rerank-3 gives the same (16/14/0), and V5 vs rerank-3 is
+   5/20/5. On `direct-codebase` any retrieval beats none by +2.3 points. On Pony there is no
+   reference answer (`gold_answer` is N/A for all 112), so correctness there is judge-assessed
+   against the gold passages; gold passages add only +0.25 over no retrieval, so the check has little
+   headroom. The sample can detect a difference of about 0.3 points, not less.
 
 Published reference points (BRIGHT paper, arXiv 2407.12883v4, Pony, nDCG@10 x100): BM25 7.9;
 Voyage 1.5; OpenAI 2.4; Cohere 1.9; Google 3.6; Qwen 9.9; GritLM 22.0; GPT-4 rerank of BM25 top-100
@@ -119,7 +129,7 @@ gensim `LuceneBM25Model` + pyserini analyzer), so 12.1 vs 7.9 is an implementati
 | 9 | V4b LLM reasoning reranker | **Merged, verified.** Not done: position-bias shuffle run, exact-count prompt run, `gpt-6.2-sol` (configs exist; they hit the credit outage). Issue still open on GitHub. |
 | 10 | V4c open-weight reranker offload | **In progress** at the time of writing (see section 7). Needs the owner's Colab GPU run. |
 | 11 | V5 confidence-gated escalation | **Merged, verified.** Null result vs deeper reranking. Issue still open on GitHub. |
-| 12 | Answer quality V0 vs V5 | **In progress** at the time of writing (see section 7). |
+| 12 | Answer quality V0 vs V5 | **Merged, verified.** Null result on correctness. Not done: compiling the Pony answers, human review of verdicts, second judge pass on the control sample. Issue still open on GitHub. |
 | 13 | Plotly dashboard | Not started, by the owner's instruction: wait until results are judged publishable. |
 | 14 | README charts, ablation writeup, Pages | Not started, same reason. |
 | 23 | Multi-task slices (Biology, Robotics, Economics, TheoremQA-theorems) | Not started (an agent was launched and stopped before it changed anything). |
@@ -131,21 +141,19 @@ GitHub issues #9–#12 have not been closed or commented on; do that when the ow
 
 ## 7. Work in flight when this file was written
 
-Two agents were still running in git worktrees under `.claude/worktrees/` (local to the container,
-not pushed). If the container is gone, their unmerged work is lost and the ticket restarts from the
+One agent was still running in a git worktree under `.claude/worktrees/` (local to the container,
+not pushed). If the container is gone, its unmerged work is lost and the ticket restarts from the
 integration branch.
 
 - **#10** — branch `worktree-agent-a89af1a208ac3c2fc`, first commit `ba22938`. Adds `offload.py`,
   `offload_cli.py`, `offload_scorer.py`, a notebook and a bundle; was running the real
   Qwen3-Reranker-0.6B scoring on CPU. Not yet verified or merged.
-- **#12** — branch `worktree-agent-afb578ce82bc49741`. Not yet reported.
-
-This section is replaced with verified outcomes once they land (see the end of the file).
+This section is replaced with the verified outcome once #10 lands.
 
 ## 8. Spend so far (USD, approximate)
 
-Official-slice reruns V0–V4a 2.30; #9 3.85; #11 3.50; #10 and #12 not yet reported. Caps given to
-the agents: #10 2, #12 8.
+Official-slice reruns V0–V4a 2.30; #9 3.85; #11 3.50; #12 5.31; #10 not yet reported (cap 2).
+Total about 15.
 
 ## 9. Starting notes for the open tickets
 
@@ -168,7 +176,8 @@ passages while other jobs were running. Reuse #10's bundle/integrity design; cac
 included as the matched baseline for V5. `--candidate-pool-size 100` is required for V4b to rerank
 the same candidates as the V4a records. V1 on Biology only, dry-run first (rough estimate $10–15).
 
-**#26 analysis.** Paper baselines for the four tasks (nDCG@10 x100, Table 2): Biology BM25 18.9 /
+**#26 analysis.** The answer-quality check should be rerun on a StackExchange task, where every
+query has a reference answer (`cr2 answer-quality`; see `docs/guides/11-answer-quality-sanity-check.md`). Paper baselines for the four tasks (nDCG@10 x100, Table 2): Biology BM25 18.9 /
 Voyage 23.1; Robotics 13.6 / 10.8; Economics 14.9 / 19.9; TheoremQA-theorems 4.9 / 11.6.
 
 **#13/#14.** Build only from committed records; make the old-vs-new protocol comparison and the
@@ -180,7 +189,7 @@ Implementation was delegated to agents; nothing was merged on an agent's word. F
 
 1. Recompute every headline metric from the record's `per_query` lists with `pytrec_eval`.
 2. Check the first-stage rankings are identical to the baseline record being compared against.
-3. Rerun the stage from cache: identical rankings, zero API calls.
+3. Rerun the stage from cache: identical rankings (or identical artifact hash), zero API calls.
 4. Recompute held-out comparisons independently (own bootstrap over `split_dev_test` ids).
 5. Read prompts for label leakage (no gold ids, no corpus-specific hints).
 6. `uv run pytest -q`, `uv run ruff check .`, `uv run mypy` on the merged branch.
