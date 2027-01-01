@@ -16,7 +16,8 @@ class ArtifactCache:
     def __init__(self, db_path: Path) -> None:
         self.db_path = db_path
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(str(self.db_path))
+        # Generous busy timeout so several benchmark processes can share one cache file.
+        self._conn = sqlite3.connect(str(self.db_path), timeout=120.0)
         self._conn.execute(
             """
             CREATE TABLE IF NOT EXISTS artifacts (

@@ -8,6 +8,7 @@ import pytest
 from contextual_retrieval.registry import SliceSpec
 from contextual_retrieval.slices import (
     load_bright_long_documents_slice,
+    load_bright_passages_slice,
     load_direct_codebase_slice,
 )
 
@@ -239,3 +240,126 @@ def test_load_real_bright_pony_slice_when_downloaded() -> None:
     assert all(
         gold_id in doc_ids for q in loaded.queries for gold_id in q.golden_relevance_units
     )
+
+
+def _write_bright_passages_fixture(
+    tmp_path: Path,
+    *,
+    passages: list[dict[str, str]] | None = None,
+    queries: list[dict[str, object]] | None = None,
+) -> tuple[Path, Path, Path]:
+    long_path = tmp_path / "long_documents.parquet"
+    queries_path = tmp_path / "examples.parquet"
+    passages_path = tmp_path / "documents.parquet"
+    pq.write_table(
+        pa.Table.from_pylist(
+            [
+                {"id": "Pony/a_b.txt", "content": "alpha one. alpha two. alpha three."},
+                {"id": "Pony/c.txt", "content": "gamma only."},
+            ]
+        ),
+        long_path,
+    )
+    pq.write_table(
+        pa.Table.from_pylist(
+            passages
+            or [
+                {"id": "Pony/a_b_10.txt", "content": "alpha three."},
+                {"id": "Pony/a_b_2.txt", "content": "alpha two."},
+                {"id": "Pony/a_b_1.txt", "content": "alpha one."},
+                {"id": "Pony/c_1.txt", "content": "gamma only."},
+                {"id": "Pony/c_2.txt", "content": "   "},
+            ]
+        ),
+        passages_path,
+    )
+    pq.write_table(
+        pa.Table.from_pylist(
+            queries
+            or [
+                {
+                    "id": "0",
+                    "query": "which alpha?",
+                    "gold_ids": ["Pony/a_b_2.txt", "Pony/c_1.txt"],
+                    "gold_ids_long": ["Pony/a_b.txt"],
+                    "excluded_ids": ["N/A"],
+                }
+            ]
+        ),
+        queries_path,
+    )
+    return long_path, queries_path, passages_path
+
+
+def test_load_bright_passages_slice_uses_official_passages_with_parent_context(
+    tmp_path: Path,
+) -> None:
+    loaded = load_bright_passages_slice(*_write_bright_passages_fixture(tmp_path))
+
+    assert loaded.relevance_unit == "chunk"
+    assert [doc.doc_id for doc in loaded.corpus.documents] == ["Pony/a_b.txt", "Pony/c.txt"]
+    first = loaded.corpus.documents[0]
+    assert first.content == "alpha one. alpha two. alpha three."
+    # Passages are ordered numerically (1, 2, 10), never lexicographically, and never re-chunked.
+    assert [c.chunk_id for c in first.chunks] == [
+        "Pony/a_b_1.txt",
+        "Pony/a_b_2.txt",
+        "Pony/a_b_10.txt",
+    ]
+    assert [c.content for c in first.chunks] == ["alpha one.", "alpha two.", "alpha three."]
+    # Whitespace-only passages cannot be embedded and are left out of the index.
+    assert [c.chunk_id for c in loaded.corpus.documents[1].chunks] == ["Pony/c_1.txt"]
+    assert loaded.queries[0].golden_relevance_units == ("Pony/a_b_2.txt", "Pony/c_1.txt")
+
+
+def test_load_bright_passages_slice_rejects_unsupported_inputs(tmp_path: Path) -> None:
+    def query(**overrides: object) -> list[dict[str, object]]:
+        base: dict[str, object] = {
+            "id": "0",
+            "query": "q",
+            "gold_ids": ["Pony/a_b_1.txt"],
+            "gold_ids_long": ["Pony/a_b.txt"],
+            "excluded_ids": ["N/A"],
+        }
+        return [{**base, **overrides}]
+
+    cases: list[tuple[str, dict[str, object]]] = [
+        ("excluded_ids", {"queries": query(excluded_ids=["Pony/c_1.txt"])}),
+        ("not found in corpus", {"queries": query(gold_ids=["Pony/zzz_1.txt"])}),
+        ("empty and not indexed", {"queries": query(gold_ids=["Pony/c_2.txt"])}),
+        ("missing from the long", {"passages": [{"id": "Pony/zzz_1.txt", "content": "x"}]}),
+        ("does not match", {"passages": [{"id": "Pony/c.txt", "content": "x"}]}),
+    ]
+    for idx, (message, kwargs) in enumerate(cases):
+        case_dir = tmp_path / str(idx)
+        case_dir.mkdir()
+        paths = _write_bright_passages_fixture(case_dir, **kwargs)  # type: ignore[arg-type]
+        with pytest.raises(ValueError, match=message):
+            load_bright_passages_slice(*paths)
+
+
+def test_slice_spec_bright_passages_requires_chunk_unit_and_passages_file() -> None:
+    with pytest.raises(ValueError, match="passages_file"):
+        SliceSpec(name="Bad", format="bright_passages", relevance_unit="chunk")
+    with pytest.raises(ValueError, match="relevance_unit"):
+        SliceSpec(
+            name="Bad", format="bright_passages", relevance_unit="document", passages_file="p"
+        )
+
+
+def test_load_real_bright_pony_official_slice_when_downloaded() -> None:
+    base = Path("data/raw/bright_pony")
+    paths = (
+        base / "long_documents.parquet",
+        base / "examples.parquet",
+        base / "documents.parquet",
+    )
+    if not all(path.exists() for path in paths):
+        pytest.skip("Real BRIGHT/pony official passages not downloaded locally")
+
+    loaded = load_bright_passages_slice(*paths)
+
+    assert loaded.relevance_unit == "chunk"
+    assert len(loaded.queries) == 112
+    chunk_ids = {chunk.chunk_id for chunk in loaded.corpus.chunks}
+    assert all(g in chunk_ids for q in loaded.queries for g in q.golden_relevance_units)

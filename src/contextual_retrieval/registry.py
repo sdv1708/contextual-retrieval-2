@@ -16,7 +16,7 @@ from contextual_retrieval.domain import (
 
 DEFAULT_REGISTRY_PATH = Path("config/registry.toml")
 DistanceMetric = Literal["cosine", "dot", "euclid"]
-SliceFormat = Literal["anthropic_prechunked", "raw_documents"]
+SliceFormat = Literal["anthropic_prechunked", "raw_documents", "bright_passages"]
 ReasoningEffort = Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"]
 BM25Method = Literal["lucene", "robertson", "atire"]
 SparseEncoderProvider = Literal["bm25s", "fastembed"]
@@ -202,6 +202,8 @@ class SliceSpec(BaseModel):
     queries_file: str | None = None
     corpus_url: str | None = None
     queries_url: str | None = None
+    passages_file: str | None = None
+    passages_url: str | None = None
     chunk_size: int = Field(default=1600, gt=0)
     chunk_overlap: int = Field(default=200, ge=0)
     candidate_pool_size: int | None = Field(default=None, gt=0)
@@ -221,6 +223,8 @@ class SliceSpec(BaseModel):
                 f"Slice format '{self.format}' requires relevance_unit='{expected_unit}', "
                 f"got '{self.relevance_unit}'"
             )
+        if self.format == "bright_passages" and not self.passages_file:
+            raise ValueError("Slice format 'bright_passages' requires passages_file")
         return self
 
 

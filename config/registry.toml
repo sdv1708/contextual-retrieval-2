@@ -260,3 +260,15 @@ queries_url = "https://huggingface.co/datasets/xlangai/BRIGHT/resolve/main/examp
 chunk_size = 1600
 chunk_overlap = 200
 candidate_pool_size = 50
+
+[slices."reasoning-official"]
+name = "Reasoning — BRIGHT/pony (official documents split)"
+format = "bright_passages"
+relevance_unit = "chunk"
+corpus_file = "bright_pony/long_documents.parquet"
+queries_file = "bright_pony/examples.parquet"
+passages_file = "bright_pony/documents.parquet"
+corpus_url = "https://huggingface.co/datasets/xlangai/BRIGHT/resolve/main/long_documents/pony-00000-of-00001.parquet"
+queries_url = "https://huggingface.co/datasets/xlangai/BRIGHT/resolve/main/examples/pony-00000-of-00001.parquet"
+passages_url = "https://huggingface.co/datasets/xlangai/BRIGHT/resolve/main/documents/pony-00000-of-00001.parquet"
+candidate_pool_size = 50

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,12 @@ def _download_file(url: str, destination: Path) -> None:
     finally:
         if tmp_path.exists():
             tmp_path.unlink(missing_ok=True)
+
+
+def _resolve_passages_path(registry: RegistryConfig, spec: SliceSpec) -> Path | None:
+    if not spec.passages_file:
+        return None
+    return registry.resolve_path(registry.paths.raw_data_dir) / spec.passages_file
 
 
 def _resolve_slice_paths(registry: RegistryConfig, spec: SliceSpec) -> tuple[Path, Path]:
@@ -48,6 +55,11 @@ def ensure_slice_files(
         if not spec.queries_url:
             raise ValueError(f"No queries_url configured for benchmark slice '{slice_id}'")
         _download_file(spec.queries_url, queries_path)
+    passages_path = _resolve_passages_path(registry, spec)
+    if passages_path is not None and (force or not passages_path.exists()):
+        if not spec.passages_url:
+            raise ValueError(f"No passages_url configured for benchmark slice '{slice_id}'")
+        _download_file(spec.passages_url, passages_path)
     return corpus_path, queries_path
 
 
@@ -227,6 +239,132 @@ def load_bright_long_documents_slice(
     )
 
 
+_PASSAGE_ID_PATTERN = re.compile(r"^(?P<stem>.+)_(?P<index>\d+)(?P<suffix>\.[A-Za-z0-9]+)$")
+
+
+def split_bright_passage_id(passage_id: str) -> tuple[str, int]:
+    """Map an official BRIGHT passage id (``<name>_<n>.txt``) to (parent long-doc id, n)."""
+    match = _PASSAGE_ID_PATTERN.match(passage_id)
+    if match is None:
+        raise ValueError(f"BRIGHT passage id '{passage_id}' does not match '<name>_<n>.<ext>'")
+    return match["stem"] + match["suffix"], int(match["index"])
+
+
+def load_bright_passages_slice(
+    long_documents_path: Path,
+    queries_path: Path,
+    passages_path: Path,
+    *,
+    slice_id: str = "reasoning-official",
+    name: str = "Reasoning — BRIGHT/pony (official documents split)",
+) -> BenchmarkSlice:
+    """Official BRIGHT setting: every pre-split passage is one Chunk scored against ``gold_ids``.
+
+    The matching ``long_documents`` page is attached as the parent Document so that
+    contextualization stages (V1/V2) see real surrounding context. Retrieval and scoring
+    stay at passage level, exactly as in the BRIGHT leaderboard protocol.
+    """
+    _require_slice_files(long_documents_path, queries_path)
+    if not passages_path.exists():
+        raise FileNotFoundError(f"Passages file not found: {passages_path}")
+
+    parent_content: dict[str, str] = {}
+    for raw_doc in _read_tabular_rows(long_documents_path):
+        doc_id = str(raw_doc["id"])
+        if doc_id in parent_content:
+            raise ValueError(f"Duplicate doc_id in long documents: {doc_id}")
+        parent_content[doc_id] = str(raw_doc["content"])
+
+    grouped: dict[str, list[tuple[int, str, str]]] = {}
+    all_passage_ids: set[str] = set()
+    empty_passage_ids: set[str] = set()
+    for raw_passage in _read_tabular_rows(passages_path):
+        passage_id = str(raw_passage["id"])
+        if passage_id in all_passage_ids:
+            raise ValueError(f"Duplicate passage id in corpus: {passage_id}")
+        all_passage_ids.add(passage_id)
+        parent_id, index = split_bright_passage_id(passage_id)
+        if parent_id not in parent_content:
+            raise ValueError(
+                f"Passage '{passage_id}' maps to parent '{parent_id}', "
+                "which is missing from the long documents file"
+            )
+        content = str(raw_passage["content"])
+        if not content.strip():
+            # Embedding APIs reject empty inputs; an empty passage can never be retrieved.
+            empty_passage_ids.add(passage_id)
+            continue
+        grouped.setdefault(parent_id, []).append((index, passage_id, content))
+
+    documents: list[Document] = []
+    for parent_id, passages in grouped.items():
+        passages.sort(key=lambda item: item[0])
+        documents.append(
+            Document(
+                doc_id=parent_id,
+                content=parent_content[parent_id],
+                chunks=tuple(
+                    Chunk(
+                        chunk_id=passage_id,
+                        doc_id=parent_id,
+                        original_index=index,
+                        content=content,
+                    )
+                    for index, passage_id, content in passages
+                ),
+            )
+        )
+
+    queries: list[Query] = []
+    seen_query_ids: set[str] = set()
+    for idx, raw_q in enumerate(_read_tabular_rows(queries_path)):
+        query_id = str(raw_q.get("id", f"q_{idx:04d}"))
+        if query_id in seen_query_ids:
+            raise ValueError(f"Duplicate query_id in queries: {query_id}")
+        seen_query_ids.add(query_id)
+
+        excluded = [str(e) for e in (raw_q.get("excluded_ids") or []) if str(e) != "N/A"]
+        if excluded:
+            raise ValueError(
+                f"Query '{query_id}' has excluded_ids {excluded}; per-query exclusion "
+                "is not supported by this loader"
+            )
+
+        gold_raw = raw_q.get("gold_ids")
+        if not gold_raw:
+            raise ValueError(f"Query '{query_id}' has no gold_ids entries")
+        golden_units: list[str] = []
+        for raw_gold_id in gold_raw:
+            gold_id = str(raw_gold_id)
+            if gold_id in empty_passage_ids:
+                raise ValueError(
+                    f"Golden passage '{gold_id}' of query '{query_id}' is empty and not indexed"
+                )
+            if gold_id not in all_passage_ids:
+                raise ValueError(
+                    f"Golden passage '{gold_id}' referenced by query '{query_id}' "
+                    "was not found in corpus"
+                )
+            if gold_id not in golden_units:
+                golden_units.append(gold_id)
+
+        queries.append(
+            Query(
+                query_id=query_id,
+                text=str(raw_q["query"]),
+                golden_relevance_units=tuple(golden_units),
+            )
+        )
+
+    return BenchmarkSlice(
+        slice_id=slice_id,
+        name=name,
+        relevance_unit="chunk",
+        corpus=Corpus(slice_id=slice_id, documents=tuple(documents)),
+        queries=tuple(queries),
+    )
+
+
 def load_benchmark_slice(
     registry: RegistryConfig,
     slice_id: str,
@@ -235,8 +373,23 @@ def load_benchmark_slice(
 ) -> BenchmarkSlice:
     spec = registry.get_slice(slice_id)
     corpus_path, queries_path = _resolve_slice_paths(registry, spec)
-    if auto_download and (not corpus_path.exists() or not queries_path.exists()):
+    passages_path = _resolve_passages_path(registry, spec)
+    missing_passages = passages_path is not None and not passages_path.exists()
+    if auto_download and (
+        not corpus_path.exists() or not queries_path.exists() or missing_passages
+    ):
         corpus_path, queries_path = ensure_slice_files(registry, slice_id)
+
+    if spec.format == "bright_passages":
+        if passages_path is None:
+            raise ValueError(f"Benchmark slice '{slice_id}' has no passages_file configured")
+        return load_bright_passages_slice(
+            corpus_path,
+            queries_path,
+            passages_path,
+            slice_id=slice_id,
+            name=spec.name,
+        )
 
     if spec.format == "anthropic_prechunked":
         return load_direct_codebase_slice(
