@@ -168,8 +168,8 @@ max_concurrency = 8
 max_retries = 4
 tiktoken_encoding = "o200k_base"
 
-# Position-bias probe: gpt-6-luna with candidates shown in a seeded random order.
-[rerankers."gpt-6-luna-shuffle1"]
+# "-full" variants: same model and prompt, but the LLM must rank exactly min(N, 20) candidates.
+[rerankers."gpt-6-luna-full"]
 provider = "openai"
 model_id = "gpt-6-luna"
 input_cost_per_million_tokens_usd = 0.10
@@ -184,13 +184,54 @@ max_ranked_candidates = 20
 expected_output_tokens_per_candidate = 28
 expected_reasoning_tokens = 600
 reasoning_effort = "medium"
+ranking_policy = "exact"
+max_concurrency = 6
+max_retries = 6
+tiktoken_encoding = "o200k_base"
+
+[rerankers."gpt-5.2-full"]
+provider = "openai"
+model_id = "gpt-5.2"
+input_cost_per_million_tokens_usd = 1.75
+cached_input_cost_per_million_tokens_usd = 0.175
+output_cost_per_million_tokens_usd = 14.00
+max_documents = 100
+max_tokens_per_request = 350000
+max_tokens_per_pair = 32000
+max_query_tokens = 8000
+max_output_tokens = 8192
+max_ranked_candidates = 20
+expected_output_tokens_per_candidate = 28
+expected_reasoning_tokens = 400
+reasoning_effort = "low"
+ranking_policy = "exact"
+max_concurrency = 8
+max_retries = 4
+tiktoken_encoding = "o200k_base"
+
+# Position-bias probes: candidates shown to the LLM in a seeded random order.
+[rerankers."gpt-6-luna-full-shuffle1"]
+provider = "openai"
+model_id = "gpt-6-luna"
+input_cost_per_million_tokens_usd = 0.10
+cached_input_cost_per_million_tokens_usd = 0.01
+output_cost_per_million_tokens_usd = 0.50
+max_documents = 100
+max_tokens_per_request = 350000
+max_tokens_per_pair = 32000
+max_query_tokens = 8000
+max_output_tokens = 8192
+max_ranked_candidates = 20
+expected_output_tokens_per_candidate = 28
+expected_reasoning_tokens = 600
+reasoning_effort = "medium"
+ranking_policy = "exact"
 presentation_seed = 1
 max_concurrency = 6
 max_retries = 6
 tiktoken_encoding = "o200k_base"
 
-# Position-bias probe: gpt-6-luna with candidates shown in a seeded random order.
-[rerankers."gpt-6-luna-shuffle2"]
+[rerankers."gpt-6-luna-full-shuffle2"]
 provider = "openai"
 model_id = "gpt-6-luna"
 input_cost_per_million_tokens_usd = 0.10
@@ -205,6 +246,7 @@ max_ranked_candidates = 20
 expected_output_tokens_per_candidate = 28
 expected_reasoning_tokens = 600
 reasoning_effort = "medium"
+ranking_policy = "exact"
 presentation_seed = 2
 max_concurrency = 6
 max_retries = 6

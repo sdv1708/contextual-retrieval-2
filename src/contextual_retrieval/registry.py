@@ -21,6 +21,7 @@ ReasoningEffort = Literal["none", "minimal", "low", "medium", "high", "xhigh", "
 BM25Method = Literal["lucene", "robertson", "atire"]
 SparseEncoderProvider = Literal["bm25s", "fastembed"]
 RerankerProvider = Literal["voyage", "openai"]
+RankingPolicy = Literal["up_to", "exact"]
 
 
 class PathsConfig(BaseModel):
@@ -133,6 +134,9 @@ class RerankerSpec(BaseModel):
     expected_output_tokens_per_candidate: int = Field(default=28, gt=0)
     expected_reasoning_tokens: int = Field(default=0, ge=0)
     reasoning_effort: ReasoningEffort | None = None
+    # LLM rerankers only: "up_to" lets the model stop early (unranked candidates keep first-stage
+    # order below the ranked ones); "exact" demands min(N, max_ranked_candidates) ranked items.
+    ranking_policy: RankingPolicy = "up_to"
     # LLM rerankers only: present candidates in a seeded per-query shuffle instead of first-stage
     # order, to measure position bias. Ties and unranked candidates still use first-stage order.
     presentation_seed: int | None = None

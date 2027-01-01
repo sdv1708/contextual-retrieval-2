@@ -33,12 +33,15 @@ from contextual_retrieval.embeddings import (
     call_with_voyage_retry,
     resolve_voyage_api_key,
 )
-from contextual_retrieval.registry import RerankerSpec
+from contextual_retrieval.registry import RankingPolicy, RerankerSpec
 
 logger = logging.getLogger(__name__)
 
 RERANK_NAMESPACE = "rerank_scores"
-REASONING_RERANK_PROMPT_VERSION = "listwise-v1"
+REASONING_RERANK_PROMPT_VERSIONS: dict[RankingPolicy, str] = {
+    "up_to": "listwise-v1",
+    "exact": "listwise-v2-exact",
+}
 _TIE_EPSILON = 1e-5
 _OUTPUT_WRAPPER_OVERHEAD_TOKENS = 48
 _CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*\n?(.*?)\n?```$", re.DOTALL | re.IGNORECASE)
@@ -49,14 +52,25 @@ _REASONING_SYSTEM_PROMPT = (
     "evidence needed to answer or solve the Query—even when surface keywords differ.\n"
     "Rules:\n"
     "1. Write a concise `reasoning_summary` (1-2 sentences) diagnosing what the Query requires.\n"
-    "2. Return up to {max_ranked} unique candidate indices in `rankings`, ordered strictly from "
-    "most relevant to least relevant.\n"
+    "2. {count_rule}\n"
     "3. Assign each ranked candidate a calibrated `score` in [0.0, 1.0] (0.9-1.0 directly solves "
     "or supplies core required specification/API; 0.6-0.89 strong supporting concept/example; "
     "0.3-0.59 tangential; 0.0-0.29 weak/irrelevant) using distinct descending scores when one "
     "candidate is stronger.\n"
     "4. Give each ranked candidate a short 1-sentence `rationale` (<= 20 words)."
 )
+
+
+_COUNT_RULES: dict[RankingPolicy, str] = {
+    "up_to": (
+        "Return up to {max_ranked} unique candidate indices in `rankings`, ordered strictly from "
+        "most relevant to least relevant."
+    ),
+    "exact": (
+        "Return exactly {max_ranked} unique candidate indices in `rankings`, ordered strictly "
+        "from most relevant to least relevant, even when the later ones are only weakly relevant."
+    ),
+}
 
 
 class RankedCandidateItem(BaseModel):
@@ -110,6 +124,7 @@ def build_reasoning_rerank_messages(
     candidate_texts: Sequence[str],
     *,
     max_ranked: int,
+    ranking_policy: RankingPolicy = "up_to",
 ) -> list[ChatCompletionMessageParam]:
     limit = min(len(candidate_texts), max_ranked)
     numbered = "\n\n".join(
@@ -122,7 +137,9 @@ def build_reasoning_rerank_messages(
     return [
         {
             "role": "developer",
-            "content": _REASONING_SYSTEM_PROMPT.format(max_ranked=limit),
+            "content": _REASONING_SYSTEM_PROMPT.format(
+                count_rule=_COUNT_RULES[ranking_policy].format(max_ranked=limit)
+            ),
         },
         {
             "role": "user",
@@ -274,7 +291,7 @@ def rerank_cache_payload(
         payload: dict[str, Any] = {
             "provider": spec.provider,
             "model_id": spec.model_id,
-            "prompt_version": REASONING_RERANK_PROMPT_VERSION,
+            "prompt_version": REASONING_RERANK_PROMPT_VERSIONS[spec.ranking_policy],
             "reasoning_effort": spec.reasoning_effort,
             "max_ranked_candidates": spec.max_ranked_candidates,
             "query": query_text,
@@ -326,6 +343,7 @@ def estimate_rerank_request_tokens(
             query_text,
             candidate_texts,
             max_ranked=spec.max_ranked_candidates,
+            ranking_policy=spec.ranking_policy,
         )
         input_tokens = sum(
             token_counter(str(msg.get("content", ""))) for msg in messages
@@ -355,6 +373,7 @@ def estimate_cold_rerank_request_tokens(
             "",
             [],
             max_ranked=min(effective_n, spec.max_ranked_candidates),
+            ranking_policy=spec.ranking_policy,
         )
         shell_tok = sum(token_counter(str(m.get("content", ""))) for m in shell_msgs)
         req_in = shell_tok + token_counter(query_text) + effective_n * (avg_chunk_tok + 4)
@@ -663,6 +682,7 @@ class OpenAIReasoningReranker:
             query.text,
             [unique[i].content for i in order],
             max_ranked=self._model_spec.max_ranked_candidates,
+            ranking_policy=self._model_spec.ranking_policy,
         )
         client = self._get_client()
 

@@ -16,6 +16,7 @@ from contextual_retrieval.registry import RerankerSpec
 from contextual_retrieval.reranker import (
     CachedReranker,
     OpenAIReasoningReranker,
+    build_reasoning_rerank_messages,
     parse_listwise_rerank_output,
     presentation_order,
     rerank_cache_payload,
@@ -136,3 +137,22 @@ def test_diagnostics_survive_cache_replay(tmp_path: Path) -> None:
     assert replay.diagnostics.dropped_duplicates == 1
     assert stats.repaired_calls == replay_stats.repaired_calls == 1
     assert replay_stats.actual_run_cost_usd == 0.0
+
+
+def test_exact_policy_changes_only_the_count_rule_and_the_cache_key() -> None:
+    up_to = build_reasoning_rerank_messages("q", ["a"] * 50, max_ranked=20)
+    exact = build_reasoning_rerank_messages(
+        "q", ["a"] * 50, max_ranked=20, ranking_policy="exact"
+    )
+    assert up_to[1] == exact[1]
+    before = str(up_to[0].get("content")).splitlines()
+    after = str(exact[0].get("content")).splitlines()
+    changed = [(a, b) for a, b in zip(before, after, strict=True) if a != b]
+    assert len(changed) == 1
+    assert changed[0][0].startswith("2. Return up to 20 ")
+    assert changed[0][1].startswith("2. Return exactly 20 ")
+
+    plain = rerank_cache_payload(_spec(), "q", ["a"])
+    assert plain["prompt_version"] == "listwise-v1"
+    full = rerank_cache_payload(_spec(ranking_policy="exact"), "q", ["a"])
+    assert full["prompt_version"] == "listwise-v2-exact"
