@@ -163,6 +163,7 @@ docs/
   - [02 — Reasoning Slice (`BRIGHT/pony`) & Chunking Experiments](docs/guides/02-v0-reasoning-and-chunking-experiments.md)
   - [03 — Stage V1: Contextual Retrieval & Prompt Caching](docs/guides/03-v1-contextual-retrieval-and-prompt-caching.md)
   - [04 — Stage V2: Native Contextualized Embeddings (`voyage-context-4`)](docs/guides/04-v2-native-contextualized-embeddings.md)
+  - [11 — Answer-Quality Sanity Check: V0 vs V5](docs/guides/11-answer-quality-sanity-check.md)
 - **Architecture Decision Records:**
   - [ADR 0001 — Two-Slice Benchmark](docs/adr/0001-two-slice-benchmark.md)
   - [ADR 0002 — Local Qdrant Search Engine](docs/adr/0002-qdrant-local-search-engine.md)

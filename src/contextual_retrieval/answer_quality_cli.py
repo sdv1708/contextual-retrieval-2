@@ -29,7 +29,7 @@ from contextual_retrieval.cache import ArtifactCache
 from contextual_retrieval.contextualize import make_tiktoken_counter
 from contextual_retrieval.registry import DEFAULT_REGISTRY_PATH, RegistryConfig, load_registry
 
-console = Console()
+console = Console(width=140)  # the comparison table does not fit 80 columns
 RESULT_FILE = "answer_quality_v0-vs-v5.json"
 RUN_LOG_FILE = "answer_quality_v0-vs-v5_runs.json"
 
