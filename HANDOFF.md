@@ -44,11 +44,20 @@ ticket #9 reviewed and finished that code, so nothing in it is unreviewed any mo
 - OpenAI models in use: `gpt-6-luna`, `gpt-5.2` (`gpt-6.2-sol` is configured and reachable but unused).
   The account ran out of credit once during this work; the org limit is 2M tokens/min, and Stage V1
   aborts on the first exhausted retry (it needed 21 restarts on Pony; lower `max_concurrency`).
-- **`data/` and `cache/` are not in git and die with the container.** `data/raw` (71 MB) re-downloads
-  automatically. `cache/artifact_cache.sqlite3` (about 930 MB) holds every paid API response; without
-  it, a "replay" re-pays. Total paid so far is roughly $15 (section 8), so rebuilding is affordable,
-  but LLM outputs are not guaranteed to reproduce exactly. The committed records are the source of
-  truth; the cache is a convenience.
+- **`data/` and `cache/` are not in git and die with the container.** `data/raw` re-downloads
+  automatically. The full cache is about 930 MB; 95% of it is dense embeddings.
+- **Cache seed (committed):** `cache_seed/artifact_cache_seed.sqlite3.gz` (20 MB) holds every paid or
+  slow artifact except dense embeddings: LLM contexts (V1), rerank scores (rerank-3, rerank-3-lite,
+  LLM rerankers, imported Qwen scores), V5 sub-queries and re-searches, answer-quality generations
+  and verdicts, and SPLADE / miniCOIL vectors. **First step in a new session:**
+  `uv run python scripts/cache_seed.py restore`. Re-export with `… export` before a session ends.
+- **Dense embeddings are not in the seed.** Re-running V0/V1/V2 re-embeds them (about $0.30 for
+  BRIGHT/pony plus Direct Codebase). Voyage returns identical vectors for an identical request but
+  slightly different ones (about 6e-4) when the same text is sent in a different batch. The pipeline
+  batches deterministically, so the vectors should reproduce, but this is untested: if the fused
+  candidate pools shift, rerank and escalation entries miss the cache and are paid again (at most
+  about $8). Check by comparing a rerun's rankings with the committed records before trusting a
+  "replay".
 - BRIGHT files for `biology`, `robotics`, `economics`, `theoremqa_theorems` were downloaded into
   `data/raw/bright_<task>/` in this container only (nothing was run on them).
 
